@@ -86,7 +86,7 @@ export class Sim {
     const [w, h] = def.size;
     if (!opts.free && !this.isUnlocked(def)) return { ok: false, why: `Unlocks at ${def.unlockPop.toLocaleString()} citizens` };
     if (def.unique && this.count(type) > 0) return { ok: false, why: 'Only one allowed' };
-    const can = this.w.canPlace(x, y, w, h, { terrain: def.terrain, ignoreOwnership: opts.ignoreOwnership });
+    const can = this.w.canPlace(x, y, w, h, { terrain: def.terrain, ignoreOwnership: opts.ignoreOwnership, mountain: def.terrain === 'mountain' || def.allowMountain });
     if (!can.ok) return can;
     let cost = def.cost || 0;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (this.w.terrain[idx(xx, yy)] === T.FOREST) cost += FOREST_CLEAR_COST;
@@ -381,6 +381,7 @@ export class Sim {
         }
       } else {
         const b = s.buildings[id]; if (!b || !BUILDINGS[b.type].grown || b.x !== x || b.y !== y) continue;
+        if (b.destroyed) continue; // rubble: waits for a rebuild
         // abandonment
         if (!hasRoad || (!b.powered && !cheats)) {
           const k = this.noPowerDays.get(id) || 0; this.noPowerDays.set(id, k + 1);

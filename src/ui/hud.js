@@ -437,7 +437,9 @@ export class HUD {
   }
   syncSpeed() {
     const g = this.game; const cur = g.paused ? 0 : g.speed;
-    this.top.querySelectorAll('#tb-speed button').forEach(b => b.classList.toggle('on', +b.dataset.s === cur));
+    const btns = [...this.top.querySelectorAll('#tb-speed button')];
+    const max = Math.max(...btns.map(b => +b.dataset.s));
+    btns.forEach(b => b.classList.toggle('on', +b.dataset.s === cur || (cur > max && +b.dataset.s === max)));
   }
   syncPause() {
     const p = !!this.game.paused;
@@ -595,8 +597,9 @@ export class HUD {
   showInspector({ x, y, building }) {
     this.inspected = { x, y, id: building?.id };
     this.renderInspector();
+    this.game.emit('inspector', { open: true, building });
   }
-  hideInspector() { this.inspected = null; this.inspector.classList.add('hidden'); }
+  hideInspector() { const was = !!this.inspected; this.inspected = null; this.inspector.classList.add('hidden'); if (was) this.game.emit('inspector', { open: false }); }
   renderInspector() {
     const g = this.game, w = g.world; const ins = this.inspected; if (!ins) return;
     const b = ins.id ? g.state.buildings[ins.id] : null;
@@ -820,7 +823,9 @@ export class HUD {
         <button class="btn" data-a="save">💾 Save game <small>(for historians)</small></button>
         <button class="btn" data-a="load">📂 Load last save</button>
         <label class="row">🎨 Graphics
-          <select data-a="quality">${['low', 'high', 'ultra'].map(q => `<option ${s.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+          <select data-a="quality">${['low', 'medium', 'high', 'ultra'].map(q => `<option ${s.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+        <label class="row">📷 Miniature tilt-shift <small>(ultra)</small> <input type="checkbox" data-a="tilt" ${s.settings.tiltShift ? 'checked' : ''}/></label>
+        <label class="row">⚙️ Auto-adjust graphics <input type="checkbox" data-a="autoq" ${s.settings.autoQuality !== false ? 'checked' : ''}/></label>
         <div class="extra-menu"></div>
         <button class="btn danger" data-a="new">🌍 Found a new nation <small>(move countries again?)</small></button>
         <div class="help">
@@ -837,6 +842,8 @@ export class HUD {
       if (a === 'load') { const d = g.loadSaveData(); if (d) { g.skipSaveOnUnload = true; location.reload(); } else g.notify('No save found', 'bad'); }
       if (a === 'new') { if (confirm('Abandon this nation and found a new one? Your citizens will be heartbroken, the statue will be melted down and your save will be deleted. (Very on-brand, though.)')) { g.deleteSave(); g.skipSaveOnUnload = true; location.reload(); } }
     };
-    m.el.querySelector('select').onchange = (e) => g.gfx.setQuality(e.target.value);
+    m.el.querySelector('select[data-a=quality]').onchange = (e) => g.gfx.setQuality(e.target.value);
+    const tilt = m.el.querySelector('[data-a=tilt]'); if (tilt) tilt.onchange = (e) => { s.settings.tiltShift = e.target.checked; g.gfx.setTiltShift?.(e.target.checked); };
+    const aq = m.el.querySelector('[data-a=autoq]'); if (aq) aq.onchange = (e) => { s.settings.autoQuality = e.target.checked; if (g.gfx) g.gfx.autoQuality = e.target.checked; };
   }
 }

@@ -323,3 +323,4 @@ small.mut, .mut { color: var(--mut); font-weight: 500; }
 .minimap .mm-cam { cursor: crosshair; }
 @media (max-height: 760px) { .minimap { display: none; } }
 @media (max-width: 1350px) { .minimap { width: 132px; height: 132px; } .minimap canvas { width: 120px; height: 120px; } }
+.btn.inline { display: inline-flex; width: auto; align-items: center; gap: 6px; }

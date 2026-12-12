@@ -59,6 +59,12 @@ class Cult {
     this.btn = game.ui?.addTopButton?.({ id: 'cult', icon: '🙇', label: 'Hall of August — Augustism (the national love-meter)', onClick: () => this.openHall() });
     if (this.btn) this.btn.el.style.display = 'none';
     game.ui?.addPanelSection?.((b) => this.panel(b));
+    // button inside August's dossier (portrait click)
+    game.ui?.onPortraitClick?.(({ el }) => {
+      if (!el) return;
+      const b = document.createElement('button'); b.className = 'btn gold inline'; b.textContent = '🖼️ Hall of August';
+      b.onclick = () => this.openHall(); el.appendChild(b);
+    });
 
     game.on('gameStarted', () => this.onStart(true));
     game.on('stateLoaded', () => this.onStart(false));
