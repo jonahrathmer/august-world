@@ -491,6 +491,7 @@ export function install(game) {
   });
   // early-game safety net: one-off angel investment if the treasury collapses in the first 4 years
   game.on('month', (s) => {
+    s = s || game.state; if (!s) return;
     if (!t || t.grant || s.cheats || s.day > 1440 || s.money >= 1500) return;
     t.grant = true; s.money += 8000;
     game.emit('sfx', 'cash');
@@ -509,7 +510,8 @@ export function install(game) {
   // ---------------------------------------------------------------- hints
   const hintAt = {}; let lastHint = -1e9, hintRot = 0;
   game.on('day', (s) => {
-    if (!ready || !t || s.day % 2 || s.day < 8 || howtoEl) return;
+    s = s || game.state;
+    if (!ready || !t || !s || s.day % 2 || s.day < 8 || howtoEl) return;
     if (now() - lastHint < HINT_GAP) return;
     if (ui && ui.modalKind) return;
     const g = current(); pass();

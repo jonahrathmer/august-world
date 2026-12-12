@@ -367,8 +367,8 @@ function enhanceFlyout(game, st) {
       b.onclick = (e) => { e.stopPropagation(); game.emit('sfx', 'click'); show(c.id); const paintCard = tagged.find(t => t.cid === c.id && t.nm === c.district); paintCard?.el.click(); };
       tabs.appendChild(b);
     }
-    const title = fly.querySelector('.fly-title');
-    (title || list).after ? (title ? title.after(tabs) : list.before(tabs)) : fly.prepend(tabs);
+    // tabs + blurb go on their own rows between the header and the cards (keeps the flyout narrow)
+    list.before(tabs);
     tabs.after(blurb);
     show(current);
   }

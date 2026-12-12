@@ -30,7 +30,7 @@ function bunting(cols, size = 0.032) {
   });
 }
 
-const DECOR = {
+export const DECOR = {
   // ---------------- Chinatown ----------------
   lanterns: (g) => stringAcross(g, 0.44, 0.08, 4, 0x2b2b2b, (x, y, z, k) => {
     if (k % 2) return;
