@@ -8,6 +8,7 @@ import { BUILDINGS, CATEGORIES, BUILDING_LIST, ZONE_STATS } from '../core/catalo
 import { CURRENCY, ZONE_NAMES } from '../core/constants.js';
 import { MILESTONES } from '../core/sim.js';
 import portraitUrl from '../assets/august_portrait.jpg';
+import { Minimap } from './minimap.js';
 import './hud.css';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -129,6 +130,7 @@ export class HUD {
     this.modalWrap.addEventListener('pointerdown', (e) => { if (e.target === this.modalWrap) this.closeModal(); });
     this.root.appendChild(this.modalWrap);
 
+    this.minimap = new Minimap(this.game, this.root);
     // core top buttons
     this.addTopButton({ id: 'budget', icon: '📊', label: 'Budget & Taxes', onClick: () => this.openBudget() });
     this.addTopButton({ id: 'menu', icon: '⚙️', label: 'Menu', onClick: () => this.openMenu() });

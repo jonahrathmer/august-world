@@ -185,59 +185,29 @@ export class Sim {
     if (s.day % DAYS_PER_MONTH === 0) this.monthly();
   }
 
+  // National grid: every power plant feeds one pool. Any building / zone with road access (or the
+  // capital) is connected. If demand exceeds supply, a deterministic subset browns out.
   computePower() {
     this.powerDirty = false;
     const w = this.w, s = this.s;
-    w.power.fill(0);
-    const conductive = (i) => w.road[i] || w.bld[i] || w.zone[i];
-    const visited = new Int32Array(N * N).fill(-1);
-    const plants = Object.values(s.buildings).filter(b => (BUILDINGS[b.type].fx.powerGen || 0) > 0 && !b.abandoned && !b.destroyed);
-    let totalGen = 0, totalUse = 0;
-    let comp = 0;
-    const q = new Int32Array(N * N);
-    for (const p of plants) {
-      const start = idx(p.x, p.y);
-      if (visited[start] >= 0) continue;
-      // BFS
-      let qh = 0, qt = 0; q[qt++] = start; visited[start] = comp;
-      const tiles = [];
-      while (qh < qt) {
-        const i = q[qh++]; tiles.push(i);
-        const x = i % N, y = (i / N) | 0;
-        for (const [ax, ay] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-          const nx = x + ax, ny = y + ay; if (!inBounds(nx, ny)) continue;
-          const j = idx(nx, ny); if (visited[j] >= 0 || !conductive(j)) continue;
-          visited[j] = comp; q[qt++] = j;
-        }
-      }
-      // sum generation and usage of buildings in this component
-      const bset = new Set();
-      for (const i of tiles) if (w.bld[i]) bset.add(w.bld[i]);
-      let gen = 0, use = 0; const consumers = [];
-      for (const id of bset) {
-        const b = s.buildings[id]; if (!b) continue; const def = BUILDINGS[b.type];
-        if (b.destroyed) continue;
-        gen += def.fx.powerGen || 0;
-        const u = def.grown ? ZONE_STATS[def.id].powerUse[b.level] : (def.fx.powerUse || (def.fx.powerGen ? 0 : 2));
-        if (u > 0) { use += u; consumers.push([b, u]); }
-      }
-      totalGen += gen; totalUse += use;
-      const ratio = use > 0 ? gen / use : 1;
-      for (const i of tiles) w.power[i] = 1;
-      for (const [b] of consumers) {
-        const on = ratio >= 1 || hash2(b.x, b.y, (s.day / 7) | 0) < ratio;
-        b.powered = on;
-        if (!on) for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) w.power[idx(xx, yy)] = 0;
-      }
-      comp++;
-    }
-    // buildings not reached by any plant are unpowered
+    let gen = 0, use = 0; const consumers = [];
     for (const b of Object.values(s.buildings)) {
-      const i = idx(b.x, b.y);
-      if (visited[i] < 0) { const def = BUILDINGS[b.type]; b.powered = !!def.fx.powerGen; }
+      const def = BUILDINGS[b.type];
+      if (b.destroyed) { b.powered = false; continue; }
+      if (def.fx.powerGen) { gen += def.fx.powerGen; b.powered = true; continue; }
+      const u = def.grown ? ZONE_STATS[def.id].powerUse[b.level] : (def.fx.powerUse || 2);
+      use += u; consumers.push(b);
     }
-    s.stats.powerGen = totalGen; s.stats.powerUse = totalUse;
-    if (s.cheats) { for (const b of Object.values(s.buildings)) b.powered = true; w.power.fill(1); }
+    const ratio = use > 0 ? gen / use : 9;
+    const week = (s.day / 7) | 0;
+    for (const b of consumers) b.powered = s.cheats || ratio >= 1 || hash2(b.x, b.y, week) < ratio;
+    w.power.fill(0);
+    const spare = gen > use;
+    for (let i = 0; i < N * N; i++) {
+      if (w.bld[i]) { const b = s.buildings[w.bld[i]]; w.power[i] = b && b.powered ? 1 : 0; }
+      else if (w.road[i] || (w.zone[i] && w.roadDist[i] <= 3)) w.power[i] = spare || s.cheats ? 1 : 0;
+    }
+    s.stats.powerGen = gen; s.stats.powerUse = use;
   }
 
   computeServices() {
@@ -261,7 +231,7 @@ export class Sim {
       if (fx.service && active && layer[fx.service]) splat(layer[fx.service], cx, cy, r, 1, 'max');
       if (fx.landValue && r) splat(lvBonus, cx, cy, r, fx.landValue, 'add');
       if (fx.pollution && r) splat(w.pollution, cx, cy, r, fx.pollution, 'add');
-      if (fx.waterCap && (active || def.capital)) { waterCap += fx.waterCap; splat(w.water, cx, cy, fx.radius || 6, 1, 'max'); }
+      if (fx.waterCap) { waterCap += fx.waterCap; splat(w.water, cx, cy, fx.radius || 6, 1, 'set'); }
     }
     s.stats.waterCap = s.cheats ? Math.max(waterCap, s.stats.pop * 2 + 1000) : waterCap;
     if (s.cheats) w.water.fill(1);
@@ -283,7 +253,8 @@ export class Sim {
         const dx = x + 0.5 - cx, dy = y + 0.5 - cy; const d2 = dx * dx + dy * dy; if (d2 > r2) continue;
         const f = 1 - Math.sqrt(d2) / (r + 0.001);
         const i = idx(x, y);
-        if (mode === 'max') arr[i] = Math.max(arr[i], v * Math.min(1, f * 1.6));
+        if (mode === 'set') arr[i] = v;
+        else if (mode === 'max') arr[i] = Math.max(arr[i], v * Math.min(1, f * 1.6));
         else arr[i] += v * f;
       }
     }
@@ -338,16 +309,18 @@ export class Sim {
     const pol = resTiles ? polSum / resTiles : 0;
     const powerShort = st.powerUse > st.powerGen ? clamp((st.powerUse - st.powerGen) / Math.max(1, st.powerUse), 0, 1) : 0;
     const waterShort = pop > st.waterCap ? clamp((pop - st.waterCap) / Math.max(1, pop), 0, 1) : 0;
-    let happy = 52 + svc * 30 - pol * 0.5 - (tx.r - 6) * 2.5 - unemployment * 30 - powerShort * 20 - waterShort * 18 + fxHappy + (s.freedom - 60) * 0.25;
+    const ramp = clamp(pop / 900, 0.15, 1);
+    const early = pop < 400 ? 10 * (1 - pop / 400) : 0;
+    let happy = 56 + svc * 28 + early - pol * 0.4 - (tx.r - 6) * 2.5 - unemployment * 28 * ramp - powerShort * 20 * Math.max(0.4, ramp) - waterShort * 16 + fxHappy + (s.freedom - 60) * 0.25;
     s.happiness = clamp(lerp(s.happiness, clamp(happy, 0, 100), 0.06), 0, 100);
     s.approval = clamp(lerp(s.approval, s.happiness * 0.6 + s.freedom * 0.4, 0.05), 0, 100);
 
     // Demand
-    const early = pop < 400 ? 35 : pop < 1500 ? 15 : 0;
-    const attract = (s.freedom - 55) * 0.5 + (s.happiness - 50) * 0.4 + early;
+    const earlyD = pop < 400 ? 35 : pop < 1500 ? 15 : 0;
+    const attract = (s.freedom - 55) * 0.5 + (s.happiness - 50) * 0.4 + earlyD;
     const R = ((jobs - workers) / Math.max(60, workers)) * 70 + attract - (tx.r - 6) * 5 + rD - waterShort * 40 - powerShort * 30;
     const C = ((pop * 0.22 + tourism * 1.5 - comJobs) / Math.max(40, comJobs)) * 60 - (tx.c - 6) * 5 + cD + (pop > 30 ? 0 : -30);
-    const I = ((pop * 0.28 - indJobs) / Math.max(40, indJobs)) * 60 - (tx.i - 6) * 5 + iD + (early ? 15 : 0);
+    const I = ((pop * 0.28 - indJobs) / Math.max(40, indJobs)) * 60 - (tx.i - 6) * 5 + iD + (earlyD ? 15 : 0);
     s.demand.r = lerp(s.demand.r, clamp(R, -100, 100), 0.15);
     s.demand.c = lerp(s.demand.c, clamp(C, -100, 100), 0.15);
     s.demand.i = lerp(s.demand.i, clamp(I, -100, 100), 0.15);
@@ -398,12 +371,12 @@ export class Sim {
         if (b.abandoned) continue;
         const d = dm[z]; const lv = w.landValue[i];
         if (b.level < 3) {
-          const needLV = b.level === 1 ? 30 : 55;
+          const needLV = b.level === 1 ? 32 : 52;
           const hasWater = w.water[i] || cheats;
           const edu = b.level === 2 ? (w.education[i] > 0.15 || z !== 1) : true;
           const age = s.day - b.built;
-          if ((lv >= needLV && d > 5 && hasWater && edu && age > 20) || cheats) {
-            const p = cheats ? 0.08 : 0.004 + d / 100 * 0.02;
+          if ((lv >= needLV && d > -20 && hasWater && edu && age > 25) || cheats) {
+            const p = cheats ? 0.08 : 0.005 + Math.max(0, d) / 100 * 0.02;
             if (Math.random() < p * speedMul) this.setLevel(b, b.level + 1);
           }
         } else if (d < -50 && Math.random() < 0.002) this.setLevel(b, b.level - 1);
