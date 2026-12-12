@@ -150,6 +150,25 @@ export const KID_EVENTS = [
       { icon: '🥁', flag: 'br', label: 'Declare "Samba Saturday"', sub: '😊 +2 happiness · 📸 +10 tourism forever', apply: (F) => { F.mod('fam_k_samba', { happiness: 2, tourism: 10 }); return 'Every Saturday the whole nation dances. Productivity: down. Vibes: immaculate.'; } },
       { icon: '🎻', flag: 'ru', label: 'Teach "Kalinka" instead', sub: '💞 +5 love', apply: (F) => { F.love(5); return 'Kalinka-samba fusion is born. It is honestly incredible.'; } },
     ] },
+  { id: 'pet', min: 800, icon: '🐾', title: (k) => `${k.name} Wants a Pet`,
+    text: (k) => `${k.name} has drafted a 3-page petition (in crayon) demanding a pet. It has more signatures than most EU directives.`,
+    choices: [
+      { icon: '🐘', flag: 'th', label: 'A baby elephant (Thai-style)', sub: '₳2,000 · 📸 +15 tourism forever', cost: 2000, apply: (F, k) => { F.mod('fam_k_pet', { tourism: 15 }); return `${k.name} named the elephant "Libertarian". Tourists queue for selfies.`; } },
+      { icon: '🐈', flag: 'ru', label: 'A Russian Blue cat', sub: '💞 +6 love · 😊 +1 happiness forever', apply: (F) => { F.love(6); F.mod('fam_k_pet', { happiness: 1 }); return 'The cat immediately took the best chair in the cabinet room. Respect.'; } },
+      { icon: '🧱', flag: 'dk', label: 'A Lego dog (no walking required)', sub: 'free · 🏬 +2 C-demand (toy shops boom)', apply: (F) => { F.mod('fam_k_pet', { cDemand: 2 }); return 'Zero vet bills. Maximum Danish efficiency.'; } },
+    ] },
+  { id: 'piggybank', min: 900, icon: '🐷', title: (k) => 'The Piggy Bank Question',
+    text: (k) => `${k.name} noticed that ₳10 buys fewer sweets than last year and demands an explanation from the head of state.`,
+    choices: [
+      { icon: '₿', label: 'Explain sound money with a toy ledger', sub: '🗽 +1 freedom forever', apply: (F, k) => { F.mod('fam_k_piggy', { freedom: 1 }); return `${k.name} now refers to the neighbour kid's pocket money as "fiat".`; } },
+      { icon: '🍭', label: 'Just buy more sweets', sub: '😊 +1 happiness (2 months)', apply: (F) => { F.mod('fam_k_piggy', { happiness: 1 }, 60); return 'Crisis averted. Monetary policy postponed until after dessert.'; } },
+    ] },
+  { id: 'geography', min: 1000, icon: '🌍', title: (k) => `${k.name}, Geopolitics Prodigy`,
+    text: (k) => `${k.name} memorised every capital on Earth and ranked them by tax rate. Copenhagen came near the bottom. Farfar is "not offended". Washington, Brussels and Moscow are now asking for tutoring.`,
+    choices: [
+      { icon: '🗺️', label: 'Found the Junior Geopolitics Club', sub: '₳800 · 🗽 +1 freedom · 🏠 +3 R-demand forever', cost: 800, apply: (F) => { F.mod('fam_k_geo', { freedom: 1, rDemand: 3 }); return 'First club motion: "Borders are lines, taxes are choices." Passed unanimously.'; } },
+      { icon: '✈️', flag: 'th', label: 'Family trip to Bangkok to see it live', sub: '₳1,500 · 💞 +8 love · 😊 +2 happiness (3 months)', cost: 1500, apply: (F, k) => { F.love(8); F.mod('fam_k_geo', { happiness: 2 }, 90); return `${k.name} rated the Grand Palace "almost as nice as ours". Tuk-tuk drivers were charmed.`; } },
+    ] },
   { id: 'firstday', min: 700, icon: '🎒', title: (k) => `${k.name}'s First Day of Kindergarten`, special: 'kinder',
     text: (k, F) => F.count('kindergarten') > 0
       ? `Tiny backpack, tiny shoes, huge speech prepared: "Hello, I am ${k.name} and I do not consent to nap time."`

@@ -216,6 +216,13 @@ class EventsModule {
       for (const h of st) { if (stories.length >= 6) break; if (!stories.some(x => x.t === h.t)) stories.push({ t: h.t, b: lede(h.c), i: h.i, c: h.c, d: s.day }); }
       while (stories.length < 6) stories.push({ t: this.nextEvergreen(), b: lede('life'), i: '📰', c: 'life', d: s.day });
     }
+    // avoid repeating the same lede on one front page
+    const used = new Set();
+    for (const x of stories) {
+      let b = x.b, k = 0;
+      while (used.has(b) && k++ < 12) b = lede(k < 6 ? x.c : ['life', 'economy', 'world', 'event'][k % 4]);
+      used.add(b); x.b = b;
+    }
     const [lead, ...side] = stories;
     const d = g.date, title = MILESTONES[s.milestone]?.title || 'Founder';
     const issue = Math.floor((s.day || 0) / 7) + 1, vol = Math.max(1, d.year - START_YEAR + 1);

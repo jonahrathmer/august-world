@@ -1,0 +1,130 @@
+/* Cult of August */
+.cult-layer { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+.cult-bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+/* ---------- speech bubbles ---------- */
+.cult-bub { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.cult-bub .card { position: absolute; bottom: 12px; left: -26px; width: max-content; max-width: 250px; pointer-events: auto; cursor: pointer;
+  display: flex; gap: 7px; align-items: flex-start; padding: 7px 11px 8px 8px; border-radius: 14px 14px 14px 4px;
+  background: #fffdf6; color: #1c1a16; font: 500 12.5px/1.32 var(--sans, Inter, sans-serif); box-shadow: 0 6px 22px rgba(0,0,0,0.35), 0 0 0 2px rgba(232,185,49,0.55);
+  transform-origin: 24px 110%; transform: scale(0.4) translateY(8px); opacity: 0; transition: transform .35s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
+.cult-bub .card::after { content: ''; position: absolute; left: 18px; bottom: -9px; border: 9px solid transparent; border-top-color: #fffdf6; border-bottom: 0; border-left-width: 4px; }
+.cult-bub .who { font-size: 19px; line-height: 1; margin-top: 1px; }
+.cult-bub .txt b { color: #8a5a00; font-weight: 700; }
+.cult-bub.in .card { transform: none; opacity: 1; }
+.cult-bub.out .card { transform: translateY(-10px) scale(0.92); opacity: 0; transition: all .4s; }
+.cult-bub.gold .card { background: linear-gradient(180deg, #fff6d2, #ffe48a); box-shadow: 0 6px 26px rgba(0,0,0,0.35), 0 0 0 2px #e8b931, 0 0 26px rgba(232,185,49,0.6); }
+.cult-bub.gold .card::after { border-top-color: #ffe48a; }
+.cult-bub .card:hover { box-shadow: 0 6px 22px rgba(0,0,0,0.35), 0 0 0 2px #e8b931; }
+
+/* ---------- beat cards (top-left) ---------- */
+.cult-cards { position: absolute; left: 12px; top: 84px; width: 360px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.cult-card { position: relative; pointer-events: auto; display: flex; gap: 12px; padding: 12px 14px 14px 12px; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(135deg, rgba(58,12,16,0.95), rgba(18,14,28,0.95)); border: 1px solid rgba(232,185,49,0.85);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.45), 0 0 30px rgba(232,185,49,0.25); color: #fff6e0;
+  animation: cultIn .6s cubic-bezier(.2,1.4,.4,1); }
+.cult-card.out { opacity: 0; transform: translateX(-30px); transition: all .45s; }
+.cult-card .cx { position: absolute; right: 7px; top: 6px; border: 0; background: rgba(255,255,255,0.08); color: #f3e7c4; border-radius: 7px; width: 22px; height: 22px; font-size: 11px; cursor: pointer; }
+.cult-card .cc-face { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #ffe28a, #b8860b 70%); border: 2px solid #ffd34d; box-shadow: 0 0 18px rgba(255,211,77,0.6); }
+.cult-card .cc-face img { position: absolute; left: -2px; top: -6px; width: 66px; height: 66px; border-radius: 0 0 50% 50%; object-fit: cover; }
+.cult-card .cc-ico { position: absolute; right: -6px; bottom: -4px; font-size: 20px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6)); }
+.cult-card .cc-body { flex: 1; min-width: 0; padding-right: 14px; }
+.cult-card small { display: block; font: 800 9.5px var(--sans); letter-spacing: 2.2px; color: #ffd34d; text-transform: uppercase; }
+.cult-card p { margin: 4px 0 0; font-size: 13px; line-height: 1.42; color: #fff3da; }
+.cult-card p b { color: #ffd34d; }
+.cult-card .cc-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.cult-card .cc-btns .btn { font-size: 12px; padding: 6px 10px; }
+.cult-card .cc-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: linear-gradient(90deg, #ffd34d, #ff8a3d); transform-origin: left; animation: cultTimer linear forwards; }
+.cult-card.hold .cc-timer { animation-play-state: paused; }
+.cult-card.big { background: linear-gradient(135deg, rgba(110,70,0,0.96), rgba(40,10,40,0.96)); box-shadow: 0 10px 60px rgba(0,0,0,0.5), 0 0 60px rgba(255,211,77,0.55); }
+.cult-card.big p { font-size: 14px; }
+@keyframes cultIn { from { opacity: 0; transform: translateX(-40px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes cultTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* top-bar coin icon + badge pulse + toolbar reveal */
+.cult-coin-ico { width: 26px; height: 26px; display: block; filter: drop-shadow(0 0 6px rgba(255,211,77,0.65)); animation: cultSpin 6s linear infinite; }
+@keyframes cultSpin { 0%, 80% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+.topbtn.cult-pulse, .tool.cult-pulse { animation: cultPulse 1.4s ease-in-out 5; }
+@keyframes cultPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,211,77,0); } 50% { box-shadow: 0 0 0 6px rgba(255,211,77,0.55); } }
+.topbtn[data-id="cult"] .badge { background: linear-gradient(180deg, #ffe28a, #e8b931); color: #3a2500; font-weight: 800; }
+
+/* ---------- coin popup ---------- */
+.cult-coinpop { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: auto; cursor: pointer; animation: cultPop .7s cubic-bezier(.2,1.5,.4,1); z-index: 40; }
+.cult-coinpop.out { opacity: 0; transform: translate(-50%, -60%) scale(0.8); transition: all .7s; }
+.cult-coinpop .coin3d { position: relative; width: 230px; height: 230px; transform-style: preserve-3d; animation: cultFlip 2.6s cubic-bezier(.3,.1,.3,1) 1; filter: drop-shadow(0 0 40px rgba(255,211,77,0.75)); }
+.cult-coinpop .coin3d .front, .cult-coinpop .coin3d .back { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; backface-visibility: hidden; }
+.cult-coinpop .coin3d .back { transform: rotateY(180deg); background: radial-gradient(circle at 40% 35%, #fff3b8, #e8b931 55%, #8a5a00); display: grid; place-items: center; font: 900 110px var(--serif); color: #6a4400; }
+.cult-coinpop .cap { text-align: center; background: rgba(12,14,24,0.85); border: 1px solid #e8b931; padding: 10px 18px; border-radius: 14px; }
+.cult-coinpop .cap b { display: block; font: 900 24px var(--serif); color: #ffd34d; }
+.cult-coinpop .cap span { font-size: 13px; color: #f3e7c4; }
+@keyframes cultFlip { 0% { transform: rotateY(0) scale(0.3); } 60% { transform: rotateY(900deg) scale(1.08); } 100% { transform: rotateY(1080deg) scale(1); } }
+@keyframes cultPop { from { opacity: 0; transform: translate(-50%, -40%) scale(0.5); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+/* ---------- banknotes ---------- */
+.cult-note { position: fixed; width: 64px; height: auto; border-radius: 3px; box-shadow: 0 3px 10px rgba(0,0,0,0.35); opacity: 0; animation: cultNote 2.8s ease-out forwards; z-index: 30; }
+@keyframes cultNote { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.6); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 190px) rotate(var(--rot)) scale(1); } }
+
+/* ---------- confetti ---------- */
+.cult-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 35; }
+.cult-confetti i { position: absolute; top: -20px; border-radius: 2px; opacity: 0.95; animation: cultFall linear forwards; }
+@keyframes cultFall { to { transform: translate(var(--sx), 105vh) rotate(720deg); } }
+
+/* ---------- Hall of August ---------- */
+.cult-hall { max-height: 72vh; overflow-y: auto; padding-right: 4px; position: relative; }
+.cult-hall .ch-hero { display: flex; gap: 18px; align-items: flex-end; padding: 16px 18px 0; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(circle at 18% 70%, rgba(255,211,77,0.55), rgba(120,20,20,0.6) 45%, rgba(20,10,30,0.9)); border: 1px solid rgba(232,185,49,0.6); }
+.cult-hall .ch-body { width: 130px; height: 200px; object-fit: cover; object-position: top; filter: drop-shadow(0 0 18px rgba(255,211,77,0.65)); }
+.cult-hall .ch-txt { flex: 1; padding-bottom: 16px; }
+.cult-hall .ch-txt small { font: 800 10px var(--sans); letter-spacing: 3px; color: #ffd34d; }
+.cult-hall h1 { margin: 2px 0 10px; font: 900 40px/1 var(--serif); background: linear-gradient(180deg, #fff6d6, #e8b931); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cult-hall .ch-meter .lbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #f3e7c4; margin-bottom: 4px; }
+.cult-hall .ch-meter .lbl b { color: #ffd34d; font-size: 15px; }
+.cult-hall .ch-meter .bar { height: 12px; border-radius: 8px; background: rgba(0,0,0,0.4); overflow: hidden; border: 1px solid rgba(232,185,49,0.5); }
+.cult-hall .ch-meter .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff8a3d, #ffd34d, #fff6c8); box-shadow: 0 0 12px rgba(255,211,77,0.7); }
+.cult-hall .ch-rank { margin-top: 8px; font-size: 13px; color: #fff0d0; }
+.cult-hall .ch-rank b { color: #ffd34d; }
+.cult-hall .ch-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cult-hall .ch-stats span { font-size: 11.5px; padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,0.35); color: #f3e7c4; }
+.cult-hall .ch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+.cult-hall h3 { font: 700 18px var(--serif); color: #ffe7a0; margin: 16px 0 8px; }
+.cult-hall h3 small { font: 500 12px var(--sans); color: var(--mut, #9aa6bd); }
+.cult-hall .ch-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cult-hall figure { margin: 0; cursor: zoom-in; border-radius: 8px; overflow: hidden; background: #000; box-shadow: 0 4px 14px rgba(0,0,0,0.4); transition: transform .2s; }
+.cult-hall figure:hover { transform: translateY(-3px) rotate(-1deg); }
+.cult-hall figure img { width: 100%; display: block; aspect-ratio: 1.6; object-fit: cover; }
+.cult-hall figcaption { font-size: 10.5px; padding: 5px 7px; color: #e8dcc0; background: #14121c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cult-hall .ch-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cult-hall .ch-log li { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.4; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,0.04); }
+.cult-hall .ch-log li > span { font-size: 18px; }
+.cult-hall .ch-log b { color: #ffd34d; font-weight: 700; margin-right: 4px; }
+.cult-zoom { position: sticky; bottom: 0; left: 0; right: 0; top: 0; margin-top: -100%; z-index: 5; background: rgba(5,5,10,0.92); padding: 16px; border-radius: 14px; text-align: center; cursor: zoom-out; }
+.cult-zoom img { width: 100%; border-radius: 8px; box-shadow: 0 0 40px rgba(255,211,77,0.4); }
+.cult-zoom p { margin: 8px 0 0; font: 700 18px var(--serif); color: #ffd34d; }
+
+/* ---------- anthem karaoke ---------- */
+.cult-anthem { position: relative; }
+.cult-anthem .an-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.cult-anthem .an-head img { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle, #ffe28a, #b8860b); border: 2px solid #ffd34d; object-fit: cover; }
+.cult-anthem h2 { margin: 0; font: 900 24px var(--serif); color: #ffd34d; }
+.cult-anthem .an-head small { color: var(--mut, #9aa6bd); font-size: 12px; }
+.cult-anthem .an-lyrics { max-height: 46vh; overflow-y: auto; scroll-behavior: smooth; padding: 30px 14px 10px; border-radius: 14px; background: linear-gradient(180deg, rgba(60,10,20,0.6), rgba(10,10,30,0.6)); border: 1px solid rgba(232,185,49,0.3); }
+.cult-anthem .an-verse { margin-bottom: 18px; }
+.cult-anthem .an-verse em { display: block; font: 800 10px var(--sans); letter-spacing: 2px; color: #ffd34d; text-transform: uppercase; margin-bottom: 4px; font-style: normal; }
+.cult-anthem .an-line { font: 600 21px/1.75 var(--serif); color: rgba(255,255,255,0.55); }
+.cult-anthem .chorus .an-line { font-weight: 900; color: rgba(255,226,140,0.6); }
+.cult-anthem .an-line span { transition: color .15s, text-shadow .15s; display: inline-block; }
+.cult-anthem .an-line span.done { color: #fff; }
+.cult-anthem .an-line span.on { color: #ffd34d; text-shadow: 0 0 14px rgba(255,211,77,0.9); transform: scale(1.08); }
+.cult-anthem .an-ball { position: absolute; left: 0; top: 0; width: 28px; height: 28px; pointer-events: none; opacity: 0; transition: transform .28s cubic-bezier(.3,1.6,.5,1), opacity .3s; z-index: 3; }
+.cult-anthem .an-ball img { width: 28px; height: 28px; border-radius: 50%; background: #ffd34d; border: 2px solid #fff; box-shadow: 0 0 12px rgba(255,211,77,0.9); }
+.cult-anthem .an-ball.hop img { animation: cultHop .3s ease-out; }
+@keyframes cultHop { 0% { transform: translateY(-12px); } 100% { transform: none; } }
+.cult-anthem .an-foot { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ---------- postcard ---------- */
+.cult-postcard img { width: 100%; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); transform: rotate(-0.6deg); }
+.cult-postcard .pc-btns { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+.cult-postcard a.btn { text-decoration: none; }
+
+/* Augustday tag in the date */
+.cult-dayname { color: #ffd34d; font-weight: 800; }

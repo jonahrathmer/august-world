@@ -416,7 +416,7 @@ export class Gfx {
     this.lightDir.copy(useSun ? this.sunDir : this.moonDir);
     if (this.lightDir.y < 0.12) { this.lightDir.y = 0.12; this.lightDir.normalize(); } // avoid infinitely long shadows at the horizon
     if (useSun) { this.sun.color.copy(k.sun); this.sun.intensity = 3.1 * sunK; }
-    else { this.sun.color.setRGB(0.55, 0.68, 1.0); this.sun.intensity = 0.55 * moonK; }
+    else { this.sun.color.setRGB(0.55, 0.68, 1.0); this.sun.intensity = 0.42 * moonK; }
     this.lightUniforms.uLightCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     // ambient
     this.hemi.color.copy(k.amb);
@@ -452,7 +452,7 @@ export class Gfx {
       u.toneMappingExposure.value = this.renderer.toneMappingExposure;
       u.uTM.value = this.toneMap === 'agx' ? 1 : this.toneMap === 'neutral' ? 2 : 0;
       u.uAspect.value = this.camera.aspect;
-      u.uSat.value = 1.1 + golden * 0.06 - night * 0.02;
+      u.uSat.value = 1.1 + golden * 0.06 - night * 0.16;
       u.uContrast.value = 0.16 + golden * 0.04;
       u.uHighTint.value.set(0.028 + golden * 0.02, 0.01, -0.018 - golden * 0.01);
       u.uShadowTint.value.set(-0.012 - night * 0.01, 0.0, 0.026 + night * 0.012);

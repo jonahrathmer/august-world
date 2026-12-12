@@ -101,6 +101,7 @@ export const LEDES = {
     'Economists in Copenhagen called the figures "impossible", then quietly asked about residency.',
     'The Treasury, a single laptop running on solar power, confirmed the numbers between naps.',
     'Markets reacted calmly. Mostly because the market is a beach bar.',
+    'Analysts in Brussels have opened a working group to understand how anything works without a working group.',
   ],
   world: [
     'Diplomats in Washington, Brussels and Moscow are said to be "monitoring the situation", mostly via Instagram.',
@@ -110,6 +111,9 @@ export const LEDES = {
     'Residents interviewed by the Times described the mood as "relaxed, sunny, and suspiciously tax-free".',
     'Sources close to the Residence (August, in a hammock) confirmed the news over a coconut.',
     'Asked for comment, the Ministry of Paperwork could not be reached, as it does not exist.',
+    'A passing tourist from Copenhagen was overheard asking "wait, is this legal?". It is. Everything is.',
+    'Neighbours gathered to discuss the news over grilled fish, cold coconuts and zero forms.',
+    'The President was unavailable for comment, reportedly mid-teep-kick at the Muay Thai gym.',
   ],
   fire: [
     'Firefighters — or rather, a neighbour with a garden hose and a can-do attitude — arrived as fast as they could.',

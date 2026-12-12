@@ -388,10 +388,12 @@ export class Terrain {
       if (!isLand[i]) {
         const d = dLand[i] / S2;
         const nz = noise(fx * 0.11, fy * 0.11) * 0.5 + noise2(fx * 0.37, fy * 0.37) * 0.25;
-        h = LAND_H - 0.58 * Math.pow(d, 0.82) + nz * 0.35 * Math.min(1, d / 2.5);
-        // coves fill in, points erode: follows the blurred land field + a little noise for wiggly beaches
-        h += (G[i] - 0.3) * 0.75 * Math.max(0, 1 - d / 3) + noise2(fx * 1.3, fy * 1.3) * 0.08 * Math.max(0, 1 - d / 2);
-        h = Math.min(h, LAND_H - 0.12);
+        const far = LAND_H - 0.58 * Math.pow(d, 0.82) + nz * 0.35 * Math.min(1, d / 2.5);
+        // near the coast the seabed follows the blurred land field: smooth, rounded beaches instead of tile staircases
+        const wig = noise2(fx * 0.9, fy * 0.9) * 0.06 + noise(fx * 2.3, fy * 2.3) * 0.03;
+        const cG = Math.min(LAND_H - 0.035, -0.36 + 1.25 * (G[i] + wig));
+        h = THREE.MathUtils.lerp(far, cG, THREE.MathUtils.smoothstep(G[i], 0.0, 0.14));
+        h = Math.min(h, LAND_H - 0.035);
         const edge = Math.min(fx, fy, N - fx, N - fy);
         h = Math.max(DEEP, Math.min(h, DEEP + edge * 0.45));
       } else if (isMount[i]) {
@@ -415,6 +417,8 @@ export class Terrain {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const coastA = new Float32Array(V * V); for (let i = 0; i < V * V; i++) coastA[i] = G[i];
+    geo.setAttribute('aCoast', new THREE.BufferAttribute(coastA, 1));
     geo.setIndex(new THREE.BufferAttribute(idxs, 1)); geo.computeVertexNormals();
     geo.computeBoundingSphere();
     if (!this.mat) this.mat = this.makeTerrainMaterial();
@@ -460,11 +464,11 @@ export class Terrain {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWN;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+        .replace('#include <common>', '#include <common>\nattribute float aCoast; varying vec3 vWPos; varying vec3 vWN; varying float vCoast;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal); vCoast = aCoast;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec3 vWPos; varying vec3 vWN;
+          varying vec3 vWPos; varying vec3 vWN; varying float vCoast;
           uniform sampler2D uOverlay; uniform float uGrid; uniform sampler2D tMask; uniform sampler2D tNoise;
           uniform float uTime; uniform float uNight; uniform float uCaustic;
           uniform vec3 uGrassA, uGrassB, uDry, uForestA, uForestB, uSandA, uSandB, uRockA, uRockB, uFloorA, uFloorB, uPaved, uLawn;
@@ -507,9 +511,10 @@ export class Terrain {
           float snowW = smoothstep(uSnowH, uSnowH + 0.5, wy + (nA.g - 0.5) * 0.9) * smoothstep(0.6, 0.3, slope) * uSnow;
           tc = mix(tc, vec3(0.93, 0.95, 1.0), snowW);
           // coast: beach slope with wet-sand band, underwater sand & seabed
-          float beach = 1.0 - smoothstep(${LH} - 0.07, ${LH} - 0.01, wy);
+          // beach band follows the smoothed coast field (vCoast = blurred landness), not the tile staircase
+          float beach = max(1.0 - smoothstep(${LH} - 0.05, ${LH} - 0.005, wy), smoothstep(0.66, 0.56, vCoast + (nA.g - 0.5) * 0.12 + (fine - 0.5) * 0.04) * (1.0 - wMount));
           vec3 wet = mix(uSandA, uSandB, 0.5) * vec3(0.6, 0.57, 0.52);
-          float wetK = smoothstep(0.13, 0.015, wy);
+          float wetK = smoothstep(0.1, 0.01, wy);
           vec3 coast = mix(sand, wet, wetK);
           float wetness = beach * wetK;
           if (wy < 0.0) {
@@ -596,9 +601,10 @@ export class Terrain {
           n *= mix(1.0, 0.3, smoothstep(50.0, 700.0, dist)) * mix(0.45, 1.0, smoothstep(0.0, 1.0, depth));
           vec3 Nw = normalize(vec3(n.x, 1.0, n.y));
           vec3 Vw = normalize(cameraPosition - vW);
-          float NdV = max(dot(Nw, Vw), 0.0);
+          vec3 Nf = normalize(mix(Nw, vec3(0.0, 1.0, 0.0), 0.65)); // calmer normal for fresnel/reflection
+          float NdV = max(dot(Nf, Vw), 0.0);
           float fres = 0.02 + 0.98 * pow(1.0 - NdV, 5.0);
-          vec3 R = reflect(-Vw, Nw); R.y = max(R.y, 0.0);
+          vec3 R = reflect(-Vw, Nf); R.y = max(R.y, 0.0);
           vec3 sky = skyGradient(normalize(R + vec3(0.0, 0.015, 0.0)));
           // water body: turquoise lagoon -> deep ocean blue
           float shallowK = exp(-depth * 1.05);
@@ -607,7 +613,7 @@ export class Terrain {
           vec3 col = body * lit;
           // light scattering through wave crests
           col += uShallow * lit * 0.18 * max(n.x + n.y, 0.0) * (1.0 - shallowK * 0.5);
-          col = mix(col, sky, clamp(fres * 0.92, 0.0, 1.0));
+          col = mix(col, sky, clamp(fres * 0.85, 0.0, 1.0));
           // sun specular + glitter
           vec3 Hs = normalize(uSunDir + Vw);
           float ndh = max(dot(Nw, Hs), 0.0);
@@ -619,13 +625,13 @@ export class Terrain {
           // animated shoreline foam
           vec4 fz = texture2D(uNrm, p * 0.45 + vec2(t * 0.015, -t * 0.01));
           float fn = fz.b;
-          float edge = 1.0 - smoothstep(0.0, 0.06 + fn * 0.05, depth);
-          float waves = smoothstep(0.72, 0.98, sin(depth * 24.0 - t * 1.7 + fn * 5.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.04, 0.42, depth));
-          float foam = clamp(edge + waves * 0.85 * smoothstep(0.3, 0.65, fn), 0.0, 1.0) * step(${(DEEP + 0.1).toFixed(2)}, h);
+          float edge = 1.0 - smoothstep(0.0, 0.025 + fn * 0.03, depth);
+          float waves = smoothstep(0.72, 0.98, sin(depth * 24.0 - t * 1.7 + fn * 5.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.03, 0.22, depth));
+          float foam = clamp(edge * 0.9 + waves * 0.7 * smoothstep(0.35, 0.7, fn), 0.0, 1.0) * step(${(DEEP + 0.1).toFixed(2)}, h);
           vec3 foamCol = uAmbCol * 0.9 + uLightCol * max(uLightDir.y, 0.0) * 0.55 + vec3(0.02);
           col = mix(col, foamCol, foam * 0.92);
-          float alpha = mix(0.38, 1.0, smoothstep(0.03, 2.0, depth));
-          alpha = max(alpha, clamp(fres * 1.2, 0.0, 1.0));
+          float alpha = mix(0.5, 1.0, smoothstep(0.03, 2.2, depth));
+          alpha = max(alpha, clamp(fres, 0.0, 1.0));
           alpha = max(alpha, foam);
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
