@@ -291,6 +291,7 @@ export const SHOPS = [
         k++;
       }
       generator(g, 1.9, 0, 0.1); generator(g, 0.1, 0, 1.9);
+      for (const x of [0.6, 1.4]) g.box(x, 0, 1.94, 0.025, 0.44, 0.015, 0x333333);
     } },
 
   // ================= LITTLE KINGSTON =================
@@ -332,6 +333,7 @@ export const SHOPS = [
       g.box(1, 0, 0.06, 1.2, 0.1, 0.1, 0xffe066); g.box(1, 0.1, 0.06, 1.2, 0.06, 0.06, 0x009b3a);
       g.box(1, 0.2, 0.06, 1.2, 0.015, 0.14, 0x111111);
       for (const x of [0.15, 1.85]) { pole(g, x, 0, 1.85, 0.5, 0x555555, 0.008); g.box(x, 0.5, 1.85, 0.06, 0.04, 0.03, 0xeeeeee, 0xffffee); }
+      for (const x of [0.66, 1.34]) g.box(x, 0, 1.89, 0.025, 0.28, 0.015, 0x333333);
     } },
 
   // ================= LITTLE MUMBAI =================
@@ -365,7 +367,7 @@ export const SHOPS = [
   { id: 'in_itower', culture: 'indian', name: 'IT Outsourcing Tower', icon: '🖥️', size: [1, 1], cost: 3000, upkeep: 30, unlockPop: 500,
     fx: { jobs: 80, income: 500, cDemand: 4, attract: 3 },
     desc: '"Have you tried turning it off and on again?" 2,000 engineers, 24/7, chai on tap. Your entire government IT now runs from floor 14.',
-    sign: [{ t: 'SUPPORT 24/7', s: 'have you tried turning it off and on?', bg: '#000080', fg: '#ffffff', x: 0.5, y: 0.3, z: 0.86, w: 0.66, h: 0.11 }],
+    sign: [{ t: 'SUPPORT 24/7', s: 'have you tried turning it off and on?', bg: '#000080', fg: '#ffffff', x: 0.5, y: 0.14, z: 0.875, w: 0.66, h: 0.11 }],
     model(g) {
       g.box(0.5, 0, 0.5, 0.82, 0.24, 0.72, 0xeeeeee);
       g.box(0.5, 0.24, 0.5, 0.66, 2.3, 0.6, 0x2b5a7d);
@@ -448,7 +450,7 @@ export const SHOPS = [
   { id: 'kr_pcbang', culture: 'korean', name: 'PC Bang', icon: '🎮', size: [1, 1], cost: 650, upkeep: 5,
     fx: { income: 100, jobs: 3, service: 'fun', radius: 4, attract: 1 },
     desc: '200 gaming PCs, instant ramyeon delivered to your seat, and pro players who have not seen daylight since 2019.',
-    sign: [{ t: 'PC방', s: 'PC BANG · 24H · 1000 FPS', bg: '#0a0a2a', fg: '#3ef0ff', x: 0.5, y: 0.75, z: 0.795, w: 0.56, h: 0.14 }],
+    sign: [{ t: 'PC방', s: 'PC BANG · 24H · 1000 FPS', bg: '#0a0a2a', fg: '#3ef0ff', x: 0.5, y: 0.75, z: 0.815, w: 0.56, h: 0.14 }],
     model(g) {
       g.box(0.5, 0, 0.5, 0.74, 0.86, 0.6, 0xdfe7ef);
       g.windows(0.5, 0, 0.5, 0.74, 0.6, 4, 0.2, { glass: 0x0a0a2a, lit: 0x6a5cff, litProb: 1, seed: 9, band: true, winH: 0.5 });

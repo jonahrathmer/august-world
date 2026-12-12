@@ -485,13 +485,13 @@ D.korean = (g, o, kind) => {
     } else {
       stackedSigns(g, B, B.cx, 0.04, 3, [pick(neon, v), pick(neon, v, 1), pick(neon, v, 2)], B.sx * 0.86, 0.045);
       blade(g, B.x1 - 0.02, B.wallTop * 0.3, B.z1, B.wallTop * 0.7, 0x111111, pick(neon, v, 3));
-      if (kind === 'ind') g.box(B.cx, B.wallTop - 0.04, B.z1 + 0.006, B.sx, 0.04, 0.01, 0x0047a0, 0x2a6fff, 1);
+      if (kind === 'ind') g.box(B.cx, B.wallTop - 0.04, B.z1 + 0.006, B.sx, 0.04, 0.01, 0x0047a0, 0x2a6fff, 0, 1);
     }
   } else {
     const floors = clamp(Math.round(B.top / 0.17), 3, 40), c = B.crown;
     if (kind === 'com') {
       // facade covered in stacked signboards + a giant screen
-      for (let f = 1; f < Math.min(floors, 6); f++) g.box(B.cx, f * 0.17, B.z1 + 0.012, B.sx * 0.94, 0.1, 0.014, pick(neon, v, f), pick(neon, v, f), 1);
+      for (let f = 1; f < Math.min(floors, 6); f++) g.box(B.cx, f * 0.17, B.z1 + 0.012, B.sx * 0.94, 0.1, 0.014, pick(neon, v, f), pick(neon, v, f), 0, 1);
       const sw = Math.min(0.7, B.sx * 0.9), sh = Math.min(0.9, B.top * 0.25), sy = B.top * 0.6;
       g.box(B.x1 + 0.012, sy, B.cz, 0.02, sh, sw, 0x111111);
       for (let k = 0; k < 3; k++) g.quad(B.x1 + 0.0235, sy + sh * (k + 0.5) / 3, B.cz, sw * 0.94, sh / 3 * 0.96, 1, 0, pick(neon, v, k + 7), pick(neon, v, k + 7), 1);
@@ -500,8 +500,8 @@ D.korean = (g, o, kind) => {
       g.box(B.x1 + 0.004, B.top - 0.18, B.cz, 0.008, 0.1, B.sz * 0.9, 0x0047a0);
       g.box(B.x1 + 0.004, B.top - 0.24, B.cz, 0.008, 0.03, B.sz * 0.9, 0x34c3a0);
       g.quad(B.x1 + 0.009, B.top - 0.13, B.cz, 0.12, 0.06, 1, 0, 0xffffff, 0xffffff, 0);
-      g.box(c.cx, B.top, c.cz, 0.3, 0.08, 0.02, 0x222222, pick(neon, v), 1);
-    } else { g.box(B.cx, B.wallTop - 0.08, B.z1 + 0.006, B.sx, 0.06, 0.01, 0x0047a0, 0x2a6fff, 1); }
+      g.box(c.cx, B.top, c.cz, 0.3, 0.08, 0.02, 0x222222, pick(neon, v), 0, 1);
+    } else { g.box(B.cx, B.wallTop - 0.08, B.z1 + 0.006, B.sx, 0.06, 0.01, 0x0047a0, 0x2a6fff, 0, 1); }
     blade(g, B.x0 + 0.02, 0.18, B.gz1, 0.3, 0x111111, pick(neon, v, 4));
   }
 };
@@ -577,7 +577,7 @@ D.american = (g, o, kind) => {
     if (kind === 'com') {
       // chrome diner band + red neon
       g.box(B.cx, B.wallTop * 0.35, B.z1 + 0.004, B.sx + 0.01, 0.03, 0.012, 0xd8dde2);
-      g.box(B.cx, B.wallTop - 0.012, B.z1 + 0.008, B.sx, 0.01, 0.01, 0xff2a2a, 0xff2a2a, 1);
+      g.box(B.cx, B.wallTop - 0.012, B.z1 + 0.008, B.sx, 0.01, 0.01, 0xff2a2a, 0xff2a2a, 0, 1);
       blade(g, B.x1 - 0.02, B.wallTop * 0.5, B.z1, 0.3, 0xb22234, 0xffffff);
       car(g, 0.25, 0, 0.9, 0.24, truckC, { pickup: true });
     } else if (kind === 'res') {

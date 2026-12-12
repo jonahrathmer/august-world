@@ -200,7 +200,7 @@ class EventsModule {
     L.el.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(safeIcon(it.i))}</span>${esc(it.t)}</span>`).join(sep) + sep;
     L.w = L.el.scrollWidth || 4000;
     const tw = this.track.clientWidth || window.innerWidth;
-    L.x = first || lead ? 24 : (other.on ? Math.max(other.x + other.w, 0) : tw);
+    L.x = first || lead ? 44 : (other.on ? Math.max(other.x + other.w, 0) : tw);
     L.on = true; L.px = null;
     this.moveLane(L);
     this.updateDate();
