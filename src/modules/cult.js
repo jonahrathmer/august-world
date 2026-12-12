@@ -157,10 +157,15 @@ class Cult {
   tick(dt) {
     const g = this.game, m = this.m;
     if (!g.started || !m || g.paused || !(g.speed > 0)) return;
-    m.t += dt;
     this.refreshBadgeT = (this.refreshBadgeT || 0) + dt;
-    if (this.refreshBadgeT > 1) { this.refreshBadgeT = 0; this.refreshBadge(); this.applyModifier(); }
-    if (this.modalOpen) return;
+    if (this.refreshBadgeT > 1) {
+      this.refreshBadgeT = 0; this.refreshBadge(); this.applyModifier();
+      // the tutorial's "Welcome, Founder" card is its own overlay (not a HUD modal): let the player read it in peace
+      const intro = document.getElementById('intro');
+      this.uiBusy = !!document.querySelector('.tut-howto-wrap, .ar-banner') || !!(intro && intro.isConnected && getComputedStyle(intro).display !== 'none' && +getComputedStyle(intro).opacity > 0.05);
+    }
+    if (this.modalOpen || this.uiBusy) return;
+    m.t += dt;
     // scripted beats
     if (m.t >= this.holdUntil && m.t - m.lastBeatT >= BEAT_GAP) {
       for (const bt of BEATS) {
@@ -336,7 +341,8 @@ class Cult {
     return BUBBLES[m.bag.pop()];
   }
   randomBubble() {
-    const b = this.bubbles.pickVisible(); if (!b) return;
+    // homes/shops in view; in a brand-new country, the Residence staff do the talking
+    const b = this.bubbles.pickVisible() || this.bubbles.pickVisible((x, d) => !d.grown && (x.type === 'residence' || d.cat === 'services' || d.cat === 'leisure')); if (!b) return;
     let text = null;
     if (Math.random() < 0.38) {
       const c = this.ctx(); const opts = [];
