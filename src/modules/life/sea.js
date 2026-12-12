@@ -178,7 +178,7 @@ export class Sea {
           this.wake(b.x, b.z, b.h, k === 1 ? 0.3 : 0.22, k === 1 ? 0.16 : 0.11, 2.5 * mul, b, dt);
         }
         const y = Math.sin(t * 1.6 + b.phase) * 0.018 + 0.01;
-        this.writeMatrix(e, i * 16, b.x, y, b.z, b.h);
+        this.writeMatrix(e, i * 16, b.x, y, b.z, b.h, 1.3);
       }
       m.count = L.length; m.instanceMatrix.needsUpdate = true;
     }

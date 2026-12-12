@@ -256,7 +256,7 @@ MODELS.temple = (g) => {
     g.box(hx + wid / 2, y - 0.02, hz, 0.03, 0.03, len, gold);
   }
   // gilded gable pediments front & back
-  for (const s of [1, -1]) g.gable(hx, 0.84, hz + s * 0.9, 0.025, 1.2, 0.55, gold, Math.PI / 2);
+  for (const s of [1, -1]) g.gable(hx, 0.8, hz + s * 0.985, 0.02, 1.16, 0.44, gold, Math.PI / 2);
   // chedi plinth (back right)
   g.box(2.35, 0.18, 0.75, 0.9, 0.1, 0.9, white);
   g.box(2.35, 0.28, 0.75, 0.74, 0.1, 0.74, white);

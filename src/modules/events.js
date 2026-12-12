@@ -145,7 +145,7 @@ class EventsModule {
   composeItems(first) {
     const s = this.s, out = [];
     const recent = (this.m.log || []).filter(e => (s.day - e.d) <= 60).slice(0, 4);
-    for (const e of recent) out.push({ t: e.t, i: e.i, hot: e.h && (s.day - e.d) <= 15 });
+    for (const e of recent) out.push({ t: e.t, i: e.i });
     let st = [];
     try { st = stateHeadlines(this.g); } catch (e) { console.error(e); }
     for (let i = st.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [st[i], st[j]] = [st[j], st[i]]; }
@@ -178,8 +178,8 @@ class EventsModule {
 
   refreshTicker(first = false, lead = null) {
     if (!this.strip || !this.s) return;
-    const items = this.composeItems(first);
-    if (lead) items.unshift({ t: lead.t, i: lead.i, hot: true });
+    let items = this.composeItems(first);
+    if (lead) { items = items.filter(it => it.t !== lead.t); items.unshift({ t: lead.t, i: lead.i, hot: true }); }
     const sep = '<span class="aev-sep">◆</span>';
     this.strip.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(it.i || '📰')}</span>${esc(it.t)}</span>`).join(sep) + sep;
     this.strip.classList.remove('run');

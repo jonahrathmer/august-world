@@ -277,12 +277,12 @@ export class GeoUI {
       const b = e.target.closest('[data-opt]'); if (!b || st.answered) return;
       const o = cable.options[+b.dataset.opt];
       st.answered = true;
-      const res = gp.applyEffects(o.fx, cable.from);
+      gp.applyEffects(o.fx, cable.from);
       gp.log('📨', `${c.capital}: “${cable.title}” — you chose: ${o.label}`, cable.from);
       game.emit('sfx', 'click');
       el.querySelector('.gp-reply').remove();
       el.querySelector('.gp-opts').outerHTML = `<div class="gp-result"><img src="${portraitUrl}" alt=""/><div><small>YOU REPLIED</small><b>${o.label}</b><p>${o.fx.result || 'The cable has been filed.'}</p>
-        <div class="gp-fx">${res.map(r => `<span>${r}</span>`).join('')}</div></div></div>
+        <div class="gp-fx">${this.fxChips(o.fx)}</div></div></div>
         <div class="gp-done"><button class="btn gold" data-close>Back to nation-building →</button></div>`;
       el.querySelector('[data-close]').onclick = () => game.ui.closeModal();
       this.refreshPills();

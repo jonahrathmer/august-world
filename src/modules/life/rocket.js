@@ -109,9 +109,9 @@ export class Rockets {
       m.position.x = this.padX + (R() - 0.5) * 0.015;  // rumble
       if (this.t > 2.4) { this.state = 'ascent'; this.t = 0; this.v = 0.2; m.position.x = this.padX; }
     } else if (this.state === 'ascent') {
-      const a = 1.3 + this.t * 0.55;
+      const a = 0.75 + this.t * 0.32;
       this.v += a * step;
-      if (this.t > 4.5) this.tilt = Math.min(0.5, (this.t - 4.5) * 0.06);
+      if (this.t > 6) this.tilt = Math.min(0.45, (this.t - 6) * 0.045);
       m.position.y += Math.cos(this.tilt) * this.v * step;
       m.position.x += Math.sin(this.tilt) * this.v * step;
       m.rotation.z = -this.tilt;
@@ -122,13 +122,13 @@ export class Rockets {
         const bx = m.position.x - Math.sin(this.tilt) * 0.1, by = m.position.y - 0.15;
         const g = 0.86 + R() * 0.1;
         sp.spawn(bx + (R() - 0.5) * 0.2, by, m.position.z + (R() - 0.5) * 0.2, (R() - 0.5) * 0.3, -0.3, (R() - 0.5) * 0.3,
-          6 + R() * 3, 0.7, 3.2 + R() * 1.5, g, g, g, 0.75, { drag: 0.5, wind: 0.5, fin: 0.04 });
+          9 + R() * 4, 0.8, 4 + R() * 2, g, g, g, 0.8, { drag: 0.5, wind: 0.45, fin: 0.04 });
         if (m.position.y < 8) for (let k = 0; k < 2; k++) {
           const a2 = R() * Math.PI * 2;
           sp.spawn(this.padX, LAND_H + 0.2, this.padZ, Math.cos(a2) * 2.2, 0.3, Math.sin(a2) * 2.2, 3, 0.8, 3, 0.9, 0.9, 0.9, 0.55, { drag: 1, wind: 0.3 });
         }
       }
-      if (m.position.y > 140) { this.state = 'gone'; this.t = 0; m.visible = false; }
+      if (m.position.y > 170) { this.state = 'gone'; this.t = 0; m.visible = false; }
     } else if (this.state === 'gone') {
       if (mul > 0 && this.t > 30) {
         // the next rocket rises out of the silo
@@ -152,6 +152,12 @@ export class Rockets {
       const v = 3 + R() * 3, hot = R();
       gl.spawn(bx + (R() - 0.5) * 0.15, by, bz + (R() - 0.5) * 0.15, dx * v + (R() - 0.5) * 0.6, dy * v, (R() - 0.5) * 0.6,
         0.18 + R() * 0.2 * p, 0.5 * p + 0.15, 0.15, 3.4, 1.4 + hot * 1.3, 0.25 + hot * 0.6, 1, { drag: 2, fin: 0 });
+    }
+    const sp = this.life.smoke;
+    for (let k = 0; k < 3; k++) {
+      const v = 2.5 + R() * 2.5, hot = R();
+      sp.spawn(bx + (R() - 0.5) * 0.12, by - 0.05, bz + (R() - 0.5) * 0.12, dx * v + (R() - 0.5) * 0.4, dy * v, (R() - 0.5) * 0.4,
+        0.22 + R() * 0.18, 0.35 * p + 0.1, (0.7 + R() * 0.4) * p, 1, 0.55 + hot * 0.4, 0.1 + hot * 0.35, 1, { shape: 4, drag: 2.5, fin: 0 });
     }
   }
 }

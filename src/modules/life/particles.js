@@ -3,7 +3,7 @@
 // vertex shader, so there is no point-size limit and no per-frame allocation.
 //   pool.spawn(x,y,z, vx,vy,vz, life, size0, size1, r,g,b,a, opts?) -> slot index or -1
 // opts (all optional, numbers): drag, grav (+ = falls), wind (0..1 how much wind pushes), fin (fade-in
-// fraction), shape (0 puff, 1 confetti, 2 soft dot, 3 streak glow), spin (rad/s), flicker (0..1)
+// fraction), shape (0 puff, 1 confetti, 2 soft dot, 3 glow dot, 4 self-lit fire puff), spin (rad/s), flicker (0..1)
 import * as THREE from 'three';
 
 const VS = /* glsl */`
@@ -27,12 +27,13 @@ const FS_ALPHA = /* glsl */`
   varying vec2 vUv; varying vec4 vCol; varying float vShape; varying float vFog;
   void main() {
     float a;
-    if (vShape < 0.5) a = texture2D(uTex, vUv).a;
+    bool unlit = vShape > 3.5;   // shape 4: self-lit puff (fire)
+    if (vShape < 0.5 || unlit) a = texture2D(uTex, vUv).a;
     else if (vShape < 1.5) { vec2 d = abs(vUv - 0.5); a = 1.0 - smoothstep(0.38, 0.5, max(d.x, d.y)); }
     else { float d = length(vUv - 0.5) * 2.0; a = 1.0 - smoothstep(0.2, 1.0, d); }
     a *= vCol.a;
     if (a < 0.004) discard;
-    vec3 col = vCol.rgb * (vShape > 0.5 && vShape < 1.5 ? max(uLight, vec3(0.45)) : uLight);
+    vec3 col = unlit ? vCol.rgb : vCol.rgb * (vShape > 0.5 && vShape < 1.5 ? max(uLight, vec3(0.45)) : uLight);
     col = mix(col, uFogColor, vFog);
     gl_FragColor = vec4(col, a);
     #include <tonemapping_fragment>

@@ -458,7 +458,7 @@ function makeKit(game) {
     for (const m of k.beamMats) { m.uniforms.uOpacity.value = night * m.userData.strength; m.visible = night > 0.04; }
     k.tickerTex.offset.x = (k.tickerTex.offset.x + dt * 0.045) % 1;
     k.poolTex.offset.x = (k.poolTex.offset.x + dt * 0.02) % 1; k.poolTex.offset.y = (k.poolTex.offset.y + dt * 0.013) % 1;
-    k.poolMat.emissiveIntensity = 0.25 + night * 1.1;
+    k.poolMat.emissiveIntensity = 0.2 + night * 0.55;
     // casino neon: slow hue drift + occasional flicker
     const t = U.uTime.value;
     const fl = (Math.sin(t * 23.0) > 0.97 && Math.sin(t * 0.7) > 0.6) ? 0.35 : 1;

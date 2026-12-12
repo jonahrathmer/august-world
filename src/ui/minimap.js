@@ -1,12 +1,14 @@
 // Minimap: terrain + zones + roads + buildings, camera view marker, click to jump
 import { N, T, idx } from '../core/constants.js';
 import { BUILDINGS } from '../core/catalog.js';
+import faceUrl from '../assets/august_face.jpg';
 
 export class Minimap {
   constructor(game, root) {
     this.game = game;
     this.wrap = document.createElement('div');
     this.wrap.className = 'minimap glass';
+    this.wrap.title = "Map of August's domain — click or drag to fly there";
     this.wrap.innerHTML = `<canvas width="${N * 2}" height="${N * 2}"></canvas><canvas class="mm-cam" width="${N * 2}" height="${N * 2}"></canvas>`;
     root.appendChild(this.wrap);
     this.cv = this.wrap.querySelector('canvas');
@@ -14,17 +16,18 @@ export class Minimap {
     this.ctx = this.cv.getContext('2d'); this.cctx = this.cam.getContext('2d');
     this.img = this.ctx.createImageData(N, N);
     this.off = document.createElement('canvas'); this.off.width = N; this.off.height = N;
-    this.dirty = true; this.t = 0;
+    this.dirty = true; this.t = 0; this.ct = 1;
+    this.face = new Image(); this.face.src = faceUrl; // capital marker: August's face, obviously
     const mark = () => { this.dirty = true; };
     for (const ev of ['built', 'demolished', 'zoned', 'roadsChanged', 'upgraded', 'tilesChanged']) game.on(ev, mark);
-    game.on('tick', (dt) => { this.t += dt; if (this.dirty && this.t > 0.5) { this.t = 0; this.dirty = false; this.draw(); } this.drawCam(); });
+    game.on('tick', (dt) => { this.t += dt; if (this.dirty && this.t > 0.5) { this.t = 0; this.dirty = false; this.draw(); } this.ct += dt; if (this.ct > 0.08) { this.ct = 0; this.drawCam(); } });
     const go = (e) => {
       const r = this.cam.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width * N, y = (e.clientY - r.top) / r.height * N;
       game.gfx.flyTo({ tx: x, tz: y }, 0.6);
     };
     let down = false;
-    this.cam.addEventListener('pointerdown', (e) => { down = true; go(e); });
+    this.cam.addEventListener('pointerdown', (e) => { down = true; go(e); this.ct = 1; });
     window.addEventListener('pointerup', () => { down = false; });
     this.cam.addEventListener('pointermove', (e) => { if (down) { game.gfx.rig.goal = null; const r = this.cam.getBoundingClientRect(); game.gfx.rig.tx = (e.clientX - r.left) / r.width * N; game.gfx.rig.tz = (e.clientY - r.top) / r.height * N; } });
     this.draw();
@@ -64,5 +67,24 @@ export class Minimap {
       c.beginPath(); pts.forEach((p, i) => { const x = Math.max(-50, Math.min(N + 50, p.wx)) * s, y = Math.max(-50, Math.min(N + 50, p.wz)) * s; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke();
     }
     c.fillStyle = '#ffd76a'; c.beginPath(); c.arc(r.tx * s, r.tz * s, 3, 0, Math.PI * 2); c.fill();
+    this.drawCapital(c, s);
+  }
+  // pulsing gold ring + tiny August face on the capital
+  drawCapital(c, s) {
+    const S = this.game.state; if (!S) return;
+    if (!this.cap || this.capCheck-- <= 0) {
+      this.capCheck = 40; this.cap = null;
+      for (const id in S.buildings) { const b = S.buildings[id]; const d = BUILDINGS[b.type]; if (d && d.capital) { this.cap = b; break; } }
+    }
+    const b = this.cap; if (!b) return;
+    const cx = (b.x + b.w / 2) * s, cy = (b.y + b.h / 2) * s, R = 11;
+    const p = (performance.now() / 1000) % 1.6 / 1.6;
+    c.strokeStyle = `rgba(255,215,106,${(1 - p) * 0.9})`; c.lineWidth = 2;
+    c.beginPath(); c.arc(cx, cy, R + p * 14, 0, Math.PI * 2); c.stroke();
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.closePath();
+    c.fillStyle = '#e8b931'; c.fill();
+    if (this.face.complete && this.face.naturalWidth) { c.clip(); c.drawImage(this.face, 30, 20, 190, 190, cx - R + 1.5, cy - R + 1.5, R * 2 - 3, R * 2 - 3); }
+    c.restore();
+    c.strokeStyle = '#ffd76a'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
   }
 }

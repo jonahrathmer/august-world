@@ -132,7 +132,8 @@ export function stateHeadlines(game) {
   const d = game.date;
 
   // population
-  if (pop < 30) add(`Founding Father August personally greets every new citizen of ${nation}; handshake count: ${fmt(pop)}`, 'life', '🤝');
+  if (pop < 1) add(`${nation} awaits its first citizens; welcome coconuts chilled, paperwork not required`, 'life', '🥥');
+  else if (pop < 30) add(`Founding Father August personally greets every new citizen of ${nation}; handshake count: ${fmt(pop)}`, 'life', '🤝');
   else if (pop < 300) add(`${nation} population hits ${fmt(pop)}; immigration queue "mostly people carrying laptops and surfboards"`, 'life', '👥');
   else if (pop < 2000) add(`${fmt(pop)} citizens and counting: ${title} August's experiment "working suspiciously well"`, 'life', '👥');
   else add(`Population ${fmt(pop)}: ${nation} now bigger than some EU member states' patience`, 'life', '👥');

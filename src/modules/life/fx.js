@@ -9,6 +9,7 @@ const R = Math.random;
 const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const FW = [0xffd23f, 0xff3b3b, 0x3bff7a, 0x3b8bff, 0xc45bff, 0x3bfff0, 0xff5fc8, 0xffffff, 0xff8a1f].map(lin);
 const GOLD = lin(0xffc65a);
+const FIRE = [[1, 0.92, 0.55], [1, 0.5, 0.08], [0.75, 0.16, 0.03]];
 const CONF = [0xe74c3c, 0xf1c40f, 0x2ecc71, 0x3498db, 0x9b59b6, 0xff6fb5, 0xffffff, 0xe8b931, 0x1abc9c].map(lin);
 
 export class FX {
@@ -119,7 +120,7 @@ export class FX {
     const dur = e.duration || 5.5;
     const cols = this.nationColors();
     let t = 0, launched = 0;
-    const spread = e.spread || 3.2;
+    const spread = e.spread || 4.5;
     this.emitters.push({
       update: (dt) => {
         t += dt;
@@ -140,7 +141,7 @@ export class FX {
 
   shell(x, z, natCols) {
     const y0 = this.ground(x, z);
-    let px = x, py = y0 + 0.2, pz = z, vx = (R() - 0.5) * 0.8, vz = (R() - 0.5) * 0.8, vy = 8.5 + R() * 3;
+    let px = x, py = y0 + 0.2, pz = z, vx = (R() - 0.5) * 0.8, vz = (R() - 0.5) * 0.8, vy = 10.5 + R() * 3.5;
     let trail = 0;
     const gl = this.life.glow;
     this.emitters.push({
@@ -156,34 +157,34 @@ export class FX {
 
   burst(x, y, z, natCols) {
     const gl = this.life.glow;
-    const I = 1.5 + this.night * 1.1;
+    const I = 2.0 + this.night * 1.5;
     const kind = R();
     const c1 = natCols.length && R() < 0.25 ? natCols[(R() * natCols.length) | 0] : FW[(R() * FW.length) | 0];
     const c2 = natCols.length > 1 && R() < 0.5 ? natCols[(R() * natCols.length) | 0] : FW[(R() * FW.length) | 0];
     // flash
     gl.spawn(x, y, z, 0, 0, 0, 0.18, 1.6, 2.6, c1[0] * 1.2 + 0.25, c1[1] * 1.2 + 0.25, c1[2] * 1.2 + 0.25, 0.55, { drag: 0, fin: 0 });
-    const budget = Math.min(90, gl.free - 50); if (budget <= 0) return;
+    const budget = Math.min(120, gl.free - 50); if (budget <= 0) return;
     if (kind < 0.42) {                // peony / two-tone chrysanthemum
-      const n = budget, sp = 3.4 + R() * 1.2;
+      const n = budget, sp = 4.4 + R() * 1.4;
       for (let k = 0; k < n; k++) {
         const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = sp * (0.85 + R() * 0.15);
         const c = k & 1 ? c1 : c2;
-        gl.spawn(x, y, z, r * Math.cos(th) * v, u * v, r * Math.sin(th) * v, 1.5 + R() * 0.7, 0.17, 0.04, c[0] * I, c[1] * I, c[2] * I, 1, { drag: 1.35, grav: 1.5, fin: 0, flicker: 0.1 });
+        gl.spawn(x, y, z, r * Math.cos(th) * v, u * v, r * Math.sin(th) * v, 1.6 + R() * 0.8, 0.22, 0.05, c[0] * I, c[1] * I, c[2] * I, 1, { drag: 1.35, grav: 1.5, fin: 0, flicker: 0.1 });
       }
     } else if (kind < 0.62) {         // golden willow
       const n = Math.min(budget, 100);
       for (let k = 0; k < n; k++) {
-        const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = 2.8 + R() * 0.6;
-        gl.spawn(x, y, z, r * Math.cos(th) * v, u * v + 0.5, r * Math.sin(th) * v, 2.6 + R() * 0.9, 0.14, 0.04, GOLD[0] * I, GOLD[1] * I * 0.9, GOLD[2] * I * 0.6, 1, { drag: 1.7, grav: 2.4, fin: 0, flicker: 0.35 });
+        const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = 3.6 + R() * 0.8;
+        gl.spawn(x, y, z, r * Math.cos(th) * v, u * v + 0.5, r * Math.sin(th) * v, 2.6 + R() * 0.9, 0.19, 0.05, GOLD[0] * I, GOLD[1] * I * 0.9, GOLD[2] * I * 0.6, 1, { drag: 1.7, grav: 2.4, fin: 0, flicker: 0.35 });
       }
     } else if (kind < 0.8) {          // ring (random tilt)
-      const n = Math.min(budget, 80), tilt = R() * 1.2, yaw = R() * Math.PI * 2, v = 4 + R();
+      const n = Math.min(budget, 80), tilt = R() * 1.2, yaw = R() * Math.PI * 2, v = 5 + R();
       const ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
       for (let k = 0; k < n; k++) {
         const a = k / n * Math.PI * 2, rx = Math.cos(a), rz = Math.sin(a);
         const ty = rz * st, tz = rz * ct;
         const fx = rx * cy - tz * sy, fz = rx * sy + tz * cy;
-        gl.spawn(x, y, z, fx * v, ty * v, fz * v, 1.6 + R() * 0.4, 0.17, 0.04, c1[0] * I, c1[1] * I, c1[2] * I, 1, { drag: 1.3, grav: 1.2, fin: 0 });
+        gl.spawn(x, y, z, fx * v, ty * v, fz * v, 1.6 + R() * 0.4, 0.22, 0.05, c1[0] * I, c1[1] * I, c1[2] * I, 1, { drag: 1.3, grav: 1.2, fin: 0 });
       }
       for (let k = 0; k < 25; k++) {
         const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u);
@@ -192,9 +193,9 @@ export class FX {
     } else {                          // glitter / strobe crossette
       const n = Math.min(budget, 110);
       for (let k = 0; k < n; k++) {
-        const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = 3 + R() * 1.5;
+        const u = R() * 2 - 1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = 4 + R() * 1.8;
         const w = k % 3 ? 1.3 : 0.6;
-        gl.spawn(x, y, z, r * Math.cos(th) * v, u * v, r * Math.sin(th) * v, 1.8 + R() * 0.8, 0.15, 0.05, w * I, w * I, (k % 3 ? 1.1 : 1.6) * I, 1, { drag: 1.5, grav: 1.6, fin: 0, flicker: 0.85 });
+        gl.spawn(x, y, z, r * Math.cos(th) * v, u * v, r * Math.sin(th) * v, 1.8 + R() * 0.8, 0.2, 0.06, w * I, w * I, (k % 3 ? 1.1 : 1.6) * I, 1, { drag: 1.5, grav: 1.6, fin: 0, flicker: 0.85 });
       }
     }
     // a whiff of smoke left in the sky
@@ -222,12 +223,17 @@ export class FX {
     const c = this.center(e); const y = this.ground(c.x, c.z);
     const big = e.size || (e.type === 'nuke' ? 3 : 1);
     const gl = this.life.glow, sp = this.life.smoke;
-    gl.spawn(c.x, y + 0.6 * big, c.z, 0, 0, 0, 0.3, 4 * big, 7 * big, 6, 5, 3.5, 1, { drag: 0, fin: 0 });
-    for (let k = 0; k < 30 * big; k++) {        // fireball
-      const u = R() * 0.9 + 0.1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = (1.2 + R() * 2.2) * Math.sqrt(big);
+    gl.spawn(c.x, y + 0.6 * big, c.z, 0, 0, 0, 0.3, 3 * big, 6 * big, 4, 3, 1.8, 1, { drag: 0, fin: 0 });
+    for (let k = 0; k < 34 * big; k++) {        // fireball: self-lit puffs, white-hot core -> orange -> red
+      const u = R() * 0.9 + 0.1, th = R() * Math.PI * 2, r = Math.sqrt(1 - u * u), v = (0.8 + R() * 2.2) * Math.sqrt(big);
       const hot = R();
-      gl.spawn(c.x, y + 0.2, c.z, r * Math.cos(th) * v, u * v * 1.2, r * Math.sin(th) * v, 0.6 + R() * 0.6, (0.5 + R() * 0.4) * big, (1.6 + R()) * big,
-        3.5, 1.2 + hot * 1.4, 0.25 + hot * 0.3, 1, { drag: 2.6, grav: -0.8, fin: 0.05 });
+      const col = hot < 0.3 ? FIRE[0] : hot < 0.75 ? FIRE[1] : FIRE[2];
+      sp.spawn(c.x + (R() - 0.5) * 0.3, y + 0.15 + R() * 0.3, c.z + (R() - 0.5) * 0.3, r * Math.cos(th) * v, u * v * 1.3, r * Math.sin(th) * v,
+        0.7 + R() * 0.7, (0.5 + R() * 0.4) * big, (1.7 + R() * 0.9) * big, col[0], col[1], col[2], 1, { shape: 4, drag: 2.4, grav: -1.1, fin: 0.03 });
+    }
+    for (let k = 0; k < 10 * big; k++) {        // bloom glow at night
+      const th = R() * Math.PI * 2, v = R() * 1.5;
+      gl.spawn(c.x, y + 0.4, c.z, Math.cos(th) * v, 0.8 + R(), Math.sin(th) * v, 0.6 + R() * 0.4, 1 * big, 2.2 * big, 2.2, 0.9, 0.2, 0.6, { drag: 2, fin: 0 });
     }
     for (let k = 0; k < 24 * big; k++) {        // embers / debris
       const th = R() * Math.PI * 2, v = 2 + R() * 4;
@@ -237,7 +243,7 @@ export class FX {
       const th = R() * Math.PI * 2, v = R() * 1.2;
       const g = 0.12 + R() * 0.12;
       sp.spawn(c.x + Math.cos(th) * 0.3, y + 0.3 + R() * 0.8 * big, c.z + Math.sin(th) * 0.3, Math.cos(th) * v, 0.8 + R() * 1.4, Math.sin(th) * v,
-        3.5 + R() * 3, 0.7 * big, (2.4 + R() * 1.6) * big, g, g * 0.95, g * 0.9, 0.85, { drag: 1, wind: 0.6, fin: 0.12 });
+        4 + R() * 3, 0.8 * big, (2.8 + R() * 1.8) * big, g, g * 0.95, g * 0.9, 1, { drag: 1, wind: 0.6, fin: 0.12 });
     }
     // shockwave dust ring
     for (let k = 0; k < 24; k++) {
@@ -260,8 +266,8 @@ export class FX {
           acc -= 1;
           const g = dark ? 0.14 + R() * 0.12 : 0.6 + R() * 0.2;
           sp.spawn(c.x + (R() - 0.5) * 0.5 * c.w, y, c.z + (R() - 0.5) * 0.5 * c.h, (R() - 0.5) * 0.3, 1 + R() * 0.8, (R() - 0.5) * 0.3,
-            4 + R() * 2.5, 0.5 * size, (2.2 + R()) * size, g, g * 0.96, g * 0.92, 0.7 * fade, { drag: 0.6, wind: 0.8, fin: 0.1 });
-          if (dark && R() < 0.5) gl.spawn(c.x + (R() - 0.5) * 0.6, y, c.z + (R() - 0.5) * 0.6, 0, 0.6 + R(), 0, 0.5, 0.35 * size, 0.1, 3, 1.2, 0.2, fade, { flicker: 0.5, fin: 0 });
+            5 + R() * 2.5, 0.6 * size, (2.8 + R() * 1.2) * size, g, g * 0.96, g * 0.92, 0.85 * fade, { drag: 0.6, wind: 0.8, fin: 0.1 });
+          if (dark && R() < 0.6) sp.spawn(c.x + (R() - 0.5) * 0.5, y - 0.1, c.z + (R() - 0.5) * 0.5, 0, 0.7 + R() * 0.6, 0, 0.45 + R() * 0.3, 0.35 * size, 0.6 * size, 1, 0.45 + R() * 0.3, 0.06, fade, { shape: 4, drag: 1, fin: 0.05 });
         }
         return t < dur;
       },

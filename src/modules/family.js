@@ -230,7 +230,7 @@ class Family {
     g.setSpeed(0);
     const el = document.createElement('div');
     el.className = 'fam-event';
-    const titles = { arrival: '✈️ A Very Important Arrival', wedding: '💍 The Proposal', pregnancy: '🍼 Big News…', birth: '👶 The Royal Heir Has Arrived!', another: '💞 Angelina Has That Look Again', kid: `${ev.e?.icon || '🧸'} ${esc(ev.e?.title(ev.k, this) || '')}` };
+    const titles = { arrival: '✈️ A Very Important Arrival', wedding: '💍 The Proposal', pregnancy: '🍼 Big News…', birth: this.st.kids.length ? '👶 A New Royal Baby!' : '👶 The Royal Heir Has Arrived!', another: '💞 Angelina Has That Look Again', kid: `${ev.e?.icon || '🧸'} ${esc(ev.e?.title(ev.k, this) || '')}` };
     g.ui.openModal({ title: titles[ev.id], el, width: ev.id === 'wedding' ? 760 : 640, kind: 'family-event', onClose: () => this.onEventClosed() });
     this.evEl = el;
     g.emit('sfx', 'notify');

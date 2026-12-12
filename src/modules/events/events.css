@@ -48,14 +48,14 @@
 .aev-paper::before { content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: .5;
   background: radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.5), transparent 60%), repeating-linear-gradient(0deg, rgba(120,95,40,0.035) 0 1px, transparent 1px 4px); }
 .aev-mast-top { display: flex; justify-content: space-between; font: 700 10px var(--sans); letter-spacing: 1.8px; text-transform: uppercase; color: #5d4f33; }
-.aev-mast { text-align: center; font: 900 58px/1 var(--serif); letter-spacing: -1px; margin: 6px 0 4px; color: #120f0a; }
+.aev-mast { text-align: center; font: 900 54px/1 var(--serif); letter-spacing: -1px; margin: 6px 0 4px; color: #120f0a; }
 .aev-mast span { font-style: italic; font-weight: 500; font-size: 30px; vertical-align: middle; margin: 0 6px; color: #3b3222; }
 .aev-dateline { display: flex; justify-content: space-between; align-items: center; border-top: 3px double #2a2418; border-bottom: 1px solid #2a2418; padding: 5px 2px; font: 600 11.5px Georgia, serif; font-style: italic; color: #2f281b; }
 .aev-cols { display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; margin-top: 14px; }
 .aev-lead h1 { font: 900 30px/1.08 var(--serif); margin: 0 0 8px; color: #120f0a; }
 .aev-lead .aev-kicker, .aev-side .aev-kicker { font: 800 10px var(--sans); letter-spacing: 1.6px; text-transform: uppercase; color: #8f1d14; }
 .aev-photo { position: relative; margin: 8px 0 6px; border: 1px solid #2a2418; padding: 4px; background: #efe6d0; }
-.aev-photo img { display: block; width: 100%; height: 230px; object-fit: cover; object-position: 50% 25%; filter: grayscale(1) sepia(.28) contrast(1.12) brightness(1.02); }
+.aev-photo img { display: block; width: 100%; height: 210px; object-fit: cover; object-position: 60% 30%; filter: grayscale(1) sepia(.28) contrast(1.12) brightness(1.02); }
 .aev-photo figcaption { font: italic 11.5px/1.35 Georgia, serif; color: #3e3524; padding: 5px 2px 1px; }
 .aev-lead p, .aev-side p { font-size: 13.2px; line-height: 1.5; margin: 6px 0; color: #2a2418; text-align: justify; hyphens: auto; }
 .aev-lead p:first-of-type::first-letter { float: left; font: 900 42px/0.85 var(--serif); padding: 4px 6px 0 0; color: #120f0a; }

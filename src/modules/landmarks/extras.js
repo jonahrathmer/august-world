@@ -369,7 +369,7 @@ function hullGeo() {
 reg('nyhavn', (b, game) => {
   const k = kit(game);
   return mount(b, (g) => {
-    if (!k.canalMat) k.canalMat = new THREE.MeshStandardMaterial({ map: k.poolTex, color: 0x2c6f86, roughness: 0.12, metalness: 0.2, envMap: k.env, envMapIntensity: 0.9 });
+    if (!k.canalMat) k.canalMat = new THREE.MeshStandardMaterial({ map: k.poolTex, color: 0x1f5a70, roughness: 0.15, metalness: 0.25, envMap: k.env, envMapIntensity: 0.7 });
     const water = new THREE.Mesh(new THREE.PlaneGeometry(3.98, 0.68).rotateX(-PI / 2), k.canalMat);
     water.position.set(2, 0.022, 1.6); water.receiveShadow = true; g.add(water);
     // wooden boats with Dannebrog flags, gently bobbing
@@ -404,6 +404,7 @@ reg('nyhavn', (b, game) => {
     let t0 = 0;
     return (dt) => {
       t0 += dt;
+      k.canalMat.envMapIntensity = 0.7 * (1 - 0.85 * (game.gfx.night || 0));
       for (const [bt, ph, y0] of boats) { bt.position.y = y0 + Math.sin(t0 * 1.3 + ph) * 0.008; bt.rotation.x = Math.sin(t0 * 1.1 + ph) * 0.04; }
     };
   });
@@ -432,6 +433,18 @@ reg('cathedral', (b, game) => {
       mb.lathe(D[i], onionProfile(0.14, 0.44, 0.9), x, 1.12, z, 16);
       cross(x, 1.56, z, 0.7);
     }
+    // patterned tent roof (ivory with green lattice and gold studs)
+    if (!k.tentMat) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#f1ead2'; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = '#1f7a4c'; x.lineWidth = 7;
+      x.beginPath(); x.moveTo(64, 0); x.lineTo(128, 64); x.lineTo(64, 128); x.lineTo(0, 64); x.closePath(); x.stroke();
+      x.fillStyle = '#d4a017'; for (const [px, py] of [[64, 64], [0, 0], [128, 0], [0, 128], [128, 128]]) { x.beginPath(); x.arc(px, py, 9, 0, PI * 2); x.fill(); }
+      x.fillStyle = '#b8402d'; x.beginPath(); x.arc(64, 64, 4, 0, PI * 2); x.fill();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 5); t.anisotropy = 4;
+      k.tentMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.05 });
+    }
+    mb.add(k.tentMat, new THREE.ConeGeometry(0.405, 1.26, 8, 1, true), 1.5, 2.1 + 0.63, 1.5, 0, PI / 8, 0);
     // gilded onion on top of the tent tower
     mb.lathe(k.gold, onionProfile(0.1, 0.32, 0.9), 1.5, 3.42, 1.5, 16);
     cross(1.5, 3.74, 1.5, 1.2);
@@ -443,7 +456,7 @@ reg('cathedral', (b, game) => {
     mb.build(g);
     // night: warm floodlights from the plaza corners + glowing lamps
     const corners = [[0.15, 0.1, 2.85], [2.85, 0.1, 2.85], [0.15, 0.1, 0.15], [2.85, 0.1, 0.15]];
-    for (const c of corners) g.add(k.beam(c, [1.5, 2.2, 1.5], 0.04, 0.85, 0xffe2b0, 0.12));
+    for (const c of corners) g.add(k.beam(c, [1.5, 2.4, 1.5], 0.04, 0.6, 0xffe2b0, 0.07));
     g.add(k.glow(lampPts(corners, { s: 0.35 })));
     return null;
   });
@@ -463,10 +476,10 @@ function palm(k, mb, x, z, h, lean, dir, seed) {
   }
   const r = rnd(seed);
   for (let i = 0; i < 9; i++) {
-    const a = i / 9 * PI * 2 + r() * 0.5, L = 0.4 + r() * 0.14;
+    const a = i / 9 * PI * 2 + r() * 0.5, L = 0.32 + r() * 0.12;
     const e1 = 0.25 + r() * 0.35, e2 = -0.35 - r() * 0.45;
     let sx = px, sy = py, sz = pz;
-    for (const [e, frac, w, first] of [[e1, 0.5, 0.075, true], [e2, 0.6, 0.075, false]]) {
+    for (const [e, frac, w, first] of [[e1, 0.5, 0.06, true], [e2, 0.6, 0.06, false]]) {
       const len = L * frac;
       _dir.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
       _q.setFromUnitVectors(_up, _dir);
@@ -493,11 +506,33 @@ reg('beach_villa', (b, game) => {
     palm(k, mb, 0.14, 2.35, 1.35, 0.22, PI * 0.9, 17);
     palm(k, mb, 0.12, 0.14, 1.15, 0.15, PI * 1.25, 21);
     palm(k, mb, 2.88, 0.12, 1.0, 0.18, -0.4, 27);
-    const ha = [2.42, 0.3, 2.86], hb = [2.88, 0.28, 2.2];
-    const mid = [(ha[0] + hb[0]) / 2, 0.16, (ha[2] + hb[2]) / 2];
-    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...ha), new THREE.Vector3(mid[0], 0.02, mid[2]), new THREE.Vector3(...hb));
-    mb.add(k.mat(0xe2574c, { roughness: 0.9 }), new THREE.TubeGeometry(curve, 14, 0.045, 6, false), 0, 0, 0);
-    mb.add(k.mat(0xf6efe0), new THREE.TubeGeometry(curve, 14, 0.05, 4, false), 0, 0.012, 0, 0, 0, 0, 1, 1, 1);
+    const ha = [2.42, 0.32, 2.86], hb = [2.88, 0.3, 2.2];
+    if (!k.hammockMat) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 16; const x = c.getContext('2d');
+      const cols = ['#e2574c', '#f6efe0', '#f2b134', '#f6efe0', '#3aa1a8', '#f6efe0'];
+      for (let i = 0; i < 16; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(i * 4, 0, 4, 16); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+      k.hammockMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide });
+    }
+    // sagging fabric ribbon between the two palms
+    const NS = 16, hp = new Float32Array((NS + 1) * 2 * 3), huv = new Float32Array((NS + 1) * 2 * 2), hi = [];
+    const dx = hb[0] - ha[0], dz = hb[2] - ha[2], L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L;
+    for (let i = 0; i <= NS; i++) {
+      const t = i / NS, sag = Math.sin(t * PI), w = 0.03 + 0.07 * sag;
+      const x0 = ha[0] + dx * t, z0 = ha[2] + dz * t, y0 = ha[1] + (hb[1] - ha[1]) * t - 0.2 * sag;
+      for (let j = 0; j < 2; j++) {
+        const sd = j ? 1 : -1, o = (i * 2 + j);
+        hp[o * 3] = x0 + px * w * sd; hp[o * 3 + 1] = y0 + 0.035 * sag; hp[o * 3 + 2] = z0 + pz * w * sd;
+        huv[o * 2] = j; huv[o * 2 + 1] = t;
+      }
+      if (i < NS) { const o = i * 2; hi.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    }
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('uv', new THREE.BufferAttribute(huv, 2)); hg.setIndex(hi); hg.computeVertexNormals();
+    // re-centre the fabric's low point (the ribbon sags below the rope line)
+    mb.add(k.hammockMat, hg);
+    const rope = k.mat(0xe8dcc0);
+    mb.rod(rope, ha, [ha[0] + dx * 0.12, ha[1] - 0.06, ha[2] + dz * 0.12], 0.006, 4, false);
+    mb.rod(rope, hb, [hb[0] - dx * 0.12, hb[1] - 0.06, hb[2] - dz * 0.12], 0.006, 4, false);
     mb.build(g);
     // nursery sign
     if (!k.nurseryMat) {
@@ -511,7 +546,7 @@ reg('beach_villa', (b, game) => {
       draw(); try { document.fonts?.ready.then(draw); } catch { /* ignore */ }
       k.nurseryMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
     }
-    const ns = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.1), k.nurseryMat); ns.position.set(2.55, 0.32, 1.018); g.add(ns);
+    const ns = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), k.nurseryMat); ns.position.set(2.55, 0.43, 1.045); g.add(ns);
     // pool + garden lights
     const pts = [];
     for (let i = 0; i < 6; i++) pts.push({ p: [0.4 + i * 0.34, 0.07, 1.62], c: 0x7fe8ff, s: 0.14, day: 0.0 });
@@ -569,8 +604,11 @@ reg('carnival', (b, game) => {
     const cc = [0xff2d95, 0xffd23f, 0x00f5d4, 0x9b5de5, 0x35ff6a, 0xff8c42];
     for (let s = 0; s < 5; s++) {
       const x0 = 0.25 + s * 0.7, x1 = x0 + 0.7;
-      for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push({ p: [x0 + (x1 - x0) * t, 0.66 - Math.sin(t * PI) * 0.16, 0.04 + 1.92 * (s % 2 ? 1 - t : t)], c: cc[(i + s) % 6], s: 0.08, duty: 0.6, sp: 0.9, ph: ((i + s * 3) % 6) / 6, day: 0.35 }); }
+      for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push({ p: [x0 + (x1 - x0) * t, 0.6 - Math.sin(t * PI) * 0.14, 0.12 + 1.76 * (s % 2 ? 1 - t : t)], c: cc[(i + s) % 6], s: 0.08, duty: 0.6, sp: 0.9, ph: ((i + s * 3) % 6) / 6, day: 0.35 }); }
     }
+    for (const side of [-1, 1]) for (let i = 0; i < 18; i++) pts.push({ p: [0.3 + i * 0.2, 0.07, 1 + side * 0.385], c: cc[i % 6], s: 0.06, duty: -1, sp: 0.7, ph: i / 18, day: 0.1 });
+    for (const side of [-1, 1]) for (const x of [0.12, 3.88]) { pts.push({ p: [x, 0.56, 1 + side * 0.45], c: 0xf2f6ff, s: 0.25, day: 0.0 }); }
+    for (const side of [-1, 1]) g.add(k.beam([0.12, 0.56, 1 + side * 0.45], [2.0, 0.03, 1.0], 0.05, 0.7, 0xfff0f8, 0.12));
     g.add(k.glow(pts));
     let t0 = 0;
     return (dt) => {
@@ -579,7 +617,7 @@ reg('carnival', (b, game) => {
         f.x += dt * 0.12; if (f.x > 3.55) f.x -= 3.2;
         const e = Math.min(1, (f.x - 0.35) / 0.2, (3.55 - f.x) / 0.2);
         f.o.position.set(f.x, 0.025 + Math.abs(Math.sin(t0 * 4 + f.x * 3)) * 0.01, 1.0);
-        f.o.scale.setScalar(Math.max(0.01, e));
+        f.o.scale.setScalar(Math.max(0.01, e) * 1.3);
         f.fan.rotation.x = Math.sin(t0 * 2.2 + f.x) * 0.12;
       }
     };
@@ -597,12 +635,12 @@ reg('temple', (b, game) => {
     const hx = 1.2, hz = 1.4;
     const tiers = [[0.76, 1.95, 0.5], [0.84, 1.8, 0.52], [0.98, 1.55, 0.5], [1.14, 1.2, 0.44]];
     for (const [y, len, h] of tiers) for (const s of [-1, 1]) {
-      const gg = new THREE.ConeGeometry(0.022, 0.2, 6); gg.translate(0, 0.1, 0);
-      mb.add(k.gold, gg, hx, y + h - 0.02, hz + s * len / 2, s * 0.6, 0, 0);
+      const gg = new THREE.ConeGeometry(0.018, 0.15, 6); gg.translate(0, 0.075, 0);
+      mb.add(k.gold, gg, hx, y + h - 0.03, hz + s * len / 2, s * 0.35, 0, 0);
     }
     mb.add(k.gold, new THREE.ConeGeometry(0.035, 0.36, 8), hx, 1.58 + 0.18, hz);
     // gilded pediment sun discs
-    for (const s of [1, -1]) mb.add(k.gold, new THREE.CircleGeometry(0.09, 20), hx, 1.08, hz + s * 0.915, 0, s > 0 ? 0 : PI, 0);
+    for (const s of [1, -1]) mb.add(k.gold, new THREE.CircleGeometry(0.08, 20), hx, 0.98, hz + s * 0.998, 0, s > 0 ? 0 : PI, 0);
     mb.build(g);
     // lanterns + floodlight on the chedi
     g.add(k.glow(lampPts([[0.35, 0.5, 0.3], [2.65, 0.5, 1.5], [0.35, 0.5, 2.5], [0.35, 0.5, 1.4]], { s: 0.3, c: 0xffb347 })));
