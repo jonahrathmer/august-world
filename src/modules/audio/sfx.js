@@ -149,7 +149,7 @@ export class Sfx {
     const lp = E.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8;
     lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(120, t + 1.6);
     const g = E.gain(0);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.95, t + 0.01); g.gain.setTargetAtTime(0, t + 0.05, 0.55);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.7, t + 0.01); g.gain.setTargetAtTime(0, t + 0.05, 0.55);
     s.connect(lp); lp.connect(g); g.connect(this.wet.input);
     E.startNoise(s, t, 3); E.track(s);
     this.tone(this.dry.input, t, 90, { f1: 28, glide: 0.6, vel: 0.8, tau: 0.35, dur: 2 });

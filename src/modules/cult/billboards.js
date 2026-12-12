@@ -112,7 +112,7 @@ export class Billboards {
       if (b.destroyed || b.abandoned) continue;
       const def = BUILDINGS[b.type]; if (!def) continue;
       const forced = this.forced.has(b.id);
-      if (!forced && !def.grown) continue;
+      if (!forced && !def.grown && b.type !== 'residence') continue;
       const h1 = hash(b.id, 1), h2 = hash(b.id, 2), h3 = hash(b.id, 3);
       const tall = def.grown && ((b.type === 'com' && b.level >= 2) || (b.level >= 3) || (b.type === 'res' && b.level >= 2 && A >= 60));
       // ---- rooftop billboard
@@ -130,14 +130,27 @@ export class Billboards {
         this.list.push({ b, x: v.x, y: v.y + 0.5 * s, z: v.z });
         nb++;
       }
+      // ---- the Residence itself: two portraits between the front columns + one on the side wall
+      if (b.type === 'residence' && this.enabled && nn + 3 <= MAX_BN) {
+        const r = -((b.rot || 0) % 4) * Math.PI / 2, cr = Math.cos(r), sr = Math.sin(r);
+        for (const [lx, ly, lz, ry, w, h, cell] of [[0.69, 0.6, 1.63, 0, 0.36, 0.7, 0], [1.31, 0.6, 1.63, 0, 0.36, 0.7, 1], [1.706, 0.64, 0.95, Math.PI / 2, 0.44, 0.8, 2]]) {
+          const dx = lx - b.w / 2, dz = lz - b.h / 2;
+          v.set(b.x + b.w / 2 + dx * cr + dz * sr, LAND_H + ly, b.y + b.h / 2 - dx * sr + dz * cr);
+          e.set(0, ry + r, 0); q.setFromEuler(e); sc.set(w, h, 1); m4.compose(v, q, sc);
+          this.bn.setMatrixAt(nn, m4); this.rod.setMatrixAt(nn, m4);
+          const c = bannerCellUV(this.party ? PARTY_BANNERS[nn % 2] : cell); bnA.setXYZW(nn, c.u, c.v, c.su, c.sv);
+          nn++;
+        }
+        continue;
+      }
       // ---- facade banner (taller buildings near the capital, spreading as Augustism grows)
       if (nn < MAX_BN && def.grown && this.enabled) {
         const d = Math.hypot(b.x + 0.5 - cx, b.y + 0.5 - cy);
         if (d > bnRadius) continue;
         const t = this.topOf(b);
-        if (t.y < 0.85) continue;
+        if (t.y < 0.42) continue;
         if (hash(b.id, 5) > fN) continue;
-        const hgt = Math.min(1.5, (t.y - 0.2) * 0.62), wid = hgt * 0.5;
+        const hgt = Math.min(1.5, (t.y - 0.12) * 0.62), wid = hgt * 0.5;
         // pick the camera-friendly face (+z or +x)
         const face = hash(b.id, 6) < 0.5;
         const ry = face ? 0 : Math.PI / 2;

@@ -207,11 +207,7 @@ class Cult {
           break;
         }
         case 'poster': {
-          this.billboards.setEnabled(true);
-          // the first poster goes on the Residence itself
-          const res = this.findBuilding(b => b.type === 'residence');
-          if (res) this.billboards.force(res.id);
-          m.forced = [...this.billboards.forced];
+          this.billboards.setEnabled(true);   // first portraits go on the Residence itself (see billboards.js)
           cardOf({ buttons: [{ label: '📍 Show me', onClick: () => this.flyTo(cap.x, cap.z, 12) }] });
           g.emit('sfx', 'notify');
           break;

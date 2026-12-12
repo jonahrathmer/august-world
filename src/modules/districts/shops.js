@@ -193,8 +193,8 @@ export const SHOPS = [
   { id: 'ru_metro', culture: 'russian', name: 'Little Moscow Metro', icon: '🚇', size: [2, 2], cost: 6000, upkeep: 60, unlockPop: 600,
     fx: { landValue: 18, radius: 10, rDemand: 4, cDemand: 4, tourism: 20, jobs: 20, attract: 4 },
     desc: 'The entrance alone has more chandeliers than the Golden Palace. Marble, mosaics, trains every 90 seconds — and nowhere to go yet.',
-    sign: [{ t: 'M', bg: '#d52b1e', fg: '#ffffff', x: 1, y: 0.92, z: 1.56, w: 0.24, h: 0.24, font: '900 110px Inter, Arial, sans-serif', w2: 128 },
-      { t: 'МЕТРО · METRO', bg: '#f3ead8', fg: '#7a1a12', x: 1, y: 0.66, z: 1.56, w: 0.9, h: 0.1 }],
+    sign: [{ t: 'M', bg: '#d52b1e', fg: '#ffffff', x: 1, y: 0.97, z: 1.48, w: 0.22, h: 0.22, font: '900 110px Inter, Arial, sans-serif', w2: 128 },
+      { t: 'МЕТРО · METRO', bg: '#f3ead8', fg: '#7a1a12', x: 1, y: 0.7, z: 1.607, w: 0.8, h: 0.075 }],
     model(g) {
       g.box(1, 0, 1, 1.9, 0.04, 1.9, 0xd9d0bf);
       g.box(1, 0.04, 1.1, 1.5, 0.66, 0.9, 0xf3ead8);
@@ -412,7 +412,7 @@ export const SHOPS = [
       g.box(0.5, 1.1, 0.5, 0.78, 0.03, 0.64, 0xbc002d);
     } },
   { id: 'jp_catcafe', culture: 'japanese', name: 'Cat Café', icon: '🐈', size: [1, 1], cost: 650, upkeep: 5,
-    fx: { service: 'fun', radius: 4, income: 70, happiness: 0, attract: 1 },
+    fx: { service: 'fun', radius: 4, income: 70, attract: 1 },
     desc: 'Pay ₳15 to be ignored by twelve cats. Best value in the republic. The cats are unionised and on a permanent nap strike.',
     sign: [{ t: 'NEKO CAFÉ', s: 'ねこカフェ · 12 cats · 0 interest', bg: '#ffd6e2', fg: '#5a2a3a', x: 0.5, y: 0.47, z: 0.77, w: 0.56, h: 0.13 }],
     model(g) {
@@ -512,7 +512,7 @@ export const SHOPS = [
       for (let k = 0; k < 3; k++) bulbs(g, 0.1, 1.9, 0.35, 0.9 + k * 0.33, 6, 0xffe08a);
     } },
   { id: 'de_amt', culture: 'german', name: 'Bürgeramt', icon: '📋', size: [1, 1], cost: 1500, upkeep: 60,
-    fx: { jobs: 25, freedom: -2, safety: 0, service: 'safety', radius: 5, attract: 1 },
+    fx: { jobs: 25, freedom: -2, attract: 1 },
     desc: 'Appointments available in 2031. Bring form A38, three passport photos and a stamped confirmation that you own a stamp. Reduces Freedom (−2). Very orderly though.',
     sign: [{ t: 'BÜRGERAMT', s: 'Termine ab 2031 · Wartenummer 4.711', bg: '#f4f4f4', fg: '#1b1b1b', x: 0.5, y: 0.58, z: 0.785, w: 0.6, h: 0.1, border: '#000000' }],
     model(g) {
