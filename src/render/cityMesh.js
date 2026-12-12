@@ -10,7 +10,7 @@ import { MODELS, ZONE_STYLES } from './models.js';
 //   object.userData.update?(dt, t, building)
 export const EXTRAS = {};
 
-const VARIANTS = 6;
+const VARIANTS = 18;
 
 export class CityMesh {
   constructor(game) {
@@ -180,6 +180,9 @@ export class CityMesh {
     merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
     merged.setAttribute('emissive', new THREE.BufferAttribute(em, 4));
     merged.computeBoundingSphere(); merged.computeBoundingBox();
+    // free CPU-side copies once uploaded to the GPU (nothing reads merged chunk arrays back)
+    const free = function () { this.array = null; };
+    for (const k of ['position', 'normal', 'color', 'emissive']) merged.attributes[k].onUploadCallback = free;
     const mesh = new THREE.Mesh(merged, this.mat);
     mesh.castShadow = true; mesh.receiveShadow = true;
     this.group.add(mesh); this.chunks.set(k, mesh);

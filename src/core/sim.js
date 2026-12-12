@@ -95,10 +95,18 @@ export class Sim {
     return { ok: true, building: b, cost };
   }
 
+  // quarter-turn rotation so a 1x1 grown building's front (+z in model space) faces an adjacent road
+  faceRoad(x, y) {
+    const r = this.w.road, ok = (xx, yy) => inBounds(xx, yy) && r[idx(xx, yy)];
+    if (ok(x, y + 1)) return 0; if (ok(x - 1, y)) return 1; if (ok(x, y - 1)) return 2; if (ok(x + 1, y)) return 3;
+    return Math.floor(hash2(x, y, 7) * 4);
+  }
+
   _create(type, x, y, extra = {}) {
     const def = BUILDINGS[type]; const [w, h] = def.size;
     const id = this.s.nextId++;
     const b = { id, type, x, y, w, h, level: 1, variant: Math.floor(hash2(x, y, id) * 1000), built: this.s.day, abandoned: false, powered: true, ...extra };
+    if (def.grown && extra.rot === undefined) b.rot = this.faceRoad(x, y);
     this.s.buildings[id] = b;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       const i = idx(xx, yy); this.w.bld[i] = id;

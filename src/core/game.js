@@ -66,6 +66,7 @@ export class Game {
       for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) this.world.bld[yy * N + xx] = b.id;
     }
     this.sim = new Sim(this);
+    for (const b of Object.values(this.state.buildings)) if (BUILDINGS[b.type].grown && b.rot === undefined) b.rot = this.sim.faceRoad(b.x, b.y);
     this.sim.computePower(); this.sim.computeServices(); this.sim.computeStats();
   }
   deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
