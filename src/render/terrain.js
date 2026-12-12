@@ -628,7 +628,7 @@ export class Terrain {
           vec3 R = reflect(-Vw, Nf); R.y = max(R.y, 0.0);
           vec3 sky = skyGradient(normalize(R + vec3(0.0, 0.015, 0.0)));
           // water body: turquoise lagoon -> deep ocean blue
-          float shallowK = exp(-depth * 1.05);
+          float shallowK = exp(-depth * 0.95);
           vec3 body = mix(uDeep, uShallow, shallowK);
           vec3 lit = uAmbCol * 0.75 + uLightCol * max(uLightDir.y, 0.0) * 0.3;
           vec3 col = body * lit;
@@ -651,7 +651,7 @@ export class Terrain {
           float foam = clamp(edge * 0.9 + waves * 0.7 * smoothstep(0.35, 0.7, fn), 0.0, 1.0) * step(${(DEEP + 0.1).toFixed(2)}, h);
           vec3 foamCol = uAmbCol * 0.9 + uLightCol * max(uLightDir.y, 0.0) * 0.55 + vec3(0.02);
           col = mix(col, foamCol, foam * 0.92);
-          float alpha = mix(0.5, 1.0, smoothstep(0.03, 2.2, depth));
+          float alpha = mix(0.58, 1.0, smoothstep(0.03, 2.2, depth));
           alpha = max(alpha, clamp(fres, 0.0, 1.0));
           alpha = max(alpha, foam);
           gl_FragColor = vec4(col, alpha);

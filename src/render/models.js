@@ -27,6 +27,7 @@ const COM_PAL = { walls: OFFICE, roofs: [0x4b5866, 0x6b7480, 0x3a4048, 0x8f3d2b]
 const IND_PAL = { walls: INDW, roofs: [0x7d868d, 0x6b747b, 0x8f989e, 0x5f676d], accent: [0xf08a24, 0x2a5d7c, 0x1f9e89, 0xd9553b, 0xe9b949] };
 
 const pick = (arr, v, s = 0) => arr[(((v + s * 7) % arr.length) + arr.length) % arr.length];
+const dimHex = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 const R = (v, s) => { const x = Math.sin(v * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const rng = (seed) => { let s = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280 || 7; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; };
 
@@ -801,17 +802,25 @@ const COM2 = [
   // 5: media building with giant billboard screens
   (g, b, p, r) => {
     pave(g, 0xc6c0b4);
-    const fl = 6, fh = 0.17, H = fl * fh, wall = p.styled ? p.wall : 0x2f3a45;
+    const fl = 6, fh = 0.17, H = fl * fh, wall = p.styled ? p.wall : pick([0x4a5866, 0x6b5a7a, 0x3e5f66], b.variant);
     g.box(0.5, 0, 0.5, 0.8, H, 0.8, wall);
     sides(g, 0.5, 0.5, 0.8, 0.8, (g, L, s) => { for (let f = 0; f < fl; f++) row(g, L, f * fh + fh * 0.5, 5, { r, litP: 0.55, frame: null, ww: 0.1, wh: fh * 0.55, glass: 0x34505f, lit: COOL }); }, 0b1100);
     const scr = [p.acc, 0xff2d75, 0x2de0ff, 0xffd400, 0x7cff4f];
+    // an "ad": dim backdrop, bright product blob, headline bar and a price tag
+    const ad = (w, h, k) => {
+      const c0 = scr[k % 5], c1 = scr[(k + 2) % 5];
+      g.quad(0, 0, 0.012, w, h, 0, 1, 0x101820, dimHex(c0, 0.35), 1);
+      g.quad(-w * 0.2, -h * 0.05, 0.014, w * 0.45, h * 0.62, 0, 1, c1, dimHex(c1, 0.8), 1);
+      g.quad(w * 0.24, h * 0.22, 0.014, w * 0.4, h * 0.14, 0, 1, 0xffffff, 0xd8d8d8, 1);
+      g.quad(w * 0.24, -h * 0.02, 0.014, w * 0.3, h * 0.08, 0, 1, 0xffffff, 0xa0a0a0, 1);
+      g.quad(w * 0.3, -h * 0.28, 0.014, w * 0.18, h * 0.16, 0, 1, 0xffd400, 0xc8a000, 1);
+    };
     g.at(0.5, 0.9, 0, g => {
       g.box(0, fh * 1.5, -0.002, 0.8, fh * 3.5, 0.012, DARK);
-      g.quad(0, fh * 3.25, 0.012, 0.74, fh * 3.2, 0, 1, scr[b.variant % 5], scr[b.variant % 5], 1);
-      g.quad(-0.18, fh * 3.6, 0.014, 0.26, fh * 1.2, 0, 1, 0xffffff, 0xffffff, 1);
+      g.at(0, 0, 0, () => ad(0.74, fh * 3.2, b.variant), fh * 3.25);
       lobby(g, 0, -0.03, 0.6, 0.04, fh * 1.2, p, r);
     });
-    g.at(0.9, 0.5, PI / 2, g => { g.box(0, fh * 2, -0.002, 0.6, fh * 3, 0.012, DARK); g.quad(0, fh * 3.5, 0.012, 0.56, fh * 2.8, 0, 1, scr[(b.variant + 2) % 5], scr[(b.variant + 2) % 5], 1); });
+    g.at(0.9, 0.5, PI / 2, g => { g.box(0, fh * 2, -0.002, 0.6, fh * 3, 0.012, DARK); g.at(0, 0, 0, () => ad(0.56, fh * 2.8, b.variant + 3), fh * 3.5); });
     for (let f = 1; f < fl; f++) sides(g, 0.5, 0.5, 0.8, 0.8, (g, L) => g.quad(0, f * fh, 0.004, L, 0.01, 0, 1, scr[(f + b.variant) % 5], scr[(f + b.variant) % 5], 1, LED), 0b1100);
     g.box(0.5, H, 0.5, 0.82, 0.03, 0.82, DARK); roofJunk(g, 0.5, H + 0.03, 0.5, 0.6, 0.6, r, 4);
     g.box(0.3, H + 0.03, 0.3, 0.01, 0.25, 0.01, METAL); g.sphere(0.3, H + 0.28, 0.3, 0.012, 0xff3030, 0xff2020, 1);
@@ -865,7 +874,7 @@ const COM3 = [
     const gold = p.styled ? p.acc : 0xd4a83a;
     g.box(0.5, 0, 0.5, s + 0.06, fh * 2, s + 0.06, 0x1d2329);
     sides(g, 0.5, 0.5, s + 0.06, s + 0.06, (g, L) => { g.quad(0, fh * 0.8, 0.004, L * 0.7, fh * 1.4, 0, 1, 0x26323c, litVariant(WARM, r()), 0, GLS); g.quad(0, fh * 1.6, 0.006, L * 0.74, 0.012, 0, 1, gold, null, 0, MET); });
-    curtain(g, 0.5, 0.5, s, s, fh * 2, fl - 2, fh, { glass: 0x1f2b36, r, litP: 0.38, lit: WARM, cols: 6, bandC: 0x2a333c, band: 0.1, mullC: gold, mullSurf: MET, mullW: 0.01, bandEvery: 1 });
+    curtain(g, 0.5, 0.5, s, s, fh * 2, fl - 2, fh, { glass: 0x2c4152, r, litP: 0.38, lit: WARM, cols: 6, bandC: 0x3a4550, band: 0.1, mullC: gold, mullSurf: MET, mullW: 0.01, bandEvery: 1 });
     sides(g, 0.5, 0.5, s, s, (g, L) => { for (const x of [-L / 2, L / 2]) g.box(x, fh * 2, 0, 0.02, H - fh * 2, 0.02, gold, null, 0, 0, MET); });
     g.box(0.5, H, 0.5, s, 0.03, s, gold, null, 0, 0, MET);
     g.box(0.5, H + 0.03, 0.5, s - 0.12, 0.35, s - 0.12, 0x26323c, gold, 1, GLS);

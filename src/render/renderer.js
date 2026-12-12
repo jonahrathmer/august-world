@@ -179,7 +179,7 @@ export class Gfx {
     const s = game.state?.settings || {};
     this.quality = QUALITIES.includes(s.quality) ? s.quality : 'high';
     this.tiltShift = s.tiltShift ?? true;
-    this.toneMap = s.toneMap || 'aces'; // 'aces' | 'agx' | 'neutral'
+    this.toneMap = s.toneMap || 'agx'; // 'agx' (default: soft, filmic) | 'aces' (punchy) | 'neutral'
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
     r.setPixelRatio(this.pixelRatioFor(this.quality));
     r.setSize(window.innerWidth, window.innerHeight);
@@ -452,7 +452,7 @@ export class Gfx {
       u.toneMappingExposure.value = this.renderer.toneMappingExposure;
       u.uTM.value = this.toneMap === 'agx' ? 1 : this.toneMap === 'neutral' ? 2 : 0;
       u.uAspect.value = this.camera.aspect;
-      u.uSat.value = 1.1 + golden * 0.06 - night * 0.16;
+      u.uSat.value = (this.toneMap === 'agx' ? 1.2 : 1.06) + golden * 0.05 - night * 0.14;
       u.uContrast.value = 0.16 + golden * 0.04;
       u.uHighTint.value.set(0.028 + golden * 0.02, 0.01, -0.018 - golden * 0.01);
       u.uShadowTint.value.set(-0.012 - night * 0.01, 0.0, 0.026 + night * 0.012);
