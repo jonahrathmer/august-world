@@ -348,7 +348,7 @@ export function install(game) {
   $body.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const g = current();
-    if (b.classList.contains('tut-show')) { b.classList.remove('pulse'); game.emit('sfx', 'click'); try { g.show && g.show(ctx); } catch (err) { console.error(err); } }
+    if (b.classList.contains('tut-show')) { pass(); b.classList.remove('pulse'); game.emit('sfx', 'click'); try { g.show && g.show(ctx); } catch (err) { console.error(err); } }
     if (b.classList.contains('tut-skip')) {
       game.emit('sfx', 'click');
       if (t.idx < CHAIN.length) { t.done[g.id] = 'skipped'; t.idx++; } else { t.endlessN++; t.endless = null; }

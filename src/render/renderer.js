@@ -24,7 +24,7 @@ export const SKY_FN_GLSL = /* glsl */`
 vec3 skyGradient(vec3 d) {
   float y = d.y;
   float h = clamp(y, 0.0, 1.0);
-  vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 1.0, pow(h, 0.55)));
+  vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 1.0, pow(h, 0.42)));
   float sd = max(dot(d, uSunDir), 0.0);
   float band = exp(-max(y + 0.03, 0.0) * 6.0);
   col += uSunGlow * (pow(sd, 4.0) * band * 0.85);

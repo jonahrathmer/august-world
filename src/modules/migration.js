@@ -129,7 +129,7 @@ class Migration {
     const home = LOCATION_CULTURE[s.nation?.location];
     const out = {};
     for (const c of CULTURES) {
-      let w = 1 + (home === c.id ? 2.5 : 0);
+      let w = 1 + (home === c.id ? 1.2 : 0);
       w += Math.min(40, (+dist[c.id] || 0) * 0.12);
       w += (cb[c.id]?.attract || 0) * 0.8;
       const bo = m.boosts[c.id]; if (bo && bo.until >= s.day) w += bo.amt;

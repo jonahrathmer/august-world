@@ -216,6 +216,9 @@ small.mut, .mut { color: var(--mut); font-weight: 500; }
 .pause-banner span { font-size: 13px; color: #e9dfc2; }
 .pause-banner i { color: var(--mut); }
 #ui.is-paused .toasts { top: 132px; }
+#ui.has-banner .toasts { top: 270px; }
+.toasts { transition: top .35s ease; }
+.av-bubble { max-width: 290px; }
 
 /* modal */
 .modal-wrap { position: absolute; inset: 0; background: rgba(3,6,15,0.5); display: grid; place-items: center; z-index: 60; animation: fade .2s; }

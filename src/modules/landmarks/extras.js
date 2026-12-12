@@ -167,7 +167,7 @@ reg('centralbank', (b, game) => {
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, T0, 48, 1, true).rotateX(PI / 2), k.gold); coin.add(rim);
     const f1 = new THREE.Mesh(new THREE.CircleGeometry(R0, 48), k.coinFaceMat); f1.position.z = T0 / 2; coin.add(f1);
     const f2 = new THREE.Mesh(new THREE.CircleGeometry(R0, 48), k.coinFaceMat); f2.position.z = -T0 / 2; f2.rotation.y = PI; coin.add(f2);
-    g.add(k.glow([{ p: [1.5, 2.42, 1.6], c: 0xffb347, s: 2.2, day: 0.0, duty: -1, sp: 0.25 }]));
+    g.add(k.glow([{ p: [1.5, 2.42, 1.6], c: 0xffb347, s: 1.3, day: 0.0, duty: -1, sp: 0.25 }]));
     g.add(k.beam([1.5, 1.1, 2.75], [1.5, 2.4, 1.6], 0.04, 0.6, 0xffd27a, 0.15));
     let t0 = (b.id % 7) * 0.5;
     return (dt) => { t0 += dt; coin.rotation.y += dt * 0.7; coin.position.y = 2.42 + Math.sin(t0 * 1.3) * 0.04; };
@@ -188,7 +188,7 @@ reg('palace', (b, game) => {
     for (const [x, z] of towers) { const f = k.flag(0.36); f.position.set(x + 0.012, 2.86, z); f.userData.noShadow = true; g.add(f); }
     const big = k.flag(0.62); big.position.set(2.515, 3.53, 2.2); big.userData.noShadow = true; g.add(big);
     g.add(k.glow(lampPts([[1.5, 0.3, 4.75], [3.5, 0.3, 4.75], [0.3, 0.3, 2.5], [4.7, 0.3, 2.5]], { s: 0.4 })));
-    for (const [x, z] of [[1.2, 4.7], [3.8, 4.7]]) g.add(k.beam([x, 0.15, z], [2.5, 2.0, 2.2], 0.04, 0.9, 0xffe0a0, 0.13));
+    for (const [x, z] of [[1.2, 4.7], [3.8, 4.7]]) g.add(k.beam([x, 0.15, z], [2.5, 2.0, 2.2], 0.04, 0.9, 0xffe0a0, 0.08));
     return null;
   });
 });

@@ -16,11 +16,11 @@ export function patchSpaceportModel() {
     // proxy GB that skips the stock rocket parts (centre cylinder, nose cone, 4 fins, gold stripe)
     const p = Object.create(g);
     const near = (a, v) => Math.abs(a - v) < 0.02;
-    p.cyl = (cx, y, cz, rt, rb, h, ...r) => (near(cx, 2.5) && near(cz, 2.5) && y > 0.3 && h > 2 ? null : g.cyl(cx, y, cz, rt, rb, h, ...r));
-    p.cone = (cx, y, cz, ...r) => (near(cx, 2.5) && near(cz, 2.5) && y > 2 ? null : g.cone(cx, y, cz, ...r));
+    p.cyl = (cx, y, cz, rt, rb, h, ...r) => (near(cx, 2.5) && near(cz, 2.5) && y > 0.3 && h > 2 ? p : g.cyl(cx, y, cz, rt, rb, h, ...r));
+    p.cone = (cx, y, cz, ...r) => (near(cx, 2.5) && near(cz, 2.5) && y > 2 ? p : g.cone(cx, y, cz, ...r));
     p.box = (cx, y, cz, sx, sy, sz, color, ...r) => {
-      if (near(y, 0.36) && near(sx, 0.12) && near(sz, 0.12) && Math.hypot(cx - 2.5, cz - 2.5) < 0.4) return null;
-      if (near(cx, 2.5) && near(y, 1.6) && near(sx, 0.3) && sz < 0.05) return null;
+      if (near(y, 0.36) && near(sx, 0.12) && near(sz, 0.12) && Math.hypot(cx - 2.5, cz - 2.5) < 0.4) return p;
+      if (near(cx, 2.5) && near(y, 1.6) && near(sx, 0.3) && sz < 0.05) return p;
       return g.box(cx, y, cz, sx, sy, sz, color, ...r);
     };
     return orig(p, b);

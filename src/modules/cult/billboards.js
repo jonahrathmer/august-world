@@ -90,8 +90,9 @@ export class Billboards {
 
   update(dt, night) {
     this.glow.value = 0.1 + 0.85 * night;
-    this.timer += dt;
-    if (this.dirty && this.timer > 1.2) { this.timer = 0; this.dirty = false; try { this.rebuild(); } catch (e) { console.error('cult billboards', e); } }
+    // debounce on wall-clock time (frame dt is clamped, so slow machines would wait forever)
+    const now = performance.now();
+    if (this.dirty && now - this.timer > 1200) { this.timer = now; this.dirty = false; try { this.rebuild(); } catch (e) { console.error('cult billboards', e); } }
   }
 
   rebuild() {

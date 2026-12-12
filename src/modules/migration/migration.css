@@ -5,6 +5,7 @@
 .mig-tile small { display: block; font-size: 10px; letter-spacing: .12em; color: var(--mut); font-weight: 700; }
 .mig-tile h3 { margin: 3px 0 2px; font: 700 18px var(--serif); color: var(--gold2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mig-tile .hint { font-size: 11px; }
+.mig-tile.big h3 { white-space: normal; font-size: 17px; line-height: 1.15; }
 .mig-tile.big { display: flex; gap: 12px; align-items: center; background: radial-gradient(circle at 0% 0%, rgba(232,185,49,0.22), rgba(255,255,255,0.03) 70%); }
 .mig-ringwrap { position: relative; width: 62px; height: 62px; flex: none; }
 .mig-ringwrap b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 19px var(--serif); color: #fff; }

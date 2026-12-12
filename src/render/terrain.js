@@ -543,7 +543,7 @@ export class Terrain {
             vec3 sea = mix(uFloorA, uFloorB, smoothstep(0.1, 3.0, dep)) * (0.88 + 0.24 * nA.g);
             sea = mix(sea, sea * vec3(0.7, 0.85, 0.75), smoothstep(0.6, 0.8, nB.b) * smoothstep(0.3, 1.0, dep)); // seagrass / reef patches
             coast = mix(wet, sea, smoothstep(0.0, 0.3, dep));
-            float cs = caustic(wp * 0.9 + nA.g * 0.6, uTime * 0.45);
+            float cs = caustic(wp * 3.2 + nA.g * 1.5, uTime * 0.5);
             coast += vec3(0.75, 0.95, 1.0) * cs * 0.55 * uCaustic * smoothstep(0.02, 0.15, dep) * (1.0 - smoothstep(0.6, 2.4, dep));
             wetness = 0.0;
           }

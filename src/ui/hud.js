@@ -520,7 +520,9 @@ export class HUD {
     this.bubble.classList.remove('hidden', 'out');
     // align the tail with the portrait
     const r = this.av.getBoundingClientRect();
-    const left = Math.max(10, Math.min(window.innerWidth - 330, r.left - 30));
+    // keep left of the centred toast column: start up to 250px left of the portrait centre
+    const cx = r.left + r.width / 2;
+    const left = Math.max(10, Math.min(window.innerWidth - 300, cx - 250));
     this.bubble.style.left = left + 'px';
     this.bubble.style.top = (r.bottom + 14) + 'px';
     this.bubble.querySelector('.tail').style.left = Math.max(14, r.left + r.width / 2 - left - 7) + 'px';
@@ -635,12 +637,13 @@ export class HUD {
       ${M.joke ? `<p class="ms-joke">${esc(M.joke)}</p>` : ''}
       ${unlocked.length ? `<p class="ms-unl">Unlocked: ${unlocked.map(d => d.icon + ' ' + d.name).join(' · ')}</p>` : ''}</div></div>`);
     this.root.appendChild(banner);
+    this.root.classList.add('has-banner');
     g.emit('sfx', 'fanfare'); g.emit('fx', { type: 'fireworks' });
     this.pulseAvatar('m-coronate', 9000);
     const done = () => {
       if (banner._gone) return; banner._gone = true;
       banner.classList.add('out');
-      setTimeout(() => { banner.remove(); this.bannerBusy = false; const n = this.bannerQueue?.shift(); if (n) this.milestone(n); }, 800);
+      setTimeout(() => { banner.remove(); this.bannerBusy = false; this.root.classList.remove('has-banner'); const n = this.bannerQueue?.shift(); if (n) this.milestone(n); }, 800);
     };
     banner.onclick = done;
     setTimeout(done, 9000);
@@ -697,6 +700,8 @@ export class HUD {
           <div class="ds-k"><small>Days in power</small><b>${fmt(s.day || 0)}</b><em>and counting, forever</em></div>
           <div class="ds-k"><small>Citizens</small><b>${fmt(st.pop || 0)}</b><em>all of them fans</em></div>
           <div class="ds-k"><small>Portraits of August in circulation</small><b>${fmt(portraits)}</b><em>${statues ? statues + ' golden statue' + (statues > 1 ? 's' : '') : 'statue pending'}</em></div>
+          <div class="ds-k"><small>Hammock hours logged</small><b>${fmt((s.day || 0) * 3.5 + 12)}</b><em>for research purposes</em></div>
+          <div class="ds-k"><small>Bureaucrats employed</small><b>0</b><em>plus one parrot (customs)</em></div>
           <div class="ds-k"><small>Heirs</small><b>${kids || '—'}</b><em>${kids ? 'the dynasty is secure' : 'Angelina is "thinking about it"'}</em></div>
         </div>
         <div class="ds-sec"><h4>Countries considered moving to</h4><p class="ds-countries">${countries}</p></div>

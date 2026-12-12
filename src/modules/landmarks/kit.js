@@ -454,7 +454,7 @@ function makeKit(game) {
     const night = gfx.night || 0;
     const cam = gfx.camera; const h = gfx.renderer.domElement.height || 900;
     k.uScale.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360));
-    for (const m of k.goldMats) m.envMapIntensity = m.userData.baseEnv * (1 - 0.7 * night);
+    for (const m of k.goldMats) m.envMapIntensity = m.userData.baseEnv * (1 - 0.86 * night);
     for (const m of k.beamMats) { m.uniforms.uOpacity.value = night * m.userData.strength; m.visible = night > 0.04; }
     k.tickerTex.offset.x = (k.tickerTex.offset.x + dt * 0.045) % 1;
     k.poolTex.offset.x = (k.poolTex.offset.x + dt * 0.02) % 1; k.poolTex.offset.y = (k.poolTex.offset.y + dt * 0.013) % 1;
