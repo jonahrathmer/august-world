@@ -233,3 +233,13 @@
 .ar-banner .s b { color: #ffd76a; }
 .ar-banner .m { margin-top: 0.35em; font-family: 'Playfair Display', serif; font-style: italic; color: #e6d7ae; font-size: 1em; }
 .ar-banner .fl { display: inline-block; width: 2.2em; height: 1.45em; vertical-align: -0.3em; margin-right: 0.6em; border-radius: 0.15em; box-shadow: 0 0 0 1px rgba(255,255,255,0.4); }
+
+/* ---------- extras ---------- */
+#intro .abtn.warn { border-color: #e0574a; box-shadow: 0 0 1.6em rgba(224,87,74,0.3); }
+#intro .abtn.warn .s b { color: #ff9b8f; }
+#intro .pulse { animation: arPulse .5s ease; }
+@keyframes arPulse { 0% { box-shadow: 0 0 0 0 rgba(232,185,49,0.7); } 100% { box-shadow: 0 0 0 0.8em rgba(232,185,49,0); } }
+#intro .parch.shake { animation: arShake .45s ease; }
+#intro .declare:disabled { cursor: default; }
+#intro .field input:disabled { opacity: 0.85; }
+#intro .seedrow b { color: #2b1a05; }

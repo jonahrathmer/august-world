@@ -59,19 +59,28 @@ export class MB {
 }
 
 // onion dome profile (radius, height) — base radius r, total height h
-export function onionProfile(r, h, tip = 0.18) {
+export function onionProfile(r, h, swell = 0.9) {
   const P = [];
-  const n = 14;
+  const n = 18;
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    // bulb: swell out then pinch into a long tip
-    const bulge = Math.sin(Math.min(1, t * 1.55) * Math.PI) * 0.42;
-    let rr = r * (0.82 + bulge) * (1 - Math.pow(t, 2.2) * 0.98);
-    if (t > 0.72) rr *= 1 - (t - 0.72) / 0.28 * 0.85;
-    P.push([rr, t * h * (1 - tip)]);
+    const f = (1 + swell * Math.sin(Math.PI * t * 1.1)) * Math.pow(1 - t, 1.2);
+    P.push([r * f, t * h]);
   }
-  P.push([r * 0.035, h * (1 - tip * 0.4)]);
-  P.push([0.0001, h]);
+  return P;
+}
+// bell-shaped Thai chedi profile: base radius r, total height h
+export function chediProfile(r, h) {
+  const P = [];
+  const add = (rr, yy) => P.push([r * rr, h * yy]);
+  add(1.0, 0); add(1.0, 0.04); add(0.86, 0.045); add(0.86, 0.08); add(0.74, 0.085); add(0.74, 0.12); add(0.66, 0.125);
+  // bell
+  for (let i = 0; i <= 8; i++) { const t = i / 8; add(0.66 - 0.06 * t + Math.sin(t * Math.PI) * 0.05 - t * t * 0.28, 0.125 + t * 0.3); }
+  // throne box + rings
+  add(0.24, 0.43); add(0.3, 0.44); add(0.3, 0.47); add(0.2, 0.475);
+  for (let i = 0; i < 6; i++) { const y = 0.475 + i * 0.05; const rr = 0.2 - i * 0.025; add(rr + 0.03, y + 0.01); add(rr, y + 0.045); }
+  // spire
+  add(0.06, 0.78); add(0.05, 0.86); add(0.07, 0.875); add(0.03, 0.9); add(0.012, 1.0); add(0.0001, 1.0);
   return P;
 }
 
