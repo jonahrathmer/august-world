@@ -247,7 +247,8 @@ class Clouds {
     const life = this.sky.life, gfx = life.gfx, cam = gfx.camera.position, rig = gfx.rig;
     const wx = life.wind.x * 1.2, wz = life.wind.z * 1.2;
     const p = this.pool, P = p.aPos.array, Cc = p.aCol.array, S = p.aSR.array;
-    const zoomFade = 0.35 + 0.65 * smooth(30, 110, rig.dist);
+    // clouds only read as clouds from far away; at play distances they would just haze the city
+    const zoomFade = smooth(48, 120, rig.dist);
     let n = 0;
     for (const cl of this.clouds) {
       cl.x += wx * dt; cl.z += wz * dt;
