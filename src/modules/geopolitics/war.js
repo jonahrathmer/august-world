@@ -178,7 +178,7 @@ export class Battle {
     for (const b of Object.values(s.buildings)) {
       const def = BUILDINGS[b.type]; if (!def || def.capital || b.destroyed) continue;
       const cx = b.x + b.w / 2, cz = b.y + b.h / 2; const d = Math.hypot(cx - this.L.x, cz - this.L.z);
-      if (d < 24) cands.push({ b, d: d + Math.random() * 6 });
+      if (d < 70) cands.push({ b, d: d + Math.random() * 6 }); // nearest first; far-inland targets only if the coast is empty
     }
     cands.sort((a, b) => a.d - b.d);
     const nHit = this.win ? 0 : clamp(Math.round(2 + this.power / 40), 2, 7);

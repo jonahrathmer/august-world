@@ -62,38 +62,39 @@ function frond(g, ox, oy, oz, a, L, w, droop, color) {
 }
 const T_PALM = () => tpl('palm', g => {
   const tr = 0x8d6e4f;
-  g.cyl(0, 0, 0, 0.012, 0.018, 0.17, 5, tr); g.cyl(0.01, 0.17, 0, 0.011, 0.012, 0.15, 5, tr); g.cyl(0.026, 0.32, 0, 0.009, 0.011, 0.13, 5, 0x9a7a58);
+  // capless trunk segments (tops hidden by the next segment / the crown)
+  g.cyl(0, 0, 0, 0.012, 0.018, 0.17, 5, tr, null, 0, 0, false, false); g.cyl(0.01, 0.17, 0, 0.011, 0.012, 0.15, 5, tr, null, 0, 0, false, false); g.cyl(0.026, 0.32, 0, 0.009, 0.011, 0.13, 5, 0x9a7a58, null, 0, 0, false, false);
   for (let i = 0; i < 8; i++) frond(g, 0.034, 0.45, 0, i / 8 * PI * 2 + 0.2, 0.17 + (i % 2) * 0.03, 0.03, 0.08, i % 2 ? 0x3f9a45 : 0x5cb84e);
-  g.ico(0.03, 0.43, 0.012, 0.014, 0x6b4a2a); g.ico(0.04, 0.43, -0.012, 0.013, 0x6b4a2a);
+  g.oct(0.034, 0.435, 0, 0.022, 0x6b4a2a, 0.8);
 });
 const T_TREE = () => tpl('tree', g => {
-  g.cyl(0, 0, 0, 0.011, 0.017, 0.14, 5, 0x7a5a3c);
+  g.cyl(0, 0, 0, 0.011, 0.017, 0.14, 5, 0x7a5a3c, null, 0, 0, false, false);
   g.ico(0, 0.2, 0, 0.1, LEAF, 0.9); g.ico(0.035, 0.27, 0.02, 0.065, LEAF2, 0.9); g.ico(-0.04, 0.17, -0.03, 0.06, 0x3f8a3a);
 });
-const T_CYPRESS = () => tpl('cypress', g => { g.cyl(0, 0, 0, 0.008, 0.01, 0.05, 4, 0x6a4a30); g.ico(0, 0.16, 0, 0.05, 0x3a7a3a, 2.4); });
-const T_BUSH = () => tpl('bush', g => { g.ico(0, 0.03, 0, 0.045, 0x4f8f3f, 0.75); g.ico(0.03, 0.025, 0.02, 0.03, 0x66a84a, 0.8); });
-const T_FLOWERBUSH = () => tpl('fbush', g => { g.ico(0, 0.03, 0, 0.042, 0x4f8f3f, 0.75); for (let i = 0; i < 4; i++) g.ico(Math.cos(i * 1.7) * 0.026, 0.05, Math.sin(i * 1.7) * 0.026, 0.012, 0xffffff); });
+const T_CYPRESS = () => tpl('cypress', g => { g.cyl(0, 0, 0, 0.008, 0.01, 0.05, 4, 0x6a4a30, null, 0, 0, false, false); g.ico(0, 0.16, 0, 0.05, 0x3a7a3a, 2.4); });
+const T_BUSH = () => tpl('bush', g => { g.ico(0, 0.03, 0, 0.045, 0x4f8f3f, 0.75); g.oct(0.03, 0.03, 0.02, 0.03, 0x66a84a, 0.9); });
+const T_FLOWERBUSH = () => tpl('fbush', g => { g.ico(0, 0.03, 0, 0.042, 0x4f8f3f, 0.75); for (let i = 0; i < 4; i++) g.oct(Math.cos(i * 1.7) * 0.026, 0.05, Math.sin(i * 1.7) * 0.026, 0.013, 0xffffff); });
 const T_CAR = () => tpl('car', g => {
   g.box(0, 0.012, 0, 0.19, 0.034, 0.095, 0xffffff, null, 0, 0, GLO);
   g.box(-0.01, 0.046, 0, 0.1, 0.03, 0.085, 0x1c2633, null, 0, 0, GLS);
   g.box(-0.012, 0.075, 0, 0.088, 0.006, 0.08, 0xffffff, null, 0, 0, GLO);
-  for (const sx of [-0.06, 0.06]) for (const sz of [-0.045, 0.045]) g.box(sx, 0, sz, 0.036, 0.026, 0.012, 0x161616);
-  for (const sz of [-0.03, 0.03]) { g.box(0.096, 0.024, sz, 0.004, 0.01, 0.02, 0xfff6dd, 0xfff0c0); g.box(-0.096, 0.026, sz, 0.004, 0.008, 0.02, 0x770000, 0xff2a2a); }
+  for (const sx of [-0.06, 0.06]) g.box(sx, 0, 0, 0.036, 0.026, 0.102, 0x161616); // axle = both wheels
+  for (const sz of [-0.03, 0.03]) { g.quad(0.0955, 0.029, sz, 0.02, 0.01, 1, 0, 0xfff6dd, 0xfff0c0); g.quad(-0.0955, 0.03, sz, 0.02, 0.008, -1, 0, 0x770000, 0xff2a2a); }
 });
 const T_TRUCK = () => tpl('truck', g => {
   g.box(0.12, 0.015, 0, 0.08, 0.075, 0.1, 0xffffff, null, 0, 0, GLO);
   g.box(0.155, 0.055, 0, 0.012, 0.03, 0.085, 0x1c2633, null, 0, 0, GLS);
   g.box(-0.06, 0.02, 0, 0.27, 0.1, 0.105, 0xe9e9e9);
-  for (const x of [-0.14, -0.1, 0.12]) for (const z of [-0.05, 0.05]) g.box(x, 0, z, 0.034, 0.03, 0.012, 0x161616);
-  g.box(0.162, 0.03, 0, 0.004, 0.012, 0.07, 0xfff6dd, 0xfff0c0);
+  for (const x of [-0.14, -0.1, 0.12]) g.box(x, 0, 0, 0.034, 0.03, 0.112, 0x161616);
+  g.quad(0.1605, 0.036, 0, 0.07, 0.012, 1, 0, 0xfff6dd, 0xfff0c0);
 });
 const T_UMBRELLA = () => tpl('umb', g => {
-  g.cyl(0, 0, 0, 0.022, 0.022, 0.035, 6, 0xffffff); g.cyl(0, 0, 0, 0.003, 0.003, 0.1, 4, 0xeeeeee);
+  g.cyl(0, 0, 0, 0.022, 0.022, 0.035, 6, 0xffffff); g.cyl(0, 0, 0, 0.003, 0.003, 0.1, 3, 0xeeeeee, null, 0, 0, false, false);
   g.cone(0, 0.085, 0, 0.065, 0.03, 8, 0xffffff);
   for (const a of [0, 2.1, 4.2]) g.box(Math.cos(a) * 0.035, 0, Math.sin(a) * 0.035, 0.014, 0.022, 0.014, 0x3a3a3a);
 });
 const T_AC = () => tpl('ac', g => { g.box(0, 0, 0, 0.045, 0.03, 0.032, 0xd8dadb); g.quad(0, 0.015, 0.0165, 0.024, 0.022, 0, 1, 0x3a3f44); });
-const T_TANK = () => tpl('tank', g => { for (const [x, z] of [[-0.02, -0.02], [0.02, -0.02], [-0.02, 0.02], [0.02, 0.02]]) g.box(x, 0, z, 0.006, 0.03, 0.006, 0x666b70); g.cyl(0, 0.03, 0, 0.032, 0.032, 0.05, 8, 0xdfe3e6); g.cone(0, 0.08, 0, 0.034, 0.016, 8, 0xc9cfd4); });
+const T_TANK = () => tpl('tank', g => { g.box(0, 0, 0, 0.05, 0.03, 0.05, 0x666b70); g.cyl(0, 0.03, 0, 0.032, 0.032, 0.05, 7, 0xdfe3e6, null, 0, 0, false, false); g.cyl(0, 0.08, 0, 0, 0.034, 0.016, 7, 0xc9cfd4, null, 0, 0, true); });
 const T_CONTAINER = () => tpl('cont', g => {
   g.box(0, 0, 0, 0.2, 0.062, 0.07, 0xffffff);
   for (let i = -2; i <= 2; i++) { g.quad(i * 0.036, 0.031, 0.0355, 0.006, 0.058, 0, 1, 0xd0d0d0); g.quad(i * 0.026, 0.031, -0.0355, 0.006, 0.058, 0, -1, 0xd0d0d0); }
@@ -280,7 +281,7 @@ const RES1 = [
     g.at(0.45, 0.63, 0, g => win(g, 0, 0.335, 0.05, 0.045, { r, litP: 0.5, frame: TRIM }));
     g.box(0.63, 0.3, 0.38, 0.05, 0.16, 0.05, 0xa0523d); g.box(0.63, 0.46, 0.38, 0.06, 0.012, 0.06, 0x5a5a5a);
     // picket fence (front)
-    for (const [x0, x1] of [[0.06, 0.4], [0.5, 0.94]]) { g.box((x0 + x1) / 2, 0.035, 0.93, x1 - x0, 0.01, 0.01, TRIM); for (let x = x0; x <= x1 + 0.001; x += 0.034) g.box(x, 0, 0.93, 0.01, 0.055, 0.008, TRIM); }
+    for (const [x0, x1] of [[0.06, 0.4], [0.5, 0.94]]) { g.box((x0 + x1) / 2, 0.035, 0.93, x1 - x0, 0.01, 0.01, TRIM); for (let x = x0; x <= x1 + 0.001; x += 0.034) { g.quad(x, 0.0275, 0.934, 0.01, 0.055, 0, 1, TRIM); g.quad(x, 0.0275, 0.926, 0.01, 0.055, 0, -1, TRIM); } }
     // Dannebrog
     g.box(0.88, 0, 0.12, 0.008, 0.42, 0.008, TRIM);
     g.at(0.92, 0.12, 0, g => { g.quad(0, 0.39, 0, 0.08, 0.05, 0, 1, 0xc8102e); g.quad(0, 0.39, -0.0005, 0.08, 0.05, 0, -1, 0xc8102e); g.quad(-0.012, 0.39, 0.001, 0.01, 0.05, 0, 1, 0xffffff); g.quad(0, 0.39, 0.001, 0.08, 0.01, 0, 1, 0xffffff); });
@@ -660,7 +661,7 @@ const COM1 = [
     // pergola
     for (const [x, z] of [[0.1, 0.62], [0.9, 0.62], [0.1, 0.9], [0.9, 0.9], [0.5, 0.9]]) g.box(x, 0, z, 0.02, 0.2, 0.02, WOOD);
     for (const z of [0.62, 0.76, 0.9]) g.box(0.5, 0.2, z, 0.82, 0.012, 0.012, WOOD);
-    for (let k = 0; k < 9; k++) for (const z of [0.66, 0.84]) g.sphere(0.12 + k * 0.095, 0.19 - (k % 2) * 0.008, z, 0.008, 0xfff3c0, 0xffd27a, 0, 4, 3);
+    for (let k = 0; k < 9; k++) for (const z of [0.66, 0.84]) g.oct(0.12 + k * 0.095, 0.19 - (k % 2) * 0.008, z, 0.009, 0xfff3c0, 1, 0xffd27a);
     for (const z of [0.7, 0.84]) { g.box(0.5, 0.05, z, 0.6, 0.012, 0.05, WOOD); g.box(0.5, 0, z, 0.56, 0.05, 0.01, DWOOD); g.box(0.5, 0, z + 0.04, 0.6, 0.03, 0.015, WOOD); g.box(0.5, 0, z - 0.04, 0.6, 0.03, 0.015, WOOD); }
     tree(g, 0.86, 0.2, 0.9); sign(g, 0.08, 0.02, 0.56, 0.08, 0.05, p.acc);
   },
@@ -696,7 +697,7 @@ const COM1 = [
       g.box(x, 0.17, z, 0.22, 0.012, 0.14, c);
       g.quad(x, 0.13, z + 0.071, 0.16, 0.03, 0, 1, c, c, 1);
     }
-    for (let k = 0; k < 8; k++) g.sphere(0.15 + k * 0.1, 0.26, 0.5, 0.016, k % 2 ? 0xd0021b : 0xf5c518, k % 2 ? 0xff3030 : 0xffc400, 0, 5, 4);
+    for (let k = 0; k < 8; k++) g.oct(0.15 + k * 0.1, 0.26, 0.5, 0.017, k % 2 ? 0xd0021b : 0xf5c518, 1.25, k % 2 ? 0xff3030 : 0xffc400);
     for (let k = 0; k < 4; k++) g.box(0.2 + k * 0.2, 0, 0.5, 0.1, 0.04, 0.05, 0xb5895a);
   },
 ];
@@ -874,7 +875,7 @@ const COM3 = [
     const gold = p.styled ? p.acc : 0xd4a83a;
     g.box(0.5, 0, 0.5, s + 0.06, fh * 2, s + 0.06, 0x1d2329);
     sides(g, 0.5, 0.5, s + 0.06, s + 0.06, (g, L) => { g.quad(0, fh * 0.8, 0.004, L * 0.7, fh * 1.4, 0, 1, 0x26323c, litVariant(WARM, r()), 0, GLS); g.quad(0, fh * 1.6, 0.006, L * 0.74, 0.012, 0, 1, gold, null, 0, MET); });
-    curtain(g, 0.5, 0.5, s, s, fh * 2, fl - 2, fh, { glass: 0x2c4152, r, litP: 0.38, lit: WARM, cols: 6, bandC: 0x3a4550, band: 0.1, mullC: gold, mullSurf: MET, mullW: 0.01, bandEvery: 1 });
+    curtain(g, 0.5, 0.5, s, s, fh * 2, fl - 2, fh, { glass: 0x34506a, r, litP: 0.38, lit: WARM, cols: 6, bandC: 0x404c58, band: 0.1, mullC: gold, mullSurf: MET, mullW: 0.01, bandEvery: 1 });
     sides(g, 0.5, 0.5, s, s, (g, L) => { for (const x of [-L / 2, L / 2]) g.box(x, fh * 2, 0, 0.02, H - fh * 2, 0.02, gold, null, 0, 0, MET); });
     g.box(0.5, H, 0.5, s, 0.03, s, gold, null, 0, 0, MET);
     g.box(0.5, H + 0.03, 0.5, s - 0.12, 0.35, s - 0.12, 0x26323c, gold, 1, GLS);
@@ -968,8 +969,8 @@ function rollDoor(g, x, w, h, c = 0x9aa1a8) {
 }
 function chimney(g, x, z, y0, top, r0 = 0.05, c1 = 0xb34a3a, c2 = 0xf2f2f2) {
   const h = top - y0, bands = 4;
-  for (let k = 0; k < bands; k++) g.cyl(x, y0 + h * k / bands, z, r0 * (1 - (k + 1) * 0.06), r0 * (1 - k * 0.06), h / bands, 8, k % 2 ? c2 : c1);
-  g.cyl(x, top - 0.02, z, r0 * 0.85, r0 * 0.8, 0.02, 8, 0x333333);
+  for (let k = 0; k < bands; k++) g.cyl(x, y0 + h * k / bands, z, r0 * (1 - (k + 1) * 0.06), r0 * (1 - k * 0.06), h / bands, 7, k % 2 ? c2 : c1, null, 0, 0, false, false);
+  g.cyl(x, top - 0.02, z, r0 * 0.85, r0 * 0.8, 0.02, 7, 0x333333, null, 0, 0, false);
 }
 function pipe(g, x0, z0, x1, z1, y, rr = 0.012, c = 0xb9c0c6) { g.beam(x0, z0, x1, z1, y, rr * 2, rr * 2, c, null, 0, MET); }
 const IND1 = [

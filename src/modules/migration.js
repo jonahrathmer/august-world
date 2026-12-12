@@ -12,7 +12,7 @@ import { Particles, Fireworks, buildShip, buildPlane, Parade } from './migration
 import { openPanel, openPicker, renderPanel, residentSection, injectCSS } from './migration/panel.js';
 
 const ALL = [FOUNDERS, ...CULTURES];
-const SHIP_SCALE = 1.3;
+const SHIP_SCALE = 1.0;
 const BY_ID = { founders: FOUNDERS, ...CULTURE_BY_ID };
 const IDS = ALL.map(c => c.id);
 const rnd = (a) => a[(Math.random() * a.length) | 0];
@@ -330,7 +330,7 @@ class Migration {
         for (let r = 1.2; r < 34 && ok; r += 0.6) {
           const px = x + 0.5 + dx * r, py = y + 0.5 + dy * r;
           if (!isW(px, py)) ok = false;
-          else if (r > 1.8 && (!isW(px - dy * 1.3, py + dx * 1.3) || !isW(px + dy * 1.3, py - dx * 1.3))) ok = false;
+          else if (r > 2.4 && (!isW(px - dy * 1.8, py + dx * 1.8) || !isW(px + dy * 1.8, py - dx * 1.8))) ok = false;
         }
         if (ok) return { x, y, dx, dy };
       }
@@ -347,7 +347,7 @@ class Migration {
     ud.funnelMat.color.setHex(acc[0]); ud.stripeMat.color.setHex(acc[1] ?? 0xffffff);
     ud.flagMats.forEach((mm, k) => mm.color.setHex(acc[k % acc.length]));
     const lx = dock.x + 0.5 + dock.dx * 0.5, lz = dock.y + 0.5 + dock.dy * 0.5; // land edge
-    const SS = SHIP_SCALE, off = 2.4 * SS + 0.35;
+    const SS = SHIP_SCALE, off = 2.4 * SS + 1.5; // bow stays clear of the shallows
     const stop = new THREE.Vector3(lx + dock.dx * off, 0, lz + dock.dy * off);
     const from = new THREE.Vector3(lx + dock.dx * 38, 0, lz + dock.dy * 38);
     this.ship.visible = true; this.ship.position.copy(from);

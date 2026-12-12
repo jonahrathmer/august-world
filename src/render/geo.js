@@ -200,7 +200,7 @@ export class GB {
     E.length = q;
   }
   // cylinder / frustum (smooth sides, flat caps). Same vertex layout convention as THREE.CylinderGeometry.
-  cyl(cx, y, cz, rt, rb, h, seg, color, emissive = null, always = 0, surf, bottom = null) {
+  cyl(cx, y, cz, rt, rb, h, seg, color, emissive = null, always = 0, surf, bottom = null, top = true) {
     const rgb = hexRGB(color, [0, 0, 0]), erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, ea = this._flags(always, surf);
     const slope = (rb - rt) / (h || 1e-6), sl = Math.hypot(1, slope);
     const y1 = y + h;
@@ -211,7 +211,7 @@ export class GB {
       const b0 = [cx + s0 * rb, y, cz + c0 * rb], b1 = [cx + s1 * rb, y, cz + c1 * rb], t0 = [cx + s0 * rt, y1, cz + c0 * rt], t1 = [cx + s1 * rt, y1, cz + c1 * rt];
       if (rt > 1e-5) { this._triN(t0, b0, t1, n0, n0, n1, rgb, erg, ea); }
       this._triN(b0, b1, t1, n0, n1, n1, rgb, erg, ea);
-      if (rt > 1e-5) this._triN([cx, y1, cz], t0, t1, UP, UP, UP, rgb, erg, ea);
+      if (top && rt > 1e-5) this._triN([cx, y1, cz], t0, t1, UP, UP, UP, rgb, erg, ea);
       if ((bottom ?? (y > 0.0005 || (this._t && this._t.oy > 0.0005))) && rb > 1e-5) this._triN([cx, y, cz], b1, b0, DN, DN, DN, rgb, erg, ea);
     }
     return this;
@@ -394,7 +394,8 @@ export class GB {
     if (glass) { for (const sg of [1, -1]) this.quad(mx, y + (h - 0.008) / 2, mz, L, h - 0.008, nx * sg, nz * sg, 0x9fc4d6, null, 0, SURF.GLASS); }
     else {
       const n = Math.max(1, Math.round(L / 0.05));
-      for (let i = 0; i <= n; i += 1) { const t = i / n; this.box(x0 + dx * t, y, z0 + dz * t, 0.006, h, 0.006, color); }
+      // balusters as double-sided slats facing the rail normal (4 tris instead of a 12-tri box)
+      for (let i = 0; i <= n; i += 1) { const t = i / n, bx = x0 + dx * t, bz = z0 + dz * t; for (const sg of [1, -1]) this.quad(bx + nx * 0.002 * sg, y + h / 2, bz + nz * 0.002 * sg, 0.007, h, nx * sg, nz * sg, color); }
     }
     return this;
   }
@@ -423,6 +424,18 @@ export class GB {
     const T = _icoT, ry = r * sy;
     for (let i = 0; i < T.length; i += 9) {
       this._tri(cx + T[i] * r, cy + T[i + 1] * ry, cz + T[i + 2] * r, cx + T[i + 3] * r, cy + T[i + 4] * ry, cz + T[i + 5] * r, cx + T[i + 6] * r, cy + T[i + 7] * ry, cz + T[i + 8] * r, rgb, erg, ea);
+    }
+    return this;
+  }
+  // octahedron (8 tris): cheap blob for flowers, fruit, tiny foliage
+  oct(cx, cy, cz, r, color, sy = 1, emissive = null, always = 0, surf) {
+    const rgb = hexRGB(color, [0, 0, 0]), erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, ea = this._flags(always, surf);
+    const ry = r * sy, T = cy + ry, B = cy - ry;
+    const E = [[cx + r, cz], [cx, cz - r], [cx - r, cz], [cx, cz + r]];
+    for (let i = 0; i < 4; i++) {
+      const a = E[i], b = E[(i + 1) % 4];
+      this._tri(a[0], cy, a[1], b[0], cy, b[1], cx, T, cz, rgb, erg, ea);
+      this._tri(b[0], cy, b[1], a[0], cy, a[1], cx, B, cz, rgb, erg, ea);
     }
     return this;
   }

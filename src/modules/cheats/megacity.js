@@ -42,7 +42,7 @@ export class Megacity {
     const colMod = capB ? ((capB.x - 2) % GRID + GRID) % GRID : 1;
     const rowMod = capB ? ((capB.y + capB.h) % GRID + GRID) % GRID : 0;
     const main = w.region[idx(Math.floor(cx), Math.floor(cy))];
-    const RAD = 35;
+    const RAD = 33;
     const ph = R() * 6.28;
     const radAt = (a) => RAD * (0.9 + 0.1 * Math.sin(a * 3 + ph) + 0.05 * Math.sin(a * 7 + ph * 2));
 
@@ -245,11 +245,13 @@ export class Megacity {
       const r = R();
       if (d > 17 && angDiff(a, indA) < 0.62 && coast > 3) { z = 3; lvl = r < 0.55 ? 3 : 2; }
       else if (d < 9.5) { z = 2; lvl = d < 7 || r < 0.85 ? 3 : 2; }
-      else if (besideMajor && d < 30 && r < 0.8) { z = 2; lvl = d < 16 ? (r < 0.7 ? 3 : 2) : (r < 0.4 ? 3 : 2); }
+      else if (besideMajor && d < 30 && r < 0.8) { z = 2; lvl = R() < clamp(1.15 - d / 26, 0.15, 0.9) ? 3 : 2; }
       else {
         if (r < 0.045 && d > 6) { builds.push({ k: 'b', type: 'park', x, y, rot: 0, d }); occ[i] = 1; continue; }
         z = 1;
-        lvl = coast <= 3 ? 3 : d < 15 ? (r < 0.75 ? 3 : 2) : d > RAD - 5 ? (r < 0.25 ? 1 : 2) : (r < 0.42 ? 3 : 2);
+        // skyline gradient: towers downtown & on the beachfront, mid-rise suburbs, a few villas at the fringe
+        const r2 = R();
+        lvl = coast <= 2 ? (r2 < 0.6 ? 3 : 2) : r2 < clamp(1.05 - d / 24, 0.08, 0.9) ? 3 : d > RAD - 7 && r2 > 0.62 ? 1 : 2;
       }
       occ[i] = 1;
       zones.push({ k: 'z', x, y, z, lvl, d: d + R() * 1.2 });
