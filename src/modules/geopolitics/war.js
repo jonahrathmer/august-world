@@ -61,8 +61,8 @@ function geos() {
   jet.box(0, -0.04, -0.05, 1.3, 0.03, 0.42, 0x5d6672);
   jet.box(0, -0.04, -0.55, 0.55, 0.025, 0.2, 0x5d6672);
   jet.box(0, 0.0, -0.55, 0.035, 0.32, 0.25, 0x5d6672);
-  const missile = new THREE.CylinderGeometry(0.06, 0.06, 0.75, 6); missile.rotateX(Math.PI / 2);
-  const intercept = new THREE.CylinderGeometry(0.04, 0.04, 0.45, 5); intercept.rotateX(Math.PI / 2);
+  const missile = new THREE.CylinderGeometry(0.11, 0.13, 1.3, 6); missile.rotateX(Math.PI / 2);
+  const intercept = new THREE.CylinderGeometry(0.07, 0.08, 0.8, 5); intercept.rotateX(Math.PI / 2);
   const flag = new THREE.PlaneGeometry(0.42, 0.28); flag.translate(0.21, 1.62, 0.0); flag.rotateY(-Math.PI / 2);
   GEOS = {
     ship: ship.build(), jet: jet.build(), missile, intercept, flag,
@@ -123,6 +123,7 @@ export class Battle {
     this.maxTr = 64;
     this.trPos = new Float32Array(this.maxTr * 6);
     this.trLife = new Float32Array(this.maxTr);
+    this.trSeg = new Float32Array(this.maxTr * 7); // ax,ay,az,bx,by,bz,u — short dashes travelling a→b
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(this.trPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.tracers = new THREE.LineSegments(tg, this.tracerMat); this.tracers.frustumCulled = false; scene.add(this.tracers);
     this.meshes.push(this.tracers);
@@ -249,8 +250,8 @@ export class Battle {
   tracer(ax, ay, az, bx, by, bz) {
     for (let i = 0; i < this.maxTr; i++) {
       if (this.trLife[i] > 0) continue;
-      const o = i * 6; this.trPos[o] = ax; this.trPos[o + 1] = ay; this.trPos[o + 2] = az; this.trPos[o + 3] = bx; this.trPos[o + 4] = by; this.trPos[o + 5] = bz;
-      this.trLife[i] = 0.09 + Math.random() * 0.06; return;
+      const o = i * 7, sg = this.trSeg; sg[o] = ax; sg[o + 1] = ay; sg[o + 2] = az; sg[o + 3] = bx; sg[o + 4] = by; sg[o + 5] = bz; sg[o + 6] = 0;
+      this.trLife[i] = 1; return;
     }
   }
 
@@ -319,9 +320,9 @@ export class Battle {
           _v3.subVectors(_v2, _v).normalize(); _q.setFromUnitVectors(_Z, _v3);
           _d.position.copy(_v); _d.quaternion.copy(_q); _d.scale.set(1, 1, 1); _d.updateMatrix();
           this.missileMesh.setMatrixAt(mi, _d.matrix);
-          _d.position.addScaledVector(_v3, -0.45); _d.quaternion.identity(); _d.scale.setScalar(0.14 + Math.random() * 0.05); _d.updateMatrix();
+          _d.position.addScaledVector(_v3, -0.75); _d.quaternion.identity(); _d.scale.setScalar(0.24 + Math.random() * 0.08); _d.updateMatrix();
           this.glowMesh.setMatrixAt(mi, _d.matrix);
-          m.puffT -= dt; if (m.puffT <= 0) { m.puffT = 0.035; this.puff(_d.position.x, _d.position.y, _d.position.z, 0, 0.05, 0, 1.6, 0.12, 0.45, 0.85); }
+          m.puffT -= dt; if (m.puffT <= 0) { m.puffT = 0.035; this.puff(_d.position.x, _d.position.y, _d.position.z, 0, 0.05, 0, 1.8, 0.18, 0.6, 0.85); }
           mi++;
         }
       }
@@ -343,7 +344,7 @@ export class Battle {
       _v3.subVectors(_v2, _v).normalize(); _q.setFromUnitVectors(_Z, _v3);
       if (ii < 20) {
         _d.position.copy(_v); _d.quaternion.copy(_q); _d.scale.set(1, 1, 1); _d.updateMatrix(); this.interMesh.setMatrixAt(ii, _d.matrix);
-        _d.position.addScaledVector(_v3, -0.3); _d.quaternion.identity(); _d.scale.setScalar(0.11); _d.updateMatrix(); this.glowMesh.setMatrixAt(16 + ii, _d.matrix);
+        _d.position.addScaledVector(_v3, -0.45); _d.quaternion.identity(); _d.scale.setScalar(0.17); _d.updateMatrix(); this.glowMesh.setMatrixAt(16 + ii, _d.matrix);
         ii++;
       }
       it.puffT -= dt; if (it.puffT <= 0) { it.puffT = 0.04; this.puff(_v.x, _v.y, _v.z, 0, 0.03, 0, 1.1, 0.08, 0.3, 0.95); }
@@ -421,7 +422,16 @@ export class Battle {
     // tracers
     let any = false;
     for (let i = 0; i < this.maxTr; i++) {
-      if (this.trLife[i] > 0) { this.trLife[i] -= dt; any = true; if (this.trLife[i] <= 0) { const o = i * 6; for (let k = 0; k < 6; k++) this.trPos[o + k] = 0; } }
+      if (this.trLife[i] <= 0) continue;
+      const q = i * 7, sg = this.trSeg, o = i * 6;
+      const dx = sg[q + 3] - sg[q], dy = sg[q + 4] - sg[q + 1], dz = sg[q + 5] - sg[q + 2];
+      const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      sg[q + 6] += dt * 70 / len; // 70 tiles/s
+      const u0 = sg[q + 6], u1 = Math.min(1, u0 + 2.2 / len);
+      any = true;
+      if (u0 >= 1) { this.trLife[i] = 0; for (let k = 0; k < 6; k++) this.trPos[o + k] = 0; continue; }
+      this.trPos[o] = sg[q] + dx * u0; this.trPos[o + 1] = sg[q + 1] + dy * u0; this.trPos[o + 2] = sg[q + 2] + dz * u0;
+      this.trPos[o + 3] = sg[q] + dx * u1; this.trPos[o + 4] = sg[q + 1] + dy * u1; this.trPos[o + 5] = sg[q + 2] + dz * u1;
     }
     if (any || this._trAny) this.tracers.geometry.attributes.position.needsUpdate = true;
     this._trAny = any;

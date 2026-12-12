@@ -77,7 +77,7 @@ export class Bubbles {
       _v.set(b.x + b.w / 2, LAND_H + 0.8, b.y + b.h / 2).project(cam);
       if (_v.z > 1) continue;
       const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
-      if (x > 160 && x < W - 340 && y > 150 && y < H - 190) return b;
+      if (x > 400 && x < W - 340 && y > 170 && y < H - 190) return b; // clear of cards (left), agenda (right), bars
     }
     return null;
   }
@@ -85,8 +85,8 @@ export class Bubbles {
   place(bub) {
     const cam = this.game.gfx.camera;
     _v.set(bub.a.x, bub.a.y, bub.a.z).project(cam);
-    const vis = _v.z < 1 && _v.x > -1.1 && _v.x < 1.1 && _v.y > -1.1 && _v.y < 1.1;
     const x = (_v.x + 1) / 2 * window.innerWidth, y = (1 - _v.y) / 2 * window.innerHeight;
+    const vis = _v.z < 1 && _v.x > -1.1 && _v.x < 1.1 && y > 120 && y < window.innerHeight - 110; // never under the top bar / toolbar
     bub.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     bub.el.style.visibility = vis ? 'visible' : 'hidden';
   }

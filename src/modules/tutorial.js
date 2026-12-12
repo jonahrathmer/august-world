@@ -139,7 +139,8 @@ export function install(game) {
     hasWorld: () => !!worldButton(),
     geoScore() {
       const g = S().mods && S().mods.geopolitics; if (!g || typeof g !== 'object') return 0;
-      const RX = /deal|treat|embass|trade|pact|alli|agree|partner/i; let score = 0;
+      // geopolitics module schema: { emb:{id:true}, trade:{id:true}, pact:{id:true}, recog:{id:true}, ... }; generic fallback for others
+      const RX = /^(emb|trade|pact|recog)$|deal|treat|embass|alli|agree|partner/i; let score = 0;
       const walk = (o, depth, hot) => {
         if (!o || typeof o !== 'object' || depth > 3) return;
         for (const k of Object.keys(o)) {
@@ -202,14 +203,16 @@ export function install(game) {
       glow(document.getElementById('tb-money-wrap'));
     },
     showWorld() {
-      const b = worldButton();
-      if (b) { glow(b); b.click(); }
+      const b = worldButton(); const gp = game.geopolitics;
+      if (b) glow(b);
+      if (gp && gp.ui && gp.ui.openWorld) { t.flags.worldOpened = true; gp.ui.openWorld('map'); }
+      else if (b) b.click();
       else game.notify('The 🌍 World map is being drawn by our cartographers. Check back soon!', 'info', { icon: FACE });
     },
     showIsland() {
       const w = W(); const own = w.regions.filter(r => !r.owned).sort((a, b) => Math.hypot(a.cx - 64, a.cy - 64) - Math.hypot(b.cx - 64, b.cy - 64))[0];
       if (own) { fly(own.cx, own.cy, 34); marker.show(Math.round(own.cx) - 2, Math.round(own.cy) - 2, 4, 4, 0x7dd3fc); }
-      const b = worldButton(); if (b) { glow(b); game.notify(`🏝️ <b>${own ? own.name : 'An island'}</b> awaits. Annex it through the 🌍 World map.`, 'info', { icon: FACE }); }
+      const b = worldButton(); if (b) { glow(b); game.notify(`🏝️ <b>${own ? own.name : 'An island'}</b> awaits. Claim it from the 🌍 World map → Territory (buy it, win it, or ask nicely).`, 'info', { icon: FACE, duration: 7000 }); }
     },
   };
 
@@ -474,7 +477,6 @@ export function install(game) {
   });
   document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('.topbtn[data-id="world"]')) t.flags.worldOpened = true; }, true);
   for (const evn of ['deal', 'tradeDeal', 'treaty', 'embassy', 'dealSigned', 'geoDeal', 'diplomacyDeal']) game.on(evn, () => { t.flags.dealEvent = true; });
-  game.on('sfx', (n) => { if (n === 'diplomacy' && t.flags.worldOpened && t.flags.geoBase != null) t.flags.diploSfx = (t.flags.diploSfx || 0) + 1; if ((t.flags.diploSfx || 0) >= 2) t.flags.dealEvent = true; });
   game.on('placed', () => { marker.hide(); });
   game.on('zoned', () => { marker.hide(); });
   game.on('tool', (id) => { if (id !== 'select') t.flags.shownOnce = true; });

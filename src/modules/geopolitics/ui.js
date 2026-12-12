@@ -241,9 +241,19 @@ export class GeoUI {
       const m = document.createElement('canvas'); m.width = bw + 2; m.height = bh + 2; const mx = m.getContext('2d');
       mx.fillStyle = r.owned ? '#ffd76a' : '#a9bdd6';
       for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (w.region[yy * N + xx] === rid) mx.fillRect(xx - x0 + 1, yy - y0 + 1, 1, 1);
-      x.imageSmoothingEnabled = true;
-      x.save(); x.filter = 'blur(3px)'; x.globalAlpha = 0.6; x.drawImage(m, ox - k, oy - k, (bw + 2) * k, (bh + 2) * k); x.restore();
-      x.save(); x.filter = 'blur(0.8px)'; x.drawImage(m, ox - k, oy - k, (bw + 2) * k, (bh + 2) * k); x.restore();
+      // upscale smoothly, then threshold the alpha: crisp but rounded coastline
+      const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const ox2 = o.getContext('2d');
+      ox2.imageSmoothingEnabled = true; ox2.filter = `blur(${Math.max(0.6, k * 0.35)}px)`;
+      ox2.drawImage(m, ox - k, oy - k, (bw + 2) * k, (bh + 2) * k); ox2.filter = 'none';
+      const id = ox2.getImageData(0, 0, o.width, o.height), d = id.data;
+      for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 100 ? 255 : 0;
+      ox2.putImageData(id, 0, 0);
+      x.save(); x.shadowColor = r.owned ? 'rgba(255,215,106,0.75)' : 'rgba(120,200,255,0.55)'; x.shadowBlur = 7; x.drawImage(o, 0, 0); x.restore();
+      ox2.globalCompositeOperation = 'source-atop';
+      const lg = ox2.createLinearGradient(0, 0, 0, o.height);
+      if (r.owned) { lg.addColorStop(0, '#ffe39a'); lg.addColorStop(1, '#e0a93a'); } else { lg.addColorStop(0, '#7fcf7a'); lg.addColorStop(1, '#3f8f4f'); }
+      ox2.fillStyle = lg; ox2.fillRect(0, 0, o.width, o.height);
+      x.drawImage(o, 0, 0);
     });
   }
 
