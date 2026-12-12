@@ -147,6 +147,9 @@ export class HUD {
     return { el: b, setBadge: (t) => { const e = b.querySelector('.badge'); e.textContent = t || ''; e.classList.toggle('hidden', !t); } };
   }
   addPanelSection(fn) { this.panelSections.push(fn); }
+  // Extra (non-building) cards in a toolbar category flyout, e.g. district paint tools:
+  //   ui.addFlyoutItem(cat, {id, name, icon, desc, cost:'text', size:'text', tool:'mod:x:y', locked?:()=>string|null, onClick?})
+  addFlyoutItem(cat, item) { (this.flyItems || (this.flyItems = [])).push({ cat, ...item }); if (this.openCat === cat) { this.openCat = null; this.toggleFlyout(cat); } }
 
   toggleFlyout(cat) {
     if (this.openCat === cat) return this.closeFlyout();
@@ -155,6 +158,24 @@ export class HUD {
     const items = BUILDING_LIST.filter(b => b.cat === cat);
     this.flyout.innerHTML = `<div class="fly-title">${CATEGORIES.find(c => c.id === cat).icon} ${CATEGORIES.find(c => c.id === cat).name}</div><div class="fly-items"></div>`;
     const list = this.flyout.querySelector('.fly-items');
+    for (const it of (this.flyItems || []).filter(x => x.cat === cat)) {
+      const lock = it.locked ? it.locked() : null;
+      const card = this.el(`<button class="bcard ${lock ? 'locked' : ''}" title="${it.desc || ''}">
+        <div class="bicon">${it.icon || '✨'}</div>
+        <div class="bname">${it.name}</div>
+        <div class="bcost">${lock ? '🔒 ' + lock : (it.cost || '')}</div>
+        <div class="bsize">${it.size || ''}</div>
+      </button>`);
+      card.onclick = () => {
+        if (lock) { g.notify(`🔒 ${it.name}: ${lock}`, 'bad'); g.emit('sfx', 'error'); return; }
+        g.emit('sfx', 'click');
+        if (it.onClick) it.onClick(); else if (it.tool) g.tools.setTool(it.tool);
+        this.flyout.querySelectorAll('.bcard').forEach(x => x.classList.toggle('sel', x === card));
+      };
+      card.onmouseenter = () => this.showTip(card, { name: it.name, icon: it.icon, desc: it.desc, fx: {} });
+      card.onmouseleave = () => this.hideTip();
+      list.appendChild(card);
+    }
     for (const d of items) {
       const unlocked = g.sim.isUnlocked(d);
       const built = d.unique && g.sim.count(d.id) > 0;
@@ -208,7 +229,7 @@ export class HUD {
 
   syncTool(t) {
     this.toolbar.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-    if (!t.startsWith('build:') && this.openCat) this.flyout.querySelectorAll('.bcard').forEach(x => x.classList.remove('sel'));
+    if (!t.startsWith('build:') && !t.startsWith('mod:') && this.openCat) this.flyout.querySelectorAll('.bcard').forEach(x => x.classList.remove('sel'));
   }
   syncSpeed() {
     const g = this.game; const cur = g.paused ? 0 : g.speed;

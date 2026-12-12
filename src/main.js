@@ -16,8 +16,10 @@ import * as events from './modules/events.js';
 import * as family from './modules/family.js';
 import * as tutorial from './modules/tutorial.js';
 import * as cheats from './modules/cheats.js';
+import * as districts from './modules/districts.js';
+import * as migration from './modules/migration.js';
 
-const MODULES = { landmarks, life, audio, geopolitics, events, family, tutorial, cheats };
+const MODULES = { landmarks, districts, migration, life, audio, geopolitics, events, family, tutorial, cheats };
 
 async function boot() {
   const game = new Game();

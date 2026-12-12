@@ -15,7 +15,11 @@ export const CATEGORIES = [
   { id: 'economy', name: 'Economy', icon: '💰' },
   { id: 'landmarks', name: 'Landmarks', icon: '🗽' },
   { id: 'military', name: 'Defense', icon: '🛡️' },
+  { id: 'culture', name: 'Districts & Culture', icon: '🏮' },
 ];
+
+// Modules may add toolbar categories (call at import time, before the HUD is built)
+export function registerCategory(c) { if (!CATEGORIES.find(x => x.id === c.id)) CATEGORIES.push(c); }
 
 const B = [];
 const def = (o) => { B.push({ size: [1, 1], terrain: 'land', upkeep: 0, unlockPop: 0, fx: {}, ...o }); };

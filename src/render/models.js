@@ -11,6 +11,12 @@ const R = (v, s) => { let x = Math.sin(v * 12.9898 + s * 78.233) * 43758.5453; r
 
 export const MODELS = {};
 
+// Zone-building style decorators (districts / cultures). Modules register:
+//   ZONE_STYLES[styleId] = { palette?: {walls:[hex..], roofs:[hex..], accent:[hex..]}, decorate?(gb, opts, kind) }
+// opts = {w,h,level,variant,rot:0,style}; kind = 'res'|'com'|'ind'. decorate adds extra geometry (lanterns, signs,
+// onion domes, awnings...) in footprint-local coords (0..w, 0..h), after the base model is built.
+export const ZONE_STYLES = {};
+
 // ---------- RESIDENTIAL ----------
 MODELS.res = (g, b) => {
   const v = b.variant;

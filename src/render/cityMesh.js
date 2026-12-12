@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { N, T, CHUNK, LAND_H, idx, inBounds } from '../core/constants.js';
 import { BUILDINGS } from '../core/catalog.js';
 import { GB, makeCityMaterial } from './geo.js';
-import { MODELS } from './models.js';
+import { MODELS, ZONE_STYLES } from './models.js';
 
 // Registry for special per-building objects (textures, animations). Modules may register:
 //   EXTRAS[modelKey] = (building, game) => THREE.Object3D   (object positioned in footprint-local coords; we move it)
@@ -53,7 +53,9 @@ export class CityMesh {
     const def = BUILDINGS[b.type]; if (!def) return null;
     const v = b.variant % VARIANTS;
     const rot = b.w === b.h ? (b.rot || 0) : ((b.rot || 0) & 2);
-    const key = `${def.model}|${b.level}|${v}|${rot}|${b.abandoned ? 1 : 0}|${b.destroyed ? 1 : 0}`;
+    // district / culture style for grown zone buildings (game.styleAt(b) -> style id string or '')
+    const style = def.grown && this.game.styleAt ? (this.game.styleAt(b) || '') : '';
+    const key = `${def.model}|${b.level}|${v}|${rot}|${b.abandoned ? 1 : 0}|${b.destroyed ? 1 : 0}|${style}`;
     let g = this.cache.get(key);
     if (g) return g;
     const gb = new GB();
@@ -62,8 +64,12 @@ export class CityMesh {
       for (let k = 0; k < 6 * b.w; k++) gb.box(0.2 + ((k * 37) % 10) / 10 * (b.w - 0.4), 0, 0.2 + ((k * 53) % 10) / 10 * (b.h - 0.4), 0.2, 0.08 + (k % 3) * 0.05, 0.18, k % 2 ? 0x555555 : 0x6b5b4b, null, k);
     } else {
       const fn = MODELS[def.model];
-      if (fn) fn(gb, { w: b.w, h: b.h, level: b.level, variant: v + 1, rot });
+      const opts = { w: b.w, h: b.h, level: b.level, variant: v + 1, rot, style, palette: style && ZONE_STYLES[style] ? ZONE_STYLES[style].palette : null };
+      if (fn) fn(gb, opts);
       else gb.box(b.w / 2, 0, b.h / 2, b.w * 0.8, 0.5, b.h * 0.8, 0xff00ff);
+      if (style && ZONE_STYLES[style] && ZONE_STYLES[style].decorate && !b.abandoned) {
+        try { ZONE_STYLES[style].decorate(gb, opts, def.model); } catch (e) { console.warn('style decorate failed', style, e); }
+      }
     }
     g = gb.build();
     if (b.abandoned) {

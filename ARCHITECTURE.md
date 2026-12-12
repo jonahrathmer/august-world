@@ -70,3 +70,15 @@ Inject module CSS via a `<style>` tag or an imported `.css` file named after the
 - Make it FUN and personal for August; tone: witty, warm, freedom/low-tax libertarian humour, geopolitics nerd. Not mean-spirited.
 - Test in Chromium via Playwright (pre-installed): `require('playwright')`, launch with
   `args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']`. `window.game` is exposed.
+
+## Extension hooks added for districts / cultures (v2)
+- `registerCategory({id,name,icon})` in `core/catalog.js` (call at import time). A `culture` category ("Districts & Culture", 🏮) already exists.
+- `ZONE_STYLES[styleId] = { palette?, decorate?(gb, opts, kind) }` in `render/models.js`. Grown zone buildings (res/com/ind)
+  ask `game.styleAt(building)` (set by the districts module; returns a style id or '') — the style is part of the geometry
+  cache key. Zone models receive `opts.palette = {walls:[], roofs:[], accent:[]}` and must use it when present.
+  `decorate` adds extra geometry in footprint-local coords before rotation. After changing styles of tiles call
+  `game.city.markRect(x,y,w,h)` to rebuild those chunks.
+- Module tools: `game.tools.registerTool('mod:<name>', {rect, tileOk(x,y,arg), color, label(count,arg), apply(tiles,a,b,arg)->{ok,why}})`,
+  activated with `game.tools.setTool('mod:<name>:<arg>')`.
+- Flyout cards that are not buildings: `game.ui.addFlyoutItem(cat, {id,name,icon,desc,cost,size,tool,locked?,onClick?})`.
+- Shared culture data: `src/modules/cultures.js` (`CULTURES`, `CULTURE_BY_ID`).

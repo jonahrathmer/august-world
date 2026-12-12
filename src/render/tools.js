@@ -26,8 +26,14 @@ export class Tools {
     this.gfx.updaters.add((dt) => this.updateKeys(dt));
   }
 
+  // Module tools: tools.registerTool('mod:name', {rect:true, tileOk(x,y)->bool, color:0xRRGGBB, label(count)->string, apply(tiles,a,b)->{ok,why}})
+  // Activate with setTool('mod:name') or setTool('mod:name:arg') (spec receives arg via this.toolArg).
+  registerTool(id, spec) { (this.custom || (this.custom = {}))[id] = spec; }
+  customSpec(t) { if (!this.custom || !t || !t.startsWith('mod:')) return null; const p = t.split(':'); return this.custom[p[0] + ':' + p[1]] || null; }
+
   setTool(t) {
     this.tool = t; this.cancelDrag();
+    this.toolArg = t && t.startsWith('mod:') ? t.split(':').slice(2).join(':') : '';
     if (this.ghost) { this.gfx.scene.remove(this.ghost); this.ghost = null; }
     this.game.terrain.uGrid.value = t === 'select' ? 0 : 1;
     if (t.startsWith('build:')) {
@@ -207,6 +213,17 @@ export class Tools {
           this.radiusRing.scale.setScalar(def.fx.radius);
         }
         labelText = ok ? `${def.name}  ₳${def.cost.toLocaleString()}` : (!unlocked ? `🔒 ${def.unlockPop.toLocaleString()} citizens` : unique ? 'Already built' : !afford ? 'Not enough ₳' : can.why);
+      } else if (this.customSpec(tool)) {
+        const spec = this.customSpec(tool);
+        const tiles = spec.rect === false || !this.dragging ? [[h.x, h.y]] : this.rectTiles(this.dragStart, h);
+        let cnt = 0;
+        for (const [x, y] of tiles) {
+          if (!inBounds(x, y)) continue;
+          const ok = spec.tileOk ? spec.tileOk(x, y, this.toolArg) : true;
+          if (ok) cnt++;
+          put(x, y, ok ? (typeof spec.color === 'function' ? spec.color(this.toolArg) : (spec.color || 0xffd166)) : 0xff3030);
+        }
+        labelText = spec.label ? spec.label(cnt, this.toolArg) : '';
       } else if (tool === 'select') {
         put(h.x, h.y, 0xffffff);
         const b = this.game.sim.bAt(h.x, h.y);
@@ -224,6 +241,12 @@ export class Tools {
     else if (tool.startsWith('zone_')) { res = sim.zoneRect(a.x, a.y, b.x, b.y, { zone_r: 1, zone_c: 2, zone_i: 3 }[tool]); if (res.ok) this.game.emit('sfx', 'zone'); }
     else if (tool === 'dezone') { res = sim.zoneRect(a.x, a.y, b.x, b.y, 0); }
     else if (tool === 'bulldoze') { res = sim.bulldozeRect(a.x, a.y, b.x, b.y); if (res.ok) { this.game.emit('sfx', 'bulldoze'); this.game.emit('fx', { type: 'dust', x: b.x, y: b.y }); } }
+    else if (this.customSpec(tool)) {
+      const spec = this.customSpec(tool);
+      const tiles = spec.rect === false ? [[b.x, b.y]] : this.rectTiles(a, b);
+      try { res = spec.apply(tiles.filter(([x, y]) => inBounds(x, y) && (!spec.tileOk || spec.tileOk(x, y, this.toolArg))), a, b, this.toolArg) || null; }
+      catch (e) { console.error('tool apply failed', tool, e); }
+    }
     else if (tool.startsWith('build:')) {
       const def = BUILDINGS[tool.slice(6)]; const [bw, bh] = def.size;
       const x0 = b.x - Math.floor((bw - 1) / 2), y0 = b.y - Math.floor((bh - 1) / 2);
