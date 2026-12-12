@@ -14,17 +14,17 @@ const TREE_CH = 32;        // tree culling chunk (tiles)
 
 const PALETTES = {
   tropical: {
-    grass: [0x5ea83a, 0x8cc456], dry: 0xb7c46a, forest: [0x2f6a26, 0x46802e], sand: [0xf4e2b0, 0xe8d29a], rock: [0x8a7f6c, 0x6a6a58],
+    grass: [0x4c8a30, 0x6f9e40], dry: 0xa6ab5a, forest: [0x2a5a22, 0x3c6e2a], sand: [0xf4e2b0, 0xe8d29a], rock: [0x8a7f6c, 0x6a6a58],
     floor: [0xe9dcae, 0x1d5c7a], shallow: 0x37e3d2, deep: 0x0a4a8c, paved: 0xc9c2b4, lawn: 0x6dbb4a, snow: 0, snowH: 9,
-    leaf: [0x3f9a35, 0x5ab040], pine: 0x2e6a3a, palmLeaf: 0x5cae3c, blossom: 0xf08cb4,
+    leaf: [0x3a8a30, 0x4e9c38], pine: 0x2a5e34, palmLeaf: 0x52a036, blossom: 0xf08cb4,
   },
   mediterranean: {
-    grass: [0x8aa84c, 0xaabb62], dry: 0xc8b878, forest: [0x4a6e30, 0x5d7f3c], sand: [0xf0e2bc, 0xe2d0a2], rock: [0xa89c86, 0xc2b8a2],
+    grass: [0x7d9a46, 0x98aa58], dry: 0xb8a86c, forest: [0x4a6e30, 0x5d7f3c], sand: [0xf0e2bc, 0xe2d0a2], rock: [0xa89c86, 0xc2b8a2],
     floor: [0xe3d9b5, 0x1a4f78], shallow: 0x3ccbe6, deep: 0x0a3a7a, paved: 0xd8d0c0, lawn: 0x84b052, snow: 0.6, snowH: 3.6,
     leaf: [0x557d32, 0x6a8f3a], pine: 0x2f5a2c, palmLeaf: 0x6a9a3a, blossom: 0xb48ce0,
   },
   rainforest: {
-    grass: [0x3c9a30, 0x5ab63a], dry: 0x8fae4a, forest: [0x1b5a1e, 0x2a6e26], sand: [0xeedaa2, 0xdcc48a], rock: [0x6e705a, 0x585e46],
+    grass: [0x3a8a2e, 0x529e36], dry: 0x84a044, forest: [0x184e1c, 0x255f24], sand: [0xeedaa2, 0xdcc48a], rock: [0x6e705a, 0x585e46],
     floor: [0xd9cfa0, 0x174f63], shallow: 0x30cdb8, deep: 0x0b4a6e, paved: 0xc0bcae, lawn: 0x5cb444, snow: 0, snowH: 9,
     leaf: [0x2f8a2c, 0x46a034], pine: 0x24603a, palmLeaf: 0x4caa36, blossom: 0xffa040,
   },
@@ -152,7 +152,7 @@ class VG {
   }
   // drooping palm frond: folded strip along a parabola
   frond(base, ang, len, rise, droop, width, colIn, colOut) {
-    const seg = 4, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const seg = 3, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
     const spine = [];
     for (let i = 0; i <= seg; i++) { const s = i / seg; spine.push(base.clone().addScaledVector(dir, len * s).add(new THREE.Vector3(0, rise * s - droop * s * s, 0))); }
     for (let i = 0; i < seg; i++) {
@@ -216,21 +216,19 @@ function makeTreeGeos(pal) {
   // palm: curved ringed trunk + drooping fronds + coconuts
   {
     const g = new VG(); const pts = [], radii = []; const lean = 0.2;
-    for (let i = 0; i <= 6; i++) { const s = i / 6; pts.push(new THREE.Vector3(lean * s * s, s * 1.0, 0)); radii.push(0.05 - s * 0.022); }
+    for (let i = 0; i <= 5; i++) { const s = i / 5; pts.push(new THREE.Vector3(lean * s * s, s * 1.0, 0)); radii.push(0.05 - s * 0.022); }
     g.tube(pts, radii, 5, C(0x7a6046), C(0xa08462), true);
     const top = pts[pts.length - 1].clone().add(new THREE.Vector3(0, 0.02, 0));
     const lc = C(pal.palmLeaf);
-    for (let k = 0; k < 9; k++) {
-      const a = k / 9 * Math.PI * 2 + (k % 2) * 0.2;
+    for (let k = 0; k < 7; k++) {
+      const a = k / 7 * Math.PI * 2 + (k % 2) * 0.2;
       const len = 0.42 + (k % 3) * 0.06;
       g.frond(top, a, len, 0.14, 0.42 + (k % 2) * 0.1, 0.07, lc.clone().multiplyScalar(0.75), lc.clone().multiplyScalar(1.15));
     }
     // two young upright fronds
     g.frond(top, 0.7, 0.28, 0.22, 0.12, 0.05, lc.clone().multiplyScalar(0.9), lc.clone().multiplyScalar(1.25));
-    g.frond(top, 3.6, 0.26, 0.2, 0.1, 0.05, lc.clone().multiplyScalar(0.9), lc.clone().multiplyScalar(1.25));
     const coco = C(0x6a4a22);
     g.blob(top.x + 0.04, top.y - 0.05, 0.03, 0.035, 0.035, 0.035, coco, 9);
-    g.blob(top.x - 0.03, top.y - 0.06, -0.02, 0.035, 0.035, 0.035, coco, 10);
     geos.palm = g.geometry();
   }
   // shrubs
@@ -364,6 +362,15 @@ export class Terrain {
     };
     const dLand = chamfer(isLand, 1);
     const dFlat = chamfer(isMount, 0);
+    // smoothed landness (separable box blur x2 ~ gaussian, radius ~1 tile) -> rounded, organic shorelines
+    let G = new Float32Array(V * V); for (let i = 0; i < G.length; i++) G[i] = isLand[i];
+    const blur = (src, R) => {
+      const tmp = new Float32Array(V * V), out = new Float32Array(V * V), k = 1 / (2 * R + 1);
+      for (let y = 0; y < V; y++) for (let x = 0; x < V; x++) { let a = 0; for (let j = -R; j <= R; j++) a += src[y * V + Math.min(V - 1, Math.max(0, x + j))]; tmp[y * V + x] = a * k; }
+      for (let y = 0; y < V; y++) for (let x = 0; x < V; x++) { let a = 0; for (let j = -R; j <= R; j++) a += tmp[Math.min(V - 1, Math.max(0, y + j)) * V + x]; out[y * V + x] = a * k; }
+      return out;
+    };
+    G = blur(blur(G, 2), 2);
     // legacy distance field (tile-corner grid, tiles) kept for any consumer
     const S = N + 1; this.distLand = new Float32Array(S * S);
     for (let vy = 0; vy <= N; vy++) for (let vx = 0; vx <= N; vx++) this.distLand[vy * S + vx] = dLand[(vy * S2) * V + vx * S2] / S2;
@@ -382,7 +389,9 @@ export class Terrain {
         const d = dLand[i] / S2;
         const nz = noise(fx * 0.11, fy * 0.11) * 0.5 + noise2(fx * 0.37, fy * 0.37) * 0.25;
         h = LAND_H - 0.58 * Math.pow(d, 0.82) + nz * 0.35 * Math.min(1, d / 2.5);
-        h = Math.min(h, -0.04);
+        // coves fill in, points erode: follows the blurred land field + a little noise for wiggly beaches
+        h += (G[i] - 0.3) * 0.75 * Math.max(0, 1 - d / 3) + noise2(fx * 1.3, fy * 1.3) * 0.08 * Math.max(0, 1 - d / 2);
+        h = Math.min(h, LAND_H - 0.12);
         const edge = Math.min(fx, fy, N - fx, N - fy);
         h = Math.max(DEEP, Math.min(h, DEEP + edge * 0.45));
       } else if (isMount[i]) {
@@ -602,11 +611,11 @@ export class Terrain {
           // sun specular + glitter
           vec3 Hs = normalize(uSunDir + Vw);
           float ndh = max(dot(Nw, Hs), 0.0);
-          float spec = pow(ndh, 900.0) * 40.0 + pow(ndh, 90.0) * 0.5;
+          float spec = pow(ndh, 1400.0) * 14.0 + pow(ndh, 160.0) * 0.35;
           col += uSunCol * spec * uSunK;
           // moon glitter path
           vec3 Hm = normalize(uMoonDir + Vw);
-          col += vec3(0.55, 0.65, 1.0) * pow(max(dot(Nw, Hm), 0.0), 600.0) * 5.0 * uStarK;
+          col += vec3(0.55, 0.65, 1.0) * (pow(max(dot(Nw, Hm), 0.0), 1200.0) * 2.0 + pow(max(dot(Nw, Hm), 0.0), 60.0) * 0.06) * uStarK;
           // animated shoreline foam
           vec4 fz = texture2D(uNrm, p * 0.45 + vec2(t * 0.015, -t * 0.01));
           float fn = fz.b;

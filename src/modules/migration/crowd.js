@@ -59,7 +59,7 @@ function buildPersonGeometry() {
   box(0.038, 0.072, 0, 0.016, 0.028, 0.018, 4, 0, false);
   box(0.038, 0.054, 0, 0.0145, 0.018, 0.0165, 4, 1, false, true);
   // head: icosahedron; triangles on top/back = hair
-  const ico = new THREE.IcosahedronGeometry(0.023, 0).toNonIndexed();
+  const ico = new THREE.IcosahedronGeometry(0.023, 0);
   const ip = ico.attributes.position.array; const hc = 0.124;
   for (let t = 0; t < ip.length; t += 9) {
     const a = new THREE.Vector3(ip[t], ip[t + 1] + hc, ip[t + 2]);

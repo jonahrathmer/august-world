@@ -4,15 +4,26 @@ import { BUILDINGS, ZONE_STATS, ZONE_TYPE_BY_ZONE, ROAD_COST, BRIDGE_COST, ZONE_
 import { hash2 } from './noise.js';
 
 export const MILESTONES = [
-  { pop: 0, title: 'Founder' },
-  { pop: 100, title: 'Village Chief' },
-  { pop: 500, title: 'Mayor' },
-  { pop: 1000, title: 'Governor' },
-  { pop: 2500, title: 'President' },
-  { pop: 5000, title: 'Head of State' },
-  { pop: 10000, title: 'Supreme Leader of Freedom' },
-  { pop: 25000, title: 'Emperor of the Free World' },
-  { pop: 50000, title: 'Galactic Overlord of Liberty' },
+  // title: short form (used as "<title> August" in the top bar, headlines, tutorial copy) — keep composable.
+  // full: the grand official title on the banner & dossier · joke: one-liner under the banner.
+  { pop: 0, title: 'Founder', full: 'Founder, Sole Citizen & Tax-Exempt Taxpayer',
+    joke: 'Population: 1. Approval rating: 100%. Visa applications filed: 0. A perfect country.' },
+  { pop: 100, title: 'Village Chief', full: 'Chief of 100 Very Grateful Villagers',
+    joke: 'They all signed a card. It says "Thank you for not taxing us." Several drew hearts around your face.' },
+  { pop: 500, title: 'Mayor', full: 'Mayor (Elected by Vibes, Re-elected by Vibes)',
+    joke: 'No town hall meetings were held. Nobody complained. Democracy has never been this efficient.' },
+  { pop: 1000, title: 'Governor', full: 'Governor of a Thousand Tax-Free Souls',
+    joke: 'Copenhagen sent a strongly worded letter. It was used to light the celebration barbecue.' },
+  { pop: 2500, title: 'President', full: 'President (Unelected, Unopposed, Unbothered)',
+    joke: 'Approval: 104%. The extra 4% are tourists who asked to be included in the statistic.' },
+  { pop: 5000, title: 'Head of State', full: 'Head of State, Heart of the People, Hair of a Shampoo Ad',
+    joke: 'Three countries asked for your secret. You replied: "Have you tried… not taxing everything?"' },
+  { pop: 10000, title: 'Supreme Leader of Freedom', full: 'Supreme Leader of Freedom (the irony has been noted and ignored)',
+    joke: '10,000 citizens. 0 forms. 1 striped shirt, now officially the national dress.' },
+  { pop: 25000, title: 'Emperor of the Free World', full: 'Emperor of the Free World (Denmark Has Been Informed)',
+    joke: 'Denmark replied with a 46-page form. You replied with a postcard of the beach.' },
+  { pop: 50000, title: 'Galactic Overlord of Liberty', full: 'Galactic Overlord of Liberty, First of His Name, Breaker of Tax Brackets',
+    joke: 'Next stop: Mars. No taxes, no visas, and Angelina says the view is "acceptable".' },
 ];
 
 export function newState(opts = {}) {

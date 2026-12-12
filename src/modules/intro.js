@@ -229,7 +229,8 @@ class IntroUI {
         this.btnNew.classList.add('warn');
         return;
       }
-      this.startCinematic();
+      if (this.seenCinematic) { this.layer.querySelectorAll('.title-wrap,.foot,.seal-mini').forEach((e) => e.classList.add('hide')); this.phaseTo('cinematic'); setTimeout(() => this.showFounding(), 500); }
+      else this.startCinematic();
     };
     (this.btnContinue || this.btnNew).focus({ preventScroll: true });
   }
@@ -258,6 +259,7 @@ class IntroUI {
     if (this.phase !== 'title') return;
     this.phaseTo('cinematic');
     this.skipped = false;
+    this.seenCinematic = true;
     this.layer.querySelectorAll('.title-wrap,.foot,.seal-mini').forEach((e) => e.classList.add('hide'));
     this.root.classList.add('cinema');
     const g = this.globe;

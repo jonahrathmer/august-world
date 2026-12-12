@@ -188,39 +188,39 @@ MODELS.beach_villa = (g) => {
 
 // ---------------------------------------------------------------- Carnaval Sambódromo, 4x2
 MODELS.carnival = (g) => {
-  const BR = [0x009c3b, 0xffdf00, 0x002776, 0xffffff];
-  g.box(2, 0, 1, 4, 0.02, 2, 0xcfc8bc);
-  g.box(2, 0.02, 1, 4, 0.006, 0.66, 0xe6ddd0);                  // parade avenue
-  for (let k = 0; k < 10; k++) g.box(0.2 + k * 0.4, 0.027, 1, 0.22, 0.002, 0.03, 0xffdf00);
-  // grandstands (stepped), both sides
+  const BR = [0x009c3b, 0xffdf00, 0x002776, 0xffffff, 0xff2d95];
+  g.box(2, 0, 1, 4, 0.02, 2, 0xd8d0c2);
+  // parade avenue with painted samba-school bands
+  g.box(2, 0.02, 1, 4, 0.006, 0.74, 0xf0e6d6);
+  for (let k = 0; k < 8; k++) g.box(0.25 + k * 0.5, 0.026, 1, 0.3, 0.002, 0.7, [0xffe9a8, 0xbfe8d0, 0xffd1e3, 0xcfe0ff][k % 4]);
+  g.box(2, 0.027, 0.66, 4, 0.002, 0.03, 0xffdf00); g.box(2, 0.027, 1.34, 4, 0.002, 0.03, 0x009c3b);
+  // grandstands, stepped away from the avenue on both sides
   for (const side of [-1, 1]) {
     for (let s = 0; s < 5; s++) {
-      const z = side < 0 ? 0.6 - s * 0.11 : 1.4 + s * 0.11;
-      const h = 0.06 + s * 0.08;
-      g.box(2, 0, z, 3.6, h, 0.11, 0xf1ede6);
-      g.box(2, h, z, 3.6, 0.012, 0.1, BR[s % 4]);
+      const z = 1 + side * (0.44 + s * 0.115), top = 0.06 + s * 0.07;
+      g.box(2, 0, z, 3.5, top, 0.115, s % 2 ? 0xf4f1ea : 0xe9e4da);
+      g.box(2, top, z, 3.5, 0.012, 0.105, BR[(s + (side > 0 ? 2 : 0)) % 5]);
+      g.quad(2, top * 0.5, z - side * 0.0585, 3.5, top * 0.9, 0, -side, [0x009c3b, 0xffdf00, 0x002776, 0xff2d95, 0x00b3a4][s], null);
     }
-    const zb = side < 0 ? 0.04 : 1.96;
-    g.box(2, 0, zb, 3.7, 0.62, 0.06, 0xe9e4da);
-    // the crowd: little coloured people on the steps
-    for (let k = 0; k < 54; k++) {
-      const s = k % 5, cx = 0.28 + ((k * 37) % 54) / 54 * 3.45;
-      const z = side < 0 ? 0.6 - s * 0.11 : 1.4 + s * 0.11;
-      const h = 0.06 + s * 0.08 + 0.012;
+    const zb = 1 + side * 0.99;
+    g.box(2, 0, zb, 3.6, 0.42, 0.03, 0xf4f1ea);
+    // the crowd
+    for (let k = 0; k < 64; k++) {
+      const s = k % 5, cx = 0.32 + ((k * 37) % 64) / 64 * 3.36;
+      const z = 1 + side * (0.44 + s * 0.115), h = 0.06 + s * 0.07 + 0.012;
       const c = [0xff3b6b, 0xffd23f, 0x2ec4b6, 0xffffff, 0x9b5de5, 0xff8c42, 0x00bb5e][(k * 3 + (side > 0 ? 2 : 0)) % 7];
-      g.box(cx, h, z, 0.04, 0.07, 0.04, c);
-      g.sphere(cx, h + 0.09, z, 0.022, 0x8a5a3c);
+      g.box(cx, h, z, 0.04, 0.065, 0.035, c);
+      g.sphere(cx, h + 0.085, z, 0.021, [0x8a5a3c, 0xc68e5a, 0x5a3a26, 0xe0b48a][k % 4]);
     }
-    // roof canopy over the top rows
-    g.box(2, 0.66, side < 0 ? 0.2 : 1.8, 3.7, 0.025, 0.36, 0xffffff);
-    for (let k = 0; k < 6; k++) g.cyl(0.25 + k * 0.7, 0, side < 0 ? 0.04 : 1.96, 0.02, 0.02, 0.66, 5, 0xd0d0d0);
+    // slim canopy over the top rows + poles
+    g.box(2, 0.6, 1 + side * 0.9, 3.6, 0.02, 0.22, 0xffffff);
+    for (let k = 0; k < 6; k++) g.cyl(0.25 + k * 0.7, 0, 1 + side * 0.985, 0.016, 0.016, 0.6, 5, 0xd0d0d0);
+    // end towers
+    for (const x of [0.12, 3.88]) { g.box(x, 0, 1 + side * 0.72, 0.22, 0.5, 0.56, 0xffffff); g.box(x, 0.5, 1 + side * 0.72, 0.24, 0.04, 0.58, BR[side > 0 ? 0 : 1]); }
   }
   // Apoteose arch pillars at the end of the avenue
-  g.box(3.78, 0, 0.62, 0.1, 1.1, 0.1, 0xffffff);
-  g.box(3.78, 0, 1.38, 0.1, 1.1, 0.1, 0xffffff);
-  // judges' booth
-  g.box(0.25, 0, 1, 0.3, 0.32, 0.5, 0x002776);
-  g.quad(0.401, 0.22, 1, 0.42, 0.12, 1, 0, 0x88c8ff, 0xcfe8ff);
+  g.box(3.78, 0, 0.62, 0.09, 1.05, 0.09, 0xffffff);
+  g.box(3.78, 0, 1.38, 0.09, 1.05, 0.09, 0xffffff);
 };
 
 // ---------------------------------------------------------------- Wat Freedom, 3x3 Thai temple

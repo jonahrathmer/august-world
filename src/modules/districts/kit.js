@@ -161,7 +161,7 @@ export function car(g, x, y, z, len, color, opts = {}) {
 // bicycle along x (≈110 tris)
 export function bike(g, x, y, z, color = 0x2a6fdb, ry = 0) {
   sub(g, () => {
-    for (const wx of [-0.045, 0.045]) { const geo = new THREE.TorusGeometry(0.032, 0.004, 3, 10); geo.translate(wx, 0.034, 0); g._add(geo, 0x1b1b1b); }
+    for (const wx of [-0.045, 0.045]) { const geo = new THREE.TorusGeometry(0.032, 0.004, 2, 8); geo.translate(wx, 0.034, 0); g._add(geo, 0x1b1b1b); }
     const a = [-0.045, 0.034, 0], b = [0, 0.034, 0], c = [0.035, 0.075, 0], d = [-0.01, 0.075, 0], e = [0.045, 0.034, 0];
     seg(g, ...a, ...b, 0.005, color); seg(g, ...b, ...c, 0.005, color); seg(g, ...b, ...d, 0.005, color); seg(g, ...d, ...c, 0.005, color); seg(g, ...c, ...e, 0.005, color);
     g.box(0.035, 0.078, 0, 0.006, 0.004, 0.035, 0x222222);

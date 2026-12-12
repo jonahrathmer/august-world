@@ -62,8 +62,9 @@ export function speakerStack(g, x, z, s = 1, ry = 0) {
   sub(g, () => {
     for (let k = 0; k < 3; k++) {
       g.box(0, k * 0.07, 0, 0.1, 0.068, 0.07, 0x161616);
-      cylAxis(g, -0.024, k * 0.07 + 0.034, 0.036, 0.022, 0.004, 'z', 7, 0x555555);
-      cylAxis(g, 0.026, k * 0.07 + 0.034, 0.036, 0.016, 0.004, 'z', 6, 0x777777);
+      g.quad(-0.022, k * 0.07 + 0.034, 0.0355, 0.04, 0.04, 0, 1, 0x555555);
+      g.quad(-0.022, k * 0.07 + 0.034, 0.0365, 0.018, 0.018, 0, 1, 0x222222);
+      g.quad(0.028, k * 0.07 + 0.034, 0.0355, 0.028, 0.028, 0, 1, 0x777777);
     }
     g.box(0, 0.212, 0.036, 0.08, 0.01, 0.004, 0x009b3a, 0x00ff66, 0);
   }, x, 0, z, ry, s);
@@ -653,7 +654,7 @@ D.danish = (g, o, kind) => {
       g.cone(c.cx, B.top + 0.12, c.cz, c.sx * 0.3, 0.7, 8, 0x5f9e8a);
       g.sphere(c.cx, B.top + 0.84, c.cz, 0.02, 0xd4af37, null, 0, 6, 4);
     }
-    for (let k = 0; k < 3; k++) bike(g, 0.2 + k * 0.08, 0, 0.94, pick([0x2a6fdb, 0x1b1b1b, 0xc8102e, 0x2a9d8f, 0xf2c14e], v, k), Math.PI / 2);
+    for (let k = 0; k < 2; k++) bike(g, 0.2 + k * 0.08, 0, 0.94, pick([0x2a6fdb, 0x1b1b1b, 0xc8102e, 0x2a9d8f, 0xf2c14e], v, k), Math.PI / 2);
     if (kind === 'ind') miniTurbine(g, c.x1 - 0.08, B.top, c.cz);
   }
 };

@@ -158,15 +158,16 @@ const TILT_SHADER = {
 // ---------------------------------------------------------------- time-of-day keyframes (by sun elevation sine)
 const hx = (h) => new THREE.Color().setHex(h);
 const KEYS = [
-  { e: -1.0, zen: 0x02040b, hor: 0x050a18, glow: 0x000000, sun: 0x000000, amb: 0x2a3a6a, ambI: 0.55, exp: 1.25 },
-  { e: -0.30, zen: 0x030817, hor: 0x08112a, glow: 0x000000, sun: 0x000000, amb: 0x2c3e72, ambI: 0.55, exp: 1.25 },
-  { e: -0.14, zen: 0x0a1534, hor: 0x1f2d5e, glow: 0x1a0c22, sun: 0x000000, amb: 0x3a4a86, ambI: 0.55, exp: 1.2 },
-  { e: -0.05, zen: 0x1d2f66, hor: 0x6a5a86, glow: 0x7a2c26, sun: 0x000000, amb: 0x6a6aa0, ambI: 0.6, exp: 1.12 },
-  { e: 0.0, zen: 0x2f4c8e, hor: 0xe08560, glow: 0xff6420, sun: 0xff5a1e, amb: 0x9a8aa8, ambI: 0.62, exp: 1.06 },
-  { e: 0.07, zen: 0x3a64aa, hor: 0xf3a878, glow: 0xff8a3a, sun: 0xff9048, amb: 0xb0a6b4, ambI: 0.66, exp: 1.02 },
-  { e: 0.17, zen: 0x3a70c0, hor: 0xe8cdb4, glow: 0xffb070, sun: 0xffc488, amb: 0xb8c6d8, ambI: 0.7, exp: 1.0 },
-  { e: 0.32, zen: 0x2f6cd0, hor: 0xc2dcf0, glow: 0x9a8060, sun: 0xffeedd, amb: 0xbcd4ee, ambI: 0.72, exp: 1.0 },
-  { e: 1.0, zen: 0x2862cc, hor: 0xb6d6f2, glow: 0x6a5a44, sun: 0xfff6ec, amb: 0xc0d8f2, ambI: 0.72, exp: 1.0 },
+  { e: -1.0, zen: 0x02040b, hor: 0x050a18, glow: 0x000000, sun: 0x000000, amb: 0x1c2a56, ambI: 0.5, exp: 1.2 },
+  { e: -0.30, zen: 0x030817, hor: 0x08112a, glow: 0x000000, sun: 0x000000, amb: 0x1e2c5c, ambI: 0.5, exp: 1.2 },
+  { e: -0.14, zen: 0x0a1534, hor: 0x1f2d5e, glow: 0x1a0c22, sun: 0x000000, amb: 0x33407a, ambI: 0.52, exp: 1.15 },
+  { e: -0.05, zen: 0x1d2f66, hor: 0x6a5a86, glow: 0x7a2c26, sun: 0x000000, amb: 0x5a5a92, ambI: 0.55, exp: 1.1 },
+  { e: 0.0, zen: 0x2f4c8e, hor: 0xe08560, glow: 0xff6420, sun: 0xff5a1e, amb: 0x8a7a9c, ambI: 0.58, exp: 1.06 },
+  { e: 0.1, zen: 0x3a62a8, hor: 0xf2a676, glow: 0xff8a3a, sun: 0xff9a50, amb: 0xa49ab0, ambI: 0.6, exp: 1.02 },
+  { e: 0.27, zen: 0x3f6eb8, hor: 0xf0c49c, glow: 0xffa860, sun: 0xffbe7a, amb: 0xb0b4c4, ambI: 0.62, exp: 1.0 },
+  { e: 0.42, zen: 0x3570c6, hor: 0xd8d8d2, glow: 0xd09868, sun: 0xffdcb0, amb: 0xb4c4da, ambI: 0.64, exp: 1.0 },
+  { e: 0.6, zen: 0x2d6ad0, hor: 0xbcd8f0, glow: 0x8a7458, sun: 0xfff0e0, amb: 0xb8d0ec, ambI: 0.66, exp: 1.0 },
+  { e: 1.0, zen: 0x2862cc, hor: 0xb4d4f2, glow: 0x6a5a44, sun: 0xfff6ec, amb: 0xbcd4f0, ambI: 0.66, exp: 1.0 },
 ].map(k => ({ ...k, zen: hx(k.zen), hor: hx(k.hor), glow: hx(k.glow), sun: hx(k.sun), amb: hx(k.amb) }));
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _c1 = new THREE.Color(), _c2 = new THREE.Color();
@@ -435,7 +436,7 @@ export class Gfx {
     fog.color.copy(k.hor).add(_c2.copy(k.glow).multiplyScalar(Math.pow(sd, 4) * Math.exp(-Math.max(0, 0.03) * 6) * 0.85));
     // haze distance follows zoom; slightly thicker at golden hour / night
     const dist = this.rig.dist;
-    const golden = Math.max(0, 1 - Math.abs(se - 0.06) / 0.16);
+    const golden = Math.max(0, 1 - Math.abs(se - 0.16) / 0.24);
     const thick = 1 - 0.18 * golden - 0.1 * night;
     fog.near = (55 + dist * 1.25) * thick;
     fog.far = (300 + dist * 3.6) * thick;

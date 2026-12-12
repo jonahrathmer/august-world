@@ -554,10 +554,8 @@ reg('carnival', (b, game) => {
     // Apoteose arch
     const white = k.mat(0xfbfbf8, { roughness: 0.4 });
     const mb = new MB();
-    const arc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(3.78, 1.08, 0.62), new THREE.Vector3(3.78, 1.9, 1.0), new THREE.Vector3(3.78, 1.08, 1.38));
-    mb.add(white, new THREE.TubeGeometry(arc, 16, 0.05, 8, false));
-    const arc2 = new THREE.QuadraticBezierCurve3(new THREE.Vector3(3.78, 1.08, 0.62), new THREE.Vector3(3.78, 0.7, 1.0), new THREE.Vector3(3.78, 1.08, 1.38));
-    mb.add(white, new THREE.TubeGeometry(arc2, 12, 0.03, 6, false));
+    const mpts = [[0.62, 1.03], [0.66, 1.42], [0.76, 1.6], [0.88, 1.42], [1.0, 1.2], [1.12, 1.42], [1.24, 1.6], [1.34, 1.42], [1.38, 1.03]].map(([z, y]) => new THREE.Vector3(3.78, y, z));
+    mb.add(white, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mpts), 40, 0.045, 8, false));
     mb.build(g);
     // parade floats
     const palettes = [

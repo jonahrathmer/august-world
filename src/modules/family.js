@@ -16,6 +16,7 @@ const PREG_DAYS = 270;       // ~9 game months
 const MAX_KIDS = 4;
 const DATE_COOLDOWN = 30;
 const PARK_DEFAULT = FAMILY_PARK.name;
+const PARK_DESC = FAMILY_PARK.desc;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
@@ -63,7 +64,7 @@ class Family {
     if (f.journal.length > 60) f.journal.shift();
     f.unread = true; this.syncBadge();
   }
-  mod(key, m, days = null) { this.game.sim.addModifier(key, { ...m, until: days ? this.day + days : null }); this.game.sim.computeStats?.(); }
+  mod(key, m, days = null) { this.game.sim.addModifier(key, { ...m, until: days ? this.day + days : null }); }
   love(n) { const f = this.st; f.love = clamp(f.love + n, 0, 100); this.syncLoveMod(); }
   ageYears(k) { return Math.max(1, Math.floor((this.day - k.born) / 360)) ; }
   spend(c) { if (!c) return true; return this.game.sim.spend(c); }
@@ -134,7 +135,7 @@ class Family {
     BUILDINGS.family_park.name = k ? `${k.name}'s Park` : PARK_DEFAULT;
     BUILDINGS.family_park.desc = k
       ? `Named after the Royal Heir ${k.name}. Carousel, duck pond and a golden statue of the First Family.`
-      : FAMILY_PARK.descDefault || (FAMILY_PARK.descDefault = FAMILY_PARK.desc);
+      : PARK_DESC;
   }
   syncLoveMod() {
     const f = this.st, sim = this.game.sim; if (!sim) return;
@@ -173,7 +174,7 @@ class Family {
       }
     }
     // Angelina's advisor tips (toasts, non-blocking)
-    if (f.arrived && day >= f.nextTip && !this.active) { f.nextTip = day + 38 + Math.floor(Math.random() * 30); this.tip(); }
+    if (f.arrived && day >= f.nextTip && !this.active) { f.nextTip = day + 50 + Math.floor(Math.random() * 40); this.tip(); }
     // story cards
     if (this.active || this.game.ui.modalKind) return;
     const ev = this.pickEvent();
@@ -210,8 +211,7 @@ class Family {
     if (day >= f.nextKidEvent) {
       const opts = [];
       for (const e of KID_EVENTS) {
-        if (f.seen[e.id]) continue;
-        const k = f.kids.find(k => day - k.born >= e.min && (!e.max || day - k.born <= e.max));
+        const k = f.kids.find(k => !f.seen[e.id + ':' + k.born] && day - k.born >= e.min && (!e.max || day - k.born <= e.max));
         if (k) opts.push({ e, k });
       }
       if (opts.length) {
@@ -495,7 +495,7 @@ class Family {
       const c = choices[+b.dataset.i];
       if (c.cost && !this.spend(c.cost)) return;
       this.done();
-      f.seen[e.id] = this.day; f.nextKidEvent = this.day + 100 + Math.floor(Math.random() * 90);
+      f.seen[e.id + ':' + k.born] = this.day; f.nextKidEvent = this.day + 100 + Math.floor(Math.random() * 90);
       let msg = '';
       try { msg = c.apply(this, k) || ''; } catch (err) { console.error(err); }
       this.journal(e.icon, `${e.title(k, this)} — ${c.label}`);
@@ -504,7 +504,7 @@ class Family {
       if (e.special === 'flag' && c.label.startsWith('Adopt')) { this.game.emit('sfx', 'fanfare'); this.game.emit('fx', { type: 'fireworks', ...this.capital() }); }
     };
   }
-  dismiss_kid(ev) { const f = this.st; f.seen[ev.e.id] = this.day; f.nextKidEvent = this.day + 100; }
+  dismiss_kid(ev) { const f = this.st; f.seen[ev.e.id + ':' + ev.k.born] = this.day; f.nextKidEvent = this.day + 100; }
 
   // ---------------------------------------------------------------- placed buildings
   onPlaced(b) {
@@ -610,10 +610,10 @@ class Family {
       'M110 96 C110 118 190 108 190 128', 'M270 96 C270 118 190 108 190 128',     // DK, RU -> August
       'M540 96 L540 128',                                                     // RU -> Angelina
       'M350 196 L350 240',                                                    // couple -> Republic
-      ...kids.map((k, i) => `M350 330 C350 345 ${kidX(i)} 340 ${kidX(i)} 358`),
+      ...kids.map((k, i) => `M350 342 C350 356 ${kidX(i)} 352 ${kidX(i)} 372`),
     ];
-    if (f.pregnancy) lines.push(`M350 330 C350 345 ${kidX(kn)} 340 ${kidX(kn)} 358`);
-    const H = kn || f.pregnancy ? 460 : 340;
+    if (f.pregnancy) lines.push(`M350 342 C350 356 ${kidX(kn)} 352 ${kidX(kn)} 372`);
+    const H = kn || f.pregnancy ? 470 : 340;
     return `<div class="fam-tree" style="width:${W}px;height:${H}px">
       <svg width="${W}" height="${H}" class="fam-lines">${lines.map(d => `<path d="${d}"/>`).join('')}
         <path class="love" d="M234 158 L496 158"/></svg>
@@ -624,8 +624,8 @@ class Family {
       ${node(350, 138, `<div class="fam-heart">❤</div>`, '', f.wedding ? 'married' : f.arrived ? 'together' : 'long distance', 'heart')}
       ${node(540, 120, `<div class="fam-pp md ang">${angelinaSVG(64)}</div>`, 'Angelina', f.wedding ? 'First Lady' : 'Chief Advisor')}
       ${node(350, 238, `<div class="fam-crown">👑</div>`, esc(s.nation.name), `${nationFlagSVG(s.nation.colors, 18)} founded ${dateOf(0).label}`, 'rep')}
-      ${kids.map((k, i) => node(kidX(i), 352, `<div class="fam-pp sm kid">${kidSVG(k, day, 58)}</div>`, esc(k.name), `${esc(k.title)} · ${kidAgeLabel(k, day)}`)).join('')}
-      ${f.pregnancy ? node(kidX(kn), 352, `<div class="fam-pp sm kid q">?</div>`, 'Coming soon', `due ${dateOf(f.pregnancy.due).label}`) : ''}
+      ${kids.map((k, i) => node(kidX(i), 368, `<div class="fam-pp sm kid">${kidSVG(k, day, 58)}</div>`, esc(k.name), `${esc(k.title)} · ${kidAgeLabel(k, day)}`)).join('')}
+      ${f.pregnancy ? node(kidX(kn), 368, `<div class="fam-pp sm kid q">?</div>`, 'Coming soon', `due ${dateOf(f.pregnancy.due).label}`) : ''}
     </div>
     <p class="hint fam-heritage">Heritage: ${flagSVG('dk', 16)} Denmark + ${flagSVG('ru', 16)} Russia → 👑 the Republic. Next generation: ${flagSVG('dk', 16)} ${flagSVG('ru', 16)} ${flagSVG('th', 16)} ${flagSVG('br', 16)} — and whichever passport comes with the least paperwork.</p>`;
   }
