@@ -119,7 +119,7 @@ class VG {
   }
   // low-poly blob with spherical normals (reads soft & fluffy), dark underside, light top
   blob(cx, cy, cz, rx, ry, rz, col, seed, detail = 0, spots = null) {
-    const g = new THREE.IcosahedronGeometry(1, detail).toNonIndexed();
+    let g = new THREE.IcosahedronGeometry(1, detail); if (g.index) g = g.toNonIndexed();
     const P = g.attributes.position.array; const rnd = mulberry32(seed);
     const jit = new Map();
     const dark = col.clone().multiplyScalar(0.55), light = col.clone().multiplyScalar(1.18);
