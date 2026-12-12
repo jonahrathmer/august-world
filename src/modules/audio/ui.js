@@ -32,7 +32,7 @@ const CSS = `
 .aud-pop.muted .aud-mute { background: var(--gold, #e8b931); color: #111; border-color: transparent; }
 .aud-foot kbd { font: 600 10.5px var(--sans, sans-serif); padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); }
 .aud-foot .aud-k { font-size: 11px; color: var(--mut, #9aa6bd); }
-.aud-title-btn { position: fixed; right: 18px; bottom: 18px; z-index: 100000; width: 42px; height: 42px; border-radius: 50%;
+.aud-title-btn { position: fixed; left: 18px; top: 18px; z-index: 100000; width: 42px; height: 42px; border-radius: 50%;
   border: 1px solid rgba(255,255,255,.25); background: rgba(10,14,30,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   color: #fff; font-size: 18px; cursor: pointer; display: grid; place-items: center; transition: transform .15s, background .15s; pointer-events: auto; }
 .aud-title-btn:hover { transform: scale(1.08); background: rgba(10,14,30,.8); }

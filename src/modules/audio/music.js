@@ -144,7 +144,7 @@ export class Music {
     const chp = E.ctx.createBiquadFilter(); chp.type = 'bandpass'; chp.frequency.value = 2600; chp.Q.value = 0.5;
     cs.connect(chp); chp.connect(this.crackle); this.crackle.connect(E.duck); cs.start();
 
-    this.mood = null; this.pending = 'title';
+    this.mood = null; this.pending = 'title'; this.pendingSection = null;
     this.enabled = true;
     this.nextTime = 0; this.s = 0; this.spb = 0.17; this.swing = 0;
     this.sustained = new Set();
@@ -161,6 +161,9 @@ export class Music {
   }
 
   setMood(m) { if (m !== this.mood) this.pending = m; else this.pending = null; }
+
+  // jump to a named section of the current piece at the next bar (e.g. follow the intro's story beats)
+  jumpSection(name) { this.pendingSection = name; }
 
   // -------- scheduler --------
   scheduleUntil(tEnd) {
@@ -197,6 +200,17 @@ export class Music {
       this.releaseAll(t, m === 'title' ? 0.6 : 1.8);
       this.mood = m;
       this._newPiece(t);
+    } else if (this.piece && this.pendingSection && this.piece.sections[this.pendingSection]) {
+      const name = this.pendingSection; this.pendingSection = null;
+      if (this.piece.form[this.secIdx] !== name) {
+        const idx = this.piece.form.indexOf(name);
+        this.secIdx = idx >= 0 ? idx : this.secIdx;
+        this.sec = this.piece.sections[name];
+        this.barInSec = 0;
+        this.releaseAll(t, 1.0);
+        // land on a chord boundary so the harmony restarts cleanly
+        this.barInPiece = Math.ceil((this.barInPiece + 1) / (this.piece.chordBars * 4)) * this.piece.chordBars * 4;
+      } else { this.barInSec++; this.barInPiece++; }
     } else if (this.piece) {
       this.barInSec++; this.barInPiece++;
       if (this.barInSec >= this.sec.bars) {

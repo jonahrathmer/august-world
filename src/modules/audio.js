@@ -60,6 +60,11 @@ class AudioDirector {
     document.addEventListener('visibilitychange', () => this.onVisibility());
     g.on('sfx', (name) => this.play(name));
     g.on('notify', (n) => { if (n && n.type === 'news') this.play('news'); });
+    // follow the intro's story beats with the title score
+    g.on('intro', (e) => {
+      const sec = { cinematic: 'calm', founding: 'theme', declaring: 'climax' }[e && e.phase];
+      if (sec && this.music && this.curMood === 'title') this.music.jumpSection(sec);
+    });
     g.on('gameStarted', () => { this.titleOff(); this.pump(true); });
     g.on('stateLoaded', () => { this.titleOff(); this.pump(true); });
     this._timer = setInterval(() => this.pump(), TICK_MS);

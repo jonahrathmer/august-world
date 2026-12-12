@@ -109,7 +109,7 @@ MODELS.ministry_august = (g) => {
   g.box(1, 0.12, 0.92, 1.66, 0.06, 1.5, 0xefeadf);
   // main hall
   g.box(1, 0.18, 0.8, 1.5, 0.72, 1.0, CREAM);
-  g.windows(1, 0.25, 0.8, 1.5, 1.0, 3, 0.2, { lit: 0xffe0a0, glass: 0x35586e, skipFront: true });
+  g.windows(1, 0.25, 0.8, 1.5, 1.0, 3, 0.2, { lit: 0xffe0a0, glass: 0x35586e, sides: 11, frame: 0xe8e0cc });
   // portico columns
   for (let k = 0; k < 6; k++) g.cyl(0.36 + k * 0.256, 0.18, 1.55, 0.05, 0.055, 0.68, 10, 0xffffff, null, 0, SURF.GLOSS);
   g.box(1, 0.86, 1.48, 1.5, 0.08, 0.22, 0xf2ede2);

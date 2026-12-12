@@ -151,8 +151,8 @@ class VG {
     }
   }
   // drooping palm frond: folded strip along a parabola
-  frond(base, ang, len, rise, droop, width, colIn, colOut) {
-    const seg = 3, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+  frond(base, ang, len, rise, droop, width, colIn, colOut, seg = 3) {
+    const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
     const spine = [];
     for (let i = 0; i <= seg; i++) { const s = i / seg; spine.push(base.clone().addScaledVector(dir, len * s).add(new THREE.Vector3(0, rise * s - droop * s * s, 0))); }
     for (let i = 0; i < seg; i++) {
@@ -189,10 +189,9 @@ function makeTreeGeos(pal) {
   {
     const g = new VG(); const leaf = C(pal.leaf[0]);
     g.tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.01, 0.25, 0), new THREE.Vector3(0.02, 0.45, 0.01)], [0.06, 0.045, 0.035], 5, bark, barkL);
-    g.blob(0, 0.62, 0, 0.3, 0.26, 0.3, leaf, 1);
+    g.blob(0, 0.66, 0, 0.31, 0.3, 0.31, leaf, 1);
     g.blob(0.17, 0.5, 0.07, 0.19, 0.17, 0.19, leaf.clone().multiplyScalar(0.92), 2);
     g.blob(-0.15, 0.53, -0.1, 0.2, 0.18, 0.2, leaf.clone().multiplyScalar(1.04), 3);
-    g.blob(0.03, 0.82, -0.03, 0.19, 0.16, 0.19, leaf.clone().multiplyScalar(1.1), 4);
     geos.broad = g.geometry();
   }
   // blossom tree (frangipani / jacaranda vibes)
@@ -227,8 +226,6 @@ function makeTreeGeos(pal) {
     }
     // two young upright fronds
     g.frond(top, 0.7, 0.28, 0.22, 0.12, 0.05, lc.clone().multiplyScalar(0.9), lc.clone().multiplyScalar(1.25));
-    const coco = C(0x6a4a22);
-    g.blob(top.x + 0.04, top.y - 0.05, 0.03, 0.035, 0.035, 0.035, coco, 9);
     geos.palm = g.geometry();
   }
   // shrubs
@@ -245,6 +242,30 @@ function makeTreeGeos(pal) {
     g.blob(-0.08, 0.05, 0.06, 0.08, 0.06, 0.08, sc, 14, 0, { p: 0.35, col: [flowers[2], flowers[3]] });
     geos.flower = g.geometry();
   }
+  return geos;
+}
+
+// low-detail versions used when the camera is far out (same silhouettes, ~1/3 of the triangles)
+function makeTreeGeosLo(pal) {
+  const geos = {};
+  const bark = C(0x6b4a2e), barkL = C(0x8a6a48);
+  { const g = new VG(); const leaf = C(pal.leaf[0]);
+    g.tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.02, 0.45, 0.01)], [0.06, 0.035], 3, bark, barkL);
+    g.blob(0, 0.64, 0, 0.36, 0.33, 0.36, leaf, 1); geos.broad = g.geometry(); }
+  { const g = new VG(); const bl = C(pal.blossom), leaf = C(pal.leaf[1]);
+    g.tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.02, 0.48, 0)], [0.055, 0.032], 3, bark, barkL);
+    g.blob(0, 0.66, 0, 0.36, 0.26, 0.36, bl, 5, 0, { p: 0.3, col: [leaf] }); geos.blossom = g.geometry(); }
+  { const g = new VG(); const pc = C(pal.pine);
+    g.cone(0, 0.18, 0, 0.3, 0.5, 6, pc.clone().multiplyScalar(0.85), pc.clone().multiplyScalar(1.1));
+    g.cone(0, 0.5, 0, 0.2, 0.5, 6, pc, pc.clone().multiplyScalar(1.3)); geos.pine = g.geometry(); }
+  { const g = new VG(); const pts = [], radii = [];
+    for (let i = 0; i <= 3; i++) { const s = i / 3; pts.push(new THREE.Vector3(0.2 * s * s, s, 0)); radii.push(0.05 - s * 0.022); }
+    g.tube(pts, radii, 3, C(0x7a6046), C(0xa08462), true);
+    const top = pts[3].clone(); const lc = C(pal.palmLeaf);
+    for (let k = 0; k < 5; k++) g.frond(top, k / 5 * Math.PI * 2, 0.46, 0.14, 0.45, 0.08, lc.clone().multiplyScalar(0.75), lc.clone().multiplyScalar(1.15), 2);
+    geos.palm = g.geometry(); }
+  { const g = new VG(); g.blob(0, 0.07, 0, 0.15, 0.1, 0.15, C(pal.leaf[0]).multiplyScalar(0.9), 11); geos.shrub = g.geometry(); }
+  { const g = new VG(); g.blob(0, 0.07, 0, 0.14, 0.1, 0.14, C(pal.leaf[1]), 13, 0, { p: 0.35, col: [C(0xff6fae), C(0xffd84a)] }); geos.flower = g.geometry(); }
   return geos;
 }
 
@@ -595,7 +616,7 @@ export class Terrain {
           float t = uTime;
           vec2 p = vW.xz;
           float dist = length(cameraPosition - vW);
-          vec2 n = (texture2D(uNrm, p * 0.021 + vec2(t * 0.0045, t * 0.003)).xy * 2.0 - 1.0) * 0.6
+          vec2 n = (texture2D(uNrm, p * 0.021 + vec2(t * 0.0045, t * 0.003)).xy * 2.0 - 1.0) * 0.38
                  + (texture2D(uNrm, p * 0.057 + vec2(-t * 0.009, t * 0.007)).xy * 2.0 - 1.0) * 0.45
                  + (texture2D(uNrm, p * 0.16 + vec2(t * 0.017, -t * 0.013)).xy * 2.0 - 1.0) * 0.3;
           n *= mix(1.0, 0.3, smoothstep(50.0, 700.0, dist)) * mix(0.45, 1.0, smoothstep(0.0, 1.0, depth));
@@ -626,7 +647,7 @@ export class Terrain {
           vec4 fz = texture2D(uNrm, p * 0.45 + vec2(t * 0.015, -t * 0.01));
           float fn = fz.b;
           float edge = 1.0 - smoothstep(0.0, 0.025 + fn * 0.03, depth);
-          float waves = smoothstep(0.72, 0.98, sin(depth * 24.0 - t * 1.7 + fn * 5.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.03, 0.22, depth));
+          float waves = smoothstep(0.86, 0.99, sin(depth * 34.0 - t * 1.7 + fn * 5.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.02, 0.14, depth));
           float foam = clamp(edge * 0.9 + waves * 0.7 * smoothstep(0.35, 0.7, fn), 0.0, 1.0) * step(${(DEEP + 0.1).toFixed(2)}, h);
           vec3 foamCol = uAmbCol * 0.9 + uLightCol * max(uLightDir.y, 0.0) * 0.55 + vec3(0.02);
           col = mix(col, foamCol, foam * 0.92);
@@ -674,7 +695,15 @@ export class Terrain {
 
   buildTrees() {
     const w = this.world;
-    if (!this.treeGeos) { this.treeGeos = makeTreeGeos(this.pal); this.makeTreeMaterials(); }
+    if (!this.treeGeos) {
+      this.treeGeosHi = makeTreeGeos(this.pal); this.treeGeosLo = makeTreeGeosLo(this.pal); this.treeGeos = this.treeGeosHi; this.makeTreeMaterials();
+      this.treeLod = 0;
+      // swap to low-detail vegetation when zoomed far out (hysteresis to avoid flicker)
+      this.gfx.updaters.add(() => {
+        const d = this.gfx.rig.dist, want = this.treeLod ? (d > 72 ? 1 : 0) : (d > 80 ? 1 : 0);
+        if (want !== this.treeLod) { this.treeLod = want; this.applyTreeLod(); }
+      });
+    }
     if (this.trees) for (const m of this.trees) { this.group.remove(m); m.dispose(); }
     const clim = w.climate;
     const palmy = clim !== 'mediterranean';
@@ -725,7 +754,8 @@ export class Terrain {
       for (const it of list) { const cx = Math.min(nC - 1, Math.floor(it[0] / TREE_CH)), cz = Math.min(nC - 1, Math.floor(it[1] / TREE_CH)); buckets[cz * nC + cx].push(it); }
       for (const b of buckets) {
         if (!b.length) continue;
-        const im = new THREE.InstancedMesh(this.treeGeos[kind], this.treeMat, b.length);
+        const im = new THREE.InstancedMesh((this.treeLod ? this.treeGeosLo : this.treeGeosHi)[kind], this.treeMat, b.length);
+        im.userData.treeKind = kind;
         im.customDepthMaterial = this.treeDepthMat;
         b.forEach(([x, z, sc, sk], k) => {
           const r1 = hash2(Math.floor(x * 97), Math.floor(z * 89), 1), r2 = hash2(Math.floor(z * 61), Math.floor(x * 53), 2), r3 = hash2(Math.floor(x * 31 + z * 17), sk, 3);
@@ -741,13 +771,19 @@ export class Terrain {
           c.setRGB(br * (1 + hue), br * (1 + hue * 0.2), br * (1 - hue));
           im.setColorAt(k, c);
         });
-        im.castShadow = true; im.receiveShadow = true;
+        im.castShadow = kind !== 'shrub' && kind !== 'flower'; im.receiveShadow = true;
+        if (!im.castShadow) im.userData.noAO = true; // tiny: skip in shadow + AO passes
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
         im.computeBoundingSphere();
         this.group.add(im); meshes.push(im);
       }
     }
     this.trees = meshes;
+  }
+
+  applyTreeLod() {
+    const set = this.treeLod ? this.treeGeosLo : this.treeGeosHi;
+    for (const m of this.trees || []) m.geometry = set[m.userData.treeKind];
   }
 
   // world-space ground height (flat land = LAND_H, water = 0, mountains interpolated from the mesh)

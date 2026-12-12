@@ -678,9 +678,9 @@ export class HUD {
     const statues = g.sim?.count ? g.sim.count('statue') : 0;
     const fam = s.mods && s.mods.family;
     const kids = fam && Array.isArray(fam.kids) ? fam.kids.length : 0;
-    const titles = MILESTONES.map((m, k) => k <= mi
-      ? `<li class="got"><b>✓</b><span>${esc(msTitle(m))}</span></li>`
-      : `<li class="lock"><b>🔒</b><span>${k === mi + 1 ? `??? — at ${fmt(m.pop)} citizens` : '???'}</span></li>`).join('');
+    const titles = MILESTONES.slice(0, mi + 1).map(m => `<li class="got"><b>✓</b><span>${esc(msTitle(m))}</span></li>`).join('')
+      + (MILESTONES[mi + 1] ? `<li class="lock"><b>🔒</b><span>Next: ??? — at ${fmt(MILESTONES[mi + 1].pop)} citizens</span></li>` : '')
+      + (MILESTONES.length - mi - 2 > 0 ? `<li class="lock"><b>🔒</b><span>+ ${MILESTONES.length - mi - 2} more titles (classified, all magnificent)</span></li>` : '');
     const countries = COUNTRIES_CONSIDERED.map(c => `<s>${c}</s>`).join(', ') + `, … <b>and now: ${esc(s.nation.name)}</b> ✓`;
     const html = `<div class="dossier">
       <div class="ds-left">

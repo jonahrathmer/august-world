@@ -167,29 +167,34 @@ class EventsModule {
     tk.className = 'aev-ticker';
     tk.title = 'The August Times — click to read the front page';
     tk.innerHTML = `<div class="aev-label"><span class="aev-dot"></span><span class="aev-brk">BREAKING</span><span>The August Times</span></div>
-      <div class="aev-track"><div class="aev-strip"></div></div><div class="aev-date"></div>`;
+      <div class="aev-track"><div class="aev-strip"></div><div class="aev-strip"></div></div><div class="aev-date"></div>`;
     root.appendChild(tk);
-    this.tk = tk; this.track = tk.querySelector('.aev-track'); this.strip = tk.querySelector('.aev-strip');
+    this.tk = tk; this.track = tk.querySelector('.aev-track'); this.strips = [...tk.querySelectorAll('.aev-strip')]; this.strip = this.strips[0]; this.cur = 0;
     this.label = tk.querySelector('.aev-label'); this.dateEl = tk.querySelector('.aev-date');
-    this.strip.addEventListener('animationend', () => this.refreshTicker(false));
     tk.addEventListener('click', () => { this.g.emit('sfx', 'click'); this.openPaper(); });
     this.updateDate();
   }
 
+  // Two strips leapfrog so the ticker never runs empty: when one strip's tail enters the track, the next starts.
   refreshTicker(first = false, lead = null) {
-    if (!this.strip || !this.s) return;
+    if (!this.strips || !this.s) return;
+    clearTimeout(this.tickTimer);
+    if (first || lead) for (const st of this.strips) st.classList.remove('run');
     let items = this.composeItems(first);
     if (lead) { items = items.filter(it => it.t !== lead.t); items.unshift({ t: lead.t, i: lead.i, hot: true }); }
     const sep = '<span class="aev-sep">◆</span>';
-    this.strip.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(it.i || '📰')}</span>${esc(it.t)}</span>`).join(sep) + sep;
-    this.strip.classList.remove('run');
-    void this.strip.offsetWidth; // restart animation
-    const tw = this.track.clientWidth || window.innerWidth, sw = this.strip.scrollWidth || 4000;
+    const strip = this.strips[this.cur]; this.cur ^= 1;
+    strip.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(it.i || '📰')}</span>${esc(it.t)}</span>`).join(sep) + sep;
+    strip.classList.remove('run');
+    void strip.offsetWidth; // restart animation
+    const tw = this.track.clientWidth || window.innerWidth, sw = strip.scrollWidth || 4000;
     const from = first || lead ? 24 : tw;
-    this.strip.style.setProperty('--aev-from', from + 'px');
-    this.strip.style.setProperty('--aev-to', -sw + 'px');
-    this.strip.style.setProperty('--aev-dur', ((from + sw) / TICKER_SPEED).toFixed(1) + 's');
-    this.strip.classList.add('run');
+    strip.style.setProperty('--aev-from', from + 'px');
+    strip.style.setProperty('--aev-to', -sw + 'px');
+    strip.style.setProperty('--aev-dur', ((from + sw) / TICKER_SPEED).toFixed(1) + 's');
+    strip.classList.add('run');
+    const next = Math.max(2, (from + sw - tw + 30) / TICKER_SPEED);
+    this.tickTimer = setTimeout(() => this.refreshTicker(false), next * 1000);
     this.updateDate();
   }
 

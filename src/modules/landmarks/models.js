@@ -204,6 +204,11 @@ MODELS.carnival = (g) => {
     }
     const zb = 1 + side * 0.99;
     g.box(2, 0, zb, 3.6, 0.42, 0.03, 0xf4f1ea);
+    // outside mural: Brazilian green/yellow band with samba-school colour blocks
+    const zo = zb + side * 0.0165;
+    g.quad(2, 0.2, zo, 3.58, 0.26, 0, side, 0x009c3b);
+    g.quad(2, 0.2, zo + side * 0.001, 3.58, 0.05, 0, side, 0xffdf00);
+    for (let k = 0; k < 11; k++) g.quad(0.4 + k * 0.32, 0.2, zo + side * 0.002, 0.11, 0.11, 0, side, [0x002776, 0xff2d95, 0xffffff, 0x00b3a4][k % 4], k % 2 ? 0xff2d95 : null);
     // the crowd
     for (let k = 0; k < 64; k++) {
       const s = k % 5, cx = 0.32 + ((k * 37) % 64) / 64 * 3.36;

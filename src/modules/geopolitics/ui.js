@@ -293,7 +293,7 @@ export class GeoUI {
     return `<div class="gp-paper ${urgent ? 'urgent' : ''}">
       <div class="gp-paper-top"><span>${urgent ? 'FLASH · IMMEDIATE' : 'DIPLOMATIC CABLE'} · No. ${String(no).padStart(4, '0')}</span><span class="gp-stamp">${urgent ? 'URGENT' : 'CLASSIFIED'}</span></div>
       <div class="gp-from">${flagHtml(c.id, 'gp-cflag')}<div>
-        <div><i>FROM</i> <b>${c.capital}</b> — ${c.long}</div>
+        <div><i>FROM</i> <b>${urgent ? 'Ministry of Defense' : c.capital}</b> — ${urgent ? 're: ' + c.long : c.long}</div>
         <div><i>TO</i> August, Head of State, ${esc(gp.nationName())}</div>
         <div><i>DATE</i> ${this.game.date.label}</div></div></div>
       <h3>${title}</h3>

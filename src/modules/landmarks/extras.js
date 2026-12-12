@@ -456,7 +456,7 @@ reg('cathedral', (b, game) => {
     mb.build(g);
     // night: warm floodlights from the plaza corners + glowing lamps
     const corners = [[0.15, 0.1, 2.85], [2.85, 0.1, 2.85], [0.15, 0.1, 0.15], [2.85, 0.1, 0.15]];
-    for (const c of corners) g.add(k.beam(c, [1.5, 2.4, 1.5], 0.04, 0.6, 0xffe2b0, 0.07));
+    for (const c of corners) g.add(k.beam(c, [1.5, 1.3, 1.5], 0.04, 0.5, 0xffe2b0, 0.05));
     g.add(k.glow(lampPts(corners, { s: 0.35 })));
     return null;
   });

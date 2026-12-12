@@ -30,7 +30,7 @@ function buildPersonGeometry() {
   const pushTri = (a, b, c, part, mat) => {
     const ab = new THREE.Vector3().subVectors(b, a), ac = new THREE.Vector3().subVectors(c, a);
     n.crossVectors(ab, ac).normalize();
-    for (const p of [a, b, c]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); pm.push(part, mat); }
+    for (const p of [a, b, c]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); pm.push(part, typeof mat === 'function' ? mat(p) : mat); }
   };
   // box with optional faces: sides always; top/bottom flags
   const box = (cx, y0, cz, sx, sy, sz, part, mat, top = true, bottom = false, matBottom = null) => {
@@ -54,10 +54,9 @@ function buildPersonGeometry() {
   box(0.014, 0.0, 0, 0.022, 0.052, 0.026, 2, 2, false);
   box(0, 0.05, 0, 0.058, 0.05, 0.032, 0, 0, true, false);           // torso
   // arms: sleeve (cloth) on top portion, hands via a skin-coloured lower box face set
-  box(-0.038, 0.072, 0, 0.016, 0.028, 0.018, 3, 0, false);
-  box(-0.038, 0.054, 0, 0.0145, 0.018, 0.0165, 3, 1, false, true);
-  box(0.038, 0.072, 0, 0.016, 0.028, 0.018, 4, 0, false);
-  box(0.038, 0.054, 0, 0.0145, 0.018, 0.0165, 4, 1, false, true);
+  const armMat = (p) => (p.y < 0.06 ? 1 : 0); // hand end skin, shoulder end sleeve
+  box(-0.038, 0.052, 0, 0.016, 0.046, 0.018, 3, armMat, false);
+  box(0.038, 0.052, 0, 0.016, 0.046, 0.018, 4, armMat, false);
   // head: icosahedron; triangles on top/back = hair
   const ico = new THREE.IcosahedronGeometry(0.023, 0);
   const ip = ico.attributes.position.array; const hc = 0.124;
@@ -72,16 +71,16 @@ function buildPersonGeometry() {
   ico.dispose();
   // hat crown (6-gon prism, top) + brim (8-gon disc)
   const crownR = 0.0225, crownY0 = 0.134, crownY1 = 0.152;
-  for (let k = 0; k < 6; k++) {
-    const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2;
+  for (let k = 0; k < 5; k++) {
+    const a0 = k / 5 * Math.PI * 2, a1 = (k + 1) / 5 * Math.PI * 2;
     const p0 = new THREE.Vector3(Math.cos(a0) * crownR, crownY0, Math.sin(a0) * crownR), p1 = new THREE.Vector3(Math.cos(a1) * crownR, crownY0, Math.sin(a1) * crownR);
     const q0 = new THREE.Vector3(p0.x * 0.85, crownY1, p0.z * 0.85), q1 = new THREE.Vector3(p1.x * 0.85, crownY1, p1.z * 0.85);
     pushTri(p0, q1, p1, 5, 4); pushTri(p0, q0, q1, 5, 4);
     pushTri(new THREE.Vector3(0, crownY1 + 0.002, 0), q1, q0, 5, 4);
   }
   const brimR = 0.04, brimY = 0.135;
-  for (let k = 0; k < 8; k++) {
-    const a0 = k / 8 * Math.PI * 2, a1 = (k + 1) / 8 * Math.PI * 2;
+  for (let k = 0; k < 6; k++) {
+    const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2;
     pushTri(new THREE.Vector3(0, brimY, 0), new THREE.Vector3(Math.cos(a1) * brimR, brimY, Math.sin(a1) * brimR), new THREE.Vector3(Math.cos(a0) * brimR, brimY, Math.sin(a0) * brimR), 6, 4);
   }
   const g = new THREE.BufferGeometry();
