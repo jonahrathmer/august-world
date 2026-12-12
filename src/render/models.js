@@ -95,7 +95,7 @@ const T_AC = () => tpl('ac', g => { g.box(0, 0, 0, 0.045, 0.03, 0.032, 0xd8dadb)
 const T_TANK = () => tpl('tank', g => { for (const [x, z] of [[-0.02, -0.02], [0.02, -0.02], [-0.02, 0.02], [0.02, 0.02]]) g.box(x, 0, z, 0.006, 0.03, 0.006, 0x666b70); g.cyl(0, 0.03, 0, 0.032, 0.032, 0.05, 8, 0xdfe3e6); g.cone(0, 0.08, 0, 0.034, 0.016, 8, 0xc9cfd4); });
 const T_CONTAINER = () => tpl('cont', g => {
   g.box(0, 0, 0, 0.2, 0.062, 0.07, 0xffffff);
-  for (let i = -3; i <= 3; i++) { g.quad(i * 0.026, 0.031, 0.0355, 0.006, 0.058, 0, 1, 0xd0d0d0); g.quad(i * 0.026, 0.031, -0.0355, 0.006, 0.058, 0, -1, 0xd0d0d0); }
+  for (let i = -2; i <= 2; i++) { g.quad(i * 0.036, 0.031, 0.0355, 0.006, 0.058, 0, 1, 0xd0d0d0); g.quad(i * 0.026, 0.031, -0.0355, 0.006, 0.058, 0, -1, 0xd0d0d0); }
   g.quad(0.1005, 0.031, 0, 0.066, 0.058, 1, 0, 0xbbbbbb);
 });
 const T_FORKLIFT = () => tpl('fork', g => {
@@ -106,8 +106,12 @@ const T_FORKLIFT = () => tpl('fork', g => {
 const T_LOUNGER = () => tpl('loung', g => { g.box(0, 0.012, 0, 0.07, 0.008, 0.026, 0xffffff); g.box(-0.032, 0.012, 0, 0.012, 0.03, 0.026, 0xffffff, null, 0); });
 const T_PALLETS = () => tpl('pall', g => { g.box(0, 0, 0, 0.06, 0.012, 0.06, 0xb08a5a); g.box(0, 0.012, 0, 0.055, 0.045, 0.055, 0xc9a77a); g.box(0.07, 0, 0, 0.06, 0.012, 0.06, 0xb08a5a); g.box(0.07, 0.012, 0, 0.055, 0.03, 0.055, 0x7f9fb8); });
 
-const palm = (g, x, z, s = 1, ry = 0) => g.stamp(T_PALM(), x, 0, z, ry, s);
-const tree = (g, x, z, s = 1, ry = 0) => g.stamp(T_TREE(), x, 0, z, ry, s);
+// current footprint (set by the MODELS wrapper) so foliage never spills onto roads
+const FP = { w: 1, h: 1 };
+const edgeD = (x, z) => Math.min(x, z, FP.w - x, FP.h - z);
+const fit = (x, z, s, R) => Math.max(0.3, Math.min(s, (edgeD(x, z) - 0.02) / R));
+const palm = (g, x, z, s = 1, ry = 0) => g.stamp(T_PALM(), x, 0, z, ry, fit(x, z, s, 0.24));
+const tree = (g, x, z, s = 1, ry = 0) => g.stamp(T_TREE(), x, 0, z, ry, fit(x, z, s, 0.15));
 const cypress = (g, x, z, s = 1) => g.stamp(T_CYPRESS(), x, 0, z, 0, s);
 const bush = (g, x, z, s = 1, y = 0) => g.stamp(T_BUSH(), x, y, z, x * 7, s);
 const fbush = (g, x, z, tint, s = 1) => g.stamp(T_FLOWERBUSH(), x, 0, z, x * 5, s, null) && null;
@@ -135,7 +139,7 @@ function win(g, x, yc, ww, wh, o) {
   const on = o.r() < (o.litP ?? 0.5);
   g.quad(x, yc, 0.0055, ww, wh, 0, 1, o.glass ?? 0x2d4a5e, on ? litVariant(o.lit ?? WARM, o.r()) : null, 0, GLS);
   if (o.mull) { g.quad(x, yc, 0.007, 0.006, wh, 0, 1, o.frame ?? TRIM, null, 0, 0); if (o.mull > 1) g.quad(x, yc + wh * 0.1, 0.007, ww, 0.006, 0, 1, o.frame ?? TRIM, null, 0, 0); }
-  if (o.sill != null) g.box(x, yc - wh / 2 - 0.011, 0.008, ww + 0.026, 0.009, 0.018, o.sill);
+  if (o.sill != null) { const sy = yc - wh / 2 - 0.006; g.quad(x, sy - 0.005, 0.018, ww + 0.026, 0.01, 0, 1, o.sill, null, 0, 0); g.poly([[x - ww / 2 - 0.013, sy, 0], [x + ww / 2 + 0.013, sy, 0], [x + ww / 2 + 0.013, sy, 0.018], [x - ww / 2 - 0.013, sy, 0.018]], o.sill, [0, 1, 0]); }
   if (o.shut != null) { const sw = ww * 0.46; g.quad(x - ww / 2 - sw / 2 - 0.004, yc, 0.004, sw, wh + 0.006, 0, 1, o.shut, null, 0, 0); g.quad(x + ww / 2 + sw / 2 + 0.004, yc, 0.004, sw, wh + 0.006, 0, 1, o.shut, null, 0, 0); }
   if (o.box != null) g.box(x, yc - wh / 2 - 0.03, 0.016, ww + 0.02, 0.022, 0.026, o.box); // flower box
 }
@@ -476,7 +480,7 @@ const RES3 = [
     g.box(0.5, H + 0.3, 0.24, 0.55, 0.03, 0.03, TRIM); g.box(0.5, H + 0.3, 0.76, 0.55, 0.03, 0.03, TRIM);
     g.box(0.24, H + 0.3, 0.5, 0.03, 0.03, 0.55, TRIM); g.box(0.76, H + 0.3, 0.5, 0.03, 0.03, 0.55, TRIM);
     g.quad(0.5, H + 0.315, 0.766, 0.5, 0.012, 0, 1, p.acc, p.acc, 1);
-    palm(g, 0.3, H + 0.02, 0.5); palm(g, 0.7, H + 0.02, 0.5);
+    g.stamp(T_PALM(), 0.3, H + 0.02, 0.5, 0, 0.55); g.stamp(T_PALM(), 0.7, H + 0.02, 0.5, 1, 0.55);
     palm(g, 0.1, 0.9, 0.9); palm(g, 0.9, 0.1, 0.9); bush(g, 0.9, 0.9); bush(g, 0.1, 0.1);
   },
   // 1: podium + setback tower + roof garden, accent vertical fins
@@ -639,7 +643,7 @@ const COM1 = [
       g.box(cx, h, 0.42, w + 0.01, 0.02, 0.61, [c, 0x9a948a]);
     };
     A(0.28, 0.42, 0.42, p.wall, p.acc, TRIM, true); A(0.71, 0.42, 0.26, p.wall2, p.acc2, TRIM, false);
-    g.gableRoof(0.28, 0.44, 0.42, 0.42, 0.6, 0.1, p.styled ? p.roof : 0xb8552f, PI / 2, p.wall, 0.02);
+    g.gableRoof(0.28, 0.44, 0.42, 0.6, 0.42, 0.1, p.styled ? p.roof : 0xb8552f, PI / 2, p.wall, 0.02);
     roofJunk(g, 0.71, 0.28, 0.4, 0.3, 0.4, r, 2);
     bush(g, 0.5, 0.9, 0.7); g.box(0.5, 0, 0.88, 0.12, 0.03, 0.03, WOOD);
   },
@@ -674,7 +678,6 @@ const COM1 = [
         win(g, x, 0.31, 0.07, 0.1, { r, litP: 0.5, frame: TRIM, shut: p.acc, box: 0xc0392b });
       }
     });
-    sign(g, 0, 0, 0, 0, 0, 0, false);
     g.at(0.5, 0.72, 0, g => { g.box(0, 0.22, 0.004, 0.36, 0.04, 0.012, DARK); g.quad(0, 0.24, 0.011, 0.32, 0.024, 0, 1, 0xe8b931, 0xffc400, 1); });
     for (const x of [0.15, 0.85]) cypress(g, x, 0.86, 0.8);
     g.stamp(T_FLOWERBUSH(), 0.5, 0, 0.86, 0, 0.8);
@@ -733,7 +736,7 @@ const COM2 = [
     g.box(0.36, H + 0.02, 0.36, 0.34, 0.012, 0.28, [0xe9e2d4, WATER], WATER_N, 0, 0, GLO);
     umbrella(g, 0.7, 0.35, p.acc2, H + 0.02, 0.8); umbrella(g, 0.7, 0.6, p.acc2, H + 0.02, 0.8); umbrella(g, 0.36, 0.64, p.acc2, H + 0.02, 0.8);
     for (let k = 0; k < 6; k++) g.sphere(0.2 + k * 0.12, H + 0.1, 0.78, 0.008, 0xfff3c0, 0xffd27a, 0, 4, 3);
-    palm(g, 0.1, 0.9, 0.85); palm(g, 0.9, 0.94, 0.7);
+    palm(g, 0.1, 0.9, 0.85); bush(g, 0.9, 0.9, 0.8);
   },
   // 2: mini mall — glass atrium, LED band, rooftop parking
   (g, b, p, r) => {
@@ -749,8 +752,7 @@ const COM2 = [
     g.flat(0.5, H + 0.002, 0.48, 0.84, 0.76, 0x6b6f74);
     for (let k = 0; k < 6; k++) g.flat(0.18 + k * 0.13, H + 0.004, 0.3, 0.008, 0.2, 0xffffff);
     for (let k = 0; k < 6; k++) g.flat(0.18 + k * 0.13, H + 0.004, 0.66, 0.008, 0.2, 0xffffff);
-    for (let k = 0; k < 4; k++) car(g, 0.25 + k * 0.13 * (1 + (k > 1)), H, 0.3, PI / 2 + PI * (k % 2), pick(CARS, b.variant + k), H);
-    car(g, 0.37, 0.66, -PI / 2, pick(CARS, b.variant, 4), H); car(g, 0.76, 0.66, PI / 2, pick(CARS, b.variant, 6), H);
+    for (const [x, z, k] of [[0.245, 0.3, 0], [0.505, 0.3, 1], [0.635, 0.3, 2], [0.375, 0.66, 3], [0.765, 0.66, 4]]) car(g, x, z, PI / 2 + PI * (k % 2), pick(CARS, b.variant + k), H);
     parapet(g, 0.5, H, 0.48, 0.88, 0.8, 0.03, wall);
     g.box(0.2, H, 0.48, 0.08, 0.14, 0.08, wall); // stair core
     tree(g, 0.08, 0.94, 0.6); tree(g, 0.92, 0.94, 0.6);
@@ -1110,7 +1112,7 @@ const IND2 = [
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) solar(g, 0.22 + i * 0.22, 0.34, 0.3 + j * 0.24, 0.18, 0.18, 0.3);
     g.at(0.45, 0.72, 0, g => { for (let k = 0; k < 5; k++) rollDoor(g, -0.32 + k * 0.16, 0.11, 0.14, p.acc); g.box(0, 0.2, 0.03, 0.8, 0.01, 0.06, DARK); });
     sides(g, 0.45, 0.42, 0.8, 0.6, (g, L) => g.quad(0, 0.25, 0.004, L * 0.9, 0.03, 0, 1, p.acc, null), 0b1010);
-    truck(g, 0.25, 0.86, PI / 2 + PI, pick(CONT, b.variant, 1)); truck(g, 0.55, 0.86, PI / 2 + PI, pick(CONT, b.variant, 4));
+    truck(g, 0.28, 0.87, 0, pick(CONT, b.variant, 1)); truck(g, 0.66, 0.87, PI, pick(CONT, b.variant, 4));
     chimney(g, 0.85, 0.25, 0.32, 1.18, 0.03, 0x9aa1a8, 0xb9c0c6);
   },
 ];
@@ -1290,7 +1292,7 @@ function civic(g, w, h, color, accent, floors, signColor, o = {}) {
   g.flat(w / 2, 0.004, h / 2, w - 0.08, h - 0.08, o.ground ?? 0xd8d0c0);
   g.box(w / 2, 0, h / 2, w - 0.3, floors * 0.22, h - 0.4, color);
   g.box(w / 2, 0, h / 2, w - 0.28, 0.05, h - 0.38, o.base ?? 0x9a948a);
-  sides(g, w / 2, h / 2, w - 0.3, h - 0.4, (g, L) => { for (let f = 0; f < floors; f++) row(g, L, f * 0.22 + 0.12, Math.round(L / 0.2), { r, litP: 0.75, frame: o.frame ?? TRIM, ww: 0.1, wh: 0.11, lit: 0xfff3d6, sill: o.frame ?? TRIM }); });
+  sides(g, w / 2, h / 2, w - 0.3, h - 0.4, (g, L) => { for (let f = 0; f < floors; f++) row(g, L, f * 0.22 + 0.12, Math.round(L / 0.2), { r, litP: 0.75, frame: o.frame ?? TRIM, ww: 0.1, wh: 0.11, lit: 0xfff3d6 }); });
   g.box(w / 2, floors * 0.22, h / 2, w - 0.24, 0.05, h - 0.34, accent);
   g.box(w / 2, 0, h - 0.18, w * 0.5, 0.012, 0.12, 0xb9b3a6);
   g.box(w / 2, 0.2, h - 0.18, w * 0.5, 0.02, 0.1, accent);
@@ -1309,7 +1311,7 @@ MODELS.fire = (g) => {
   g.at(1, 1.6, 0, g => { for (let k = 0; k < 3; k++) rollDoor(g, -0.5 + k * 0.5, 0.36, 0.28, 0xc9ced2); });
   g.box(1.7, 0, 0.5, 0.25, 1.0, 0.25, 0xa93226); g.box(1.7, 1.0, 0.5, 0.29, 0.04, 0.29, 0xffffff);
   g.at(1.7, 0.625, 0, g => win(g, 0, 0.8, 0.08, 0.12, { r: rng(3), litP: 0.8, frame: TRIM }));
-  for (let k = 0; k < 2; k++) g.stamp(T_TRUCK(), 0.5 + k * 0.5, 0, 1.85, PI / 2, 1, 0xd0281e);
+  for (let k = 0; k < 2; k++) g.stamp(T_TRUCK(), 0.55 + k * 0.7, 0, 1.86, 0, 1, 0xd0281e);
 };
 MODELS.clinic = (g) => {
   civic(g, 2, 2, 0xf4f8fb, 0x16a085, 2, null, { seed: 3 });
@@ -1583,7 +1585,7 @@ MODELS.barracks = (g) => {
   g.cyl(2.6, 0, 2.5, 0.015, 0.015, 1.0, 4, 0xdddddd);
   g.box(2.75, 0.8, 2.5, 0.3, 0.18, 0.005, 0xe8b931);
   for (let k = 0; k < 3; k++) g.box(0.6 + k * 0.5, 0, 2.4, 0.3, 0.14, 0.18, 0x4b5320);
-  for (const [x, z] of [[0.05, 0.05], [2.95, 0.05], [0.05, 2.95], [2.95, 2.95]]) { g.box(x, 0, z, 0.12, 0.5, 0.12, 0x6b705c); g.box(x, 0.5, z, 0.18, 0.1, 0.18, 0x4b5040); }
+  for (const [x, z] of [[0.12, 0.12], [2.88, 0.12], [0.12, 2.88], [2.88, 2.88]]) { g.box(x, 0, z, 0.12, 0.5, 0.12, 0x6b705c); g.box(x, 0.5, z, 0.18, 0.1, 0.18, 0x4b5040); }
 };
 MODELS.navalbase = (g) => {
   g.box(1.2, 0, 1, 2.2, 0.4, 1.6, 0x7f8c8d);
@@ -1608,5 +1610,11 @@ MODELS.irondome = (g) => {
   g.box(1.45, 0.6, 1.45, 0.5, 0.35, 0.05, 0xcccccc);
   g.sphere(1.45, 0.98, 1.45, 0.03, 0xff0000, 0xff2020, 1);
 };
+
+// set the footprint for foliage fitting before every model build
+for (const k of Object.keys(MODELS)) {
+  const fn = MODELS[k];
+  MODELS[k] = (g, b) => { FP.w = (b && b.w) || 1; FP.h = (b && b.h) || 1; return fn(g, b); };
+}
 
 export function hasModel(key) { return !!MODELS[key]; }

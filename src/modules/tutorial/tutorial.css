@@ -106,3 +106,4 @@
 
 @media (max-width: 1280px) { .tut-tracker { width: 276px; } .tut-tracker.dodge { right: 324px; } }
 @media (max-height: 700px) { .tut-quote { display: none; } }
+.tut-tracker.collapsed .tut-hd small { white-space: nowrap; letter-spacing: 1.6px; font-size: 9px; }

@@ -13,6 +13,8 @@ import './tutorial/tutorial.css';
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const now = () => performance.now();
+// "{solar}" -> "☀️ Sun Farm" (resolved at render time so renamed/added buildings stay correct)
+const nm = (str) => String(str || '').replace(/\{(\w+)\}/g, (m, k) => BUILDINGS[k] ? `${BUILDINGS[k].icon || ''} ${BUILDINGS[k].name}` : m);
 const FACE = `<img class="tut-face-ico" src="${faceUrl}" alt="August"/>`;
 const HINT_GAP = 40000;           // ms between any two hints
 const CELEBRATE_MS = 2700;        // card celebration duration
@@ -161,11 +163,12 @@ export function install(game) {
     growthTip() {
       const s = S(), st = s.stats, pop = st.pop;
       if (st.powerUse > st.powerGen) return '⚡ Power shortage is slowing growth — build more power plants.';
-      if (pop > 30 && pop > st.waterCap * 0.95) return '💧 Out of water capacity — place another 🚰 Water Tower.';
+      if (pop > 30 && pop > st.waterCap * 0.95) return '💧 Out of water capacity — place another {watertower}.';
       if (scan().free[1] < 3 && s.demand.r > 0) return '🏠 No empty residential lots left — zone more homes next to roads.';
       if (st.unemployment > 0.2 && pop > 60) return '💼 Not enough jobs — zone 🏬 Commercial / 🏭 Industrial land.';
       if (s.demand.r < -10) return '📉 Residential demand is negative — add jobs, parks, or lower taxes.';
-      if (!game.paused && game.speed < 2) return '⏩ All systems go! Press 2 or 3 to fast-forward time.';
+      if (game.paused) return '⏸ Time is paused — press ▶ (or 1, 2, 3) to let the nation grow.';
+      if (game.speed < 2) return '⏩ All systems go! Press 2 or 3 to fast-forward time.';
       return '✅ Everything is flowing. Enjoy the view, Founder.';
     },
     // ---- "Show me" actions
@@ -247,7 +250,8 @@ export function install(game) {
   }
   function findBuildSpot(def, opts = {}) {
     const w = W(); const [bw, bh] = def.size; const m = scan();
-    const anchor = opts.nearHomes && m.res ? { x: Math.round(m.resX / m.res), y: Math.round(m.resY / m.res) } : { x: 64, y: 64 };
+    let anchor = opts.nearHomes && m.res ? { x: Math.round(m.resX / m.res), y: Math.round(m.resY / m.res) } : { x: 64, y: 64 };
+    if (opts.away) { const a = industryAnchor(); anchor = { x: Math.round(a.x), y: Math.round(a.y) }; }
     const strict = (x, y) => {
       let near = 9;
       for (let yy = y; yy < y + bh; yy++) for (let xx = x; xx < x + bw; xx++) { const i = tileIdx(xx, yy); if (w.zone[i]) return false; near = Math.min(near, w.roadDist[i]); }
@@ -389,7 +393,7 @@ export function install(game) {
       else if (t.idx + 1 === CHAIN.length) next = `<div class="tut-next">Up next: <b>♾️ Endless ambitions</b></div>`;
       $body.innerHTML = `<div class="tut-goal ${enter ? 'enter' : ''}">
         <div class="tut-gtitle"><span class="tut-gico">${g.icon}</span><span>${g.title}</span><span class="tut-num">${num.of ? `${num.n}/${num.of}` : '#' + num.n}</span></div>
-        <p class="tut-quote">${g.text}</p>
+        <p class="tut-quote">${nm(g.text)}</p>
         <div data-s="prog"></div><div data-s="tip"></div>
         ${rewardHtml(g.reward || {})}
         <div class="tut-actions"><button class="tut-show ${t.idx === 0 && !t.flags.shownOnce && t.howto ? 'pulse' : ''}">🎯 Show me</button>${canSkip ? '<button class="tut-skip" title="Skip this goal (no reward)">Skip ⏭</button>' : ''}</div>
@@ -398,13 +402,13 @@ export function install(game) {
     }
     let prog;
     if (g.steps) {
-      prog = `<div class="tut-steps">${g.steps.map((st, k) => `<div class="tut-step ${ev.steps[k] ? 'ok' : ''}"><i>${ev.steps[k] ? '✓' : ''}</i><span>${st.label}</span>${st.count ? `<em>${st.count(ctx)}/${st.of}</em>` : ''}</div>`).join('')}</div>`;
+      prog = `<div class="tut-steps">${g.steps.map((st, k) => `<div class="tut-step ${ev.steps[k] ? 'ok' : ''}"><i>${ev.steps[k] ? '✓' : ''}</i><span>${nm(st.label)}</span>${st.count ? `<em>${st.count(ctx)}/${st.of}</em>` : ''}</div>`).join('')}</div>`;
     } else {
       prog = `<div class="tut-prog"><div class="tut-bar"><i style="width:${(ev.frac * 100).toFixed(1)}%"></i></div><span>${fmt(Math.min(ev.cur, g.target))} / ${fmt(g.target)} ${g.unit || ''}</span></div>`;
     }
     setHtml('prog', prog);
     let tip = ''; if (g.tip) { try { tip = g.tip(ctx) || ''; } catch (e) { tip = ''; } }
-    setHtml('tip', tip ? `<div class="tut-tip">${tip}</div>` : '');
+    setHtml('tip', tip ? `<div class="tut-tip">${nm(tip)}</div>` : '');
     setHtml('perks', t.perks.filter(p => p.until == null || p.until >= S().day).map(p => `<span class="tut-perk" title="${p.name} — ${p.desc}">${p.icon}</span>`).join(''));
     const doneCount = g.chapter === 'endless' ? 0 : CHAIN.filter(x => x.chapter === g.chapter && t.done[x.id] != null).length;
     const chText = `${ch.name}<span>${num.of ? `${doneCount}/${num.of}` : ''}</span>`;
@@ -511,7 +515,7 @@ export function install(game) {
       let msg = null; try { msg = h.test(ctx); } catch (e) { msg = null; }
       if (!msg) continue;
       hintAt[h.id] = lastHint = now(); if (h.once) t.once[h.id] = 1;
-      game.notify(msg, 'info', { icon: FACE, duration: 8000 });
+      game.notify(nm(msg), 'info', { icon: FACE, duration: 8000 });
       game.emit('sfx', 'notify');
       break;
     }

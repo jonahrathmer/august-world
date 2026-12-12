@@ -15,7 +15,7 @@ import { AudioPopover, injectCSS } from './audio/ui.js';
 
 const LS_KEY = 'august-republic-audio-v1';
 const DEFAULTS = { music: 0.65, amb: 0.6, sfx: 0.8, muted: false };
-const LOOKAHEAD = 0.16;   // seconds of notes scheduled ahead
+const LOOKAHEAD = 0.22;   // seconds of notes scheduled ahead (covers typical main-thread hiccups)
 const TICK_MS = 25;
 
 function loadSettings() {

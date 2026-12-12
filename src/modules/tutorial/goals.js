@@ -44,14 +44,14 @@ export const CHAIN = [
     { money: 1000 }, { chapter: 'found', cheer: 'Twenty brave souls. Zero of them filled out a form.' }),
   {
     id: 'power', chapter: 'found', icon: '⚡', title: 'Keep the lights on',
-    text: 'The Residence’s generator won’t power a nation. Build a ☀️ Solar Farm (or a few 🌬️ Wind Turbines) — 60 MW of fresh, unsubsidised power.',
+    text: 'The Residence’s generator won’t power a nation. Build a {solar} (or a few {wind}s) — 60 MW of fresh, unsubsidised power.',
     target: 60, unit: 'MW', progress: (c) => c.newPower(),
-    show: (c) => c.showBuild('solar'),
+    show: (c) => c.showBuild('solar', { away: true }),
     reward: { money: 1500 },
     cheer: 'Energy independence achieved. Brussels is drafting a strongly worded letter.',
   },
   buildGoal('water', ['watertower', 'desal'], '🚰', 'Clean water, zero bureaucracy',
-    'Citizens can’t drink freedom. Yet. Place a 🚰 Water Tower near the homes — it serves ~1,500 people within 11 tiles, and homes need water to grow taller.',
+    'Citizens can’t drink freedom. Yet. Place a {watertower} near the homes — it serves ~1,500 people within 11 tiles, and homes need water to grow taller.',
     { money: 1000 }, { chapter: 'found', cheer: 'Fresh water. No 40-page environmental impact study required.' }),
   {
     id: 'jobs', chapter: 'found', icon: '💼', title: 'Jobs, not handouts',
@@ -70,10 +70,10 @@ export const CHAIN = [
     { chapter: 'found', big: true, cheer: 'Word is spreading in expat Facebook groups from Bali to Lisbon.' }),
   {
     id: 'leisure', chapter: 'found', icon: '🌴', title: 'Hygge meets sanuk',
-    text: 'Copenhagen has hygge, Bangkok has sanuk. We’ll have both — and no VAT on flat whites. Build a 🌴 Palm Park and a ☕ Nomad Coffee Co.',
+    text: 'Copenhagen has hygge, Bangkok has sanuk. We’ll have both — and no VAT on flat whites. Build a {park} and a {cafe}.',
     steps: [
-      { label: 'Build a Palm Park', done: (c) => c.count('park') >= 1 },
-      { label: 'Build a Nomad Coffee Co.', done: (c) => c.count('cafe') >= 1 },
+      { label: 'Build a {park}', done: (c) => c.count('park') >= 1 },
+      { label: 'Build a {cafe}', done: (c) => c.count('cafe') >= 1 },
     ],
     show: (c) => c.showBuild(c.count('park') ? 'cafe' : 'park', { nearHomes: true }),
     reward: { money: 1000, perk: { id: 'hygge', icon: '😌', name: 'Hygge & Sanuk', desc: '+2 happiness, forever', mod: { happiness: 2 } } },
@@ -95,7 +95,7 @@ export const CHAIN = [
     'At 250 citizens the sculptors are ready for something big. Something golden. Something… with its arms crossed.',
     { money: 2500 }, { chapter: 'found', cheer: 'The sculptors have arrived. They brought a LOT of gold.' }),
   buildGoal('statue', ['statue'], '🗿', 'Statue of August',
-    '30 metres of solid gold. Arms crossed. Visibly unimpressed by governments. Build the 🗿 Statue of August (Landmarks) where the whole nation can admire it.',
+    '30 metres of solid gold. Arms crossed. Visibly unimpressed by governments. Build the {statue} (Landmarks) where the whole nation can admire it.',
     { money: 3000, perk: { id: 'icon', icon: '📸', name: 'National Icon', desc: '+15 tourism, forever', mod: { tourism: 15 } } },
     { chapter: 'found', big: true, cinematic: 'statue', show: (c) => c.showBuild('statue', { nearCapital: true }), cheer: 'Tourists are already taking selfies with the arms-crossed pose.' }),
   {
@@ -113,10 +113,10 @@ export const CHAIN = [
   },
   {
     id: 'services', chapter: 'found', icon: '🎓', title: 'Healthy, wealthy & wise',
-    text: 'Homes only reach their top level with education nearby. Build a 🏫 School and a 🩺 Clinic — Austrian economics and Muay Thai on the curriculum, obviously.',
+    text: 'Homes only reach their top level with education nearby. Build a {school} and a {clinic} — Austrian economics and Muay Thai on the curriculum, obviously.',
     steps: [
-      { label: 'Build a School', done: (c) => c.count('school') + c.count('university') >= 1 },
-      { label: 'Build a Clinic', done: (c) => c.count('clinic') + c.count('hospital') >= 1 },
+      { label: 'Build a {school}', done: (c) => c.count('school') + c.count('university') >= 1 },
+      { label: 'Build a {clinic}', done: (c) => c.count('clinic') + c.count('hospital') >= 1 },
     ],
     show: (c) => c.showBuild(c.count('school') + c.count('university') ? 'clinic' : 'school', { nearHomes: true }),
     reward: { money: 2000 },
@@ -127,7 +127,7 @@ export const CHAIN = [
     { money: 3000, perk: { id: 'nomad_visa', icon: '💻', name: 'Digital Nomad Visa', desc: '+6 residential demand, forever', mod: { rDemand: 6 } } },
     { chapter: 'found', big: true, cheer: 'Mayor! Still no city council. Meetings are optional and end at 4pm.' }),
   buildGoal('economy', ['btcmine', 'coworking'], '₿', 'Hard money',
-    'Build a ₿ Bitcoin Mine (hungry: 150 MW!) or a 💻 Coworking Hub (Economy). Laptops, lasers, and zero capital-gains tax.',
+    'Build a {btcmine} (hungry: 150 MW!) or a {coworking} (Economy). Laptops, lasers, and zero capital-gains tax.',
     { money: 2500, perk: { id: 'satoshi', icon: '🟧', name: 'Satoshi’s Blessing', desc: '+₳300 every month', income: 300 } },
     { chapter: 'found', cheer: 'Number go up. The central bankers of the world are confused.' }),
   popGoal('pop1000', 1000, '🎖️', 'Governor of a thousand',
@@ -137,16 +137,16 @@ export const CHAIN = [
 
   // ---------------------------------------------------------------- Nation Building
   buildGoal('seaport', ['seaport'], '⚓', 'Free Trade Port',
-    'Zero tariffs, zero paperwork. Build a ⚓ Free Trade Port on the coast and let the container ships roll in from Bangkok to Rotterdam.',
+    'Zero tariffs, zero paperwork. Build a {seaport} on the coast and let the container ships roll in from Bangkok to Rotterdam.',
     { money: 4000 }, { chapter: 'nation', cheer: 'First container ship docked: 4,000 tons of mangoes and Danish butter cookies.' }),
   buildGoal('beach', ['beachclub', 'marina'], '🏖️', 'Brazilian beach energy',
-    'Copacabana vibes, Thai sunsets. Build a 🏖️ Beach Club or 🛥️ Yacht Marina on the coast — tourists bring money and leave only footprints.',
+    'Copacabana vibes, Thai sunsets. Build a {beachclub} or {marina} on the coast — tourists bring money and leave only footprints.',
     { money: 3000 }, { chapter: 'nation', cheer: 'Caipirinhas at sunset. Somewhere a Danish winter is very jealous.' }),
   popGoal('pop2500', 2500, '🎩', 'Mr. President',
     'Reach 2,500 citizens and the title becomes official: President August. Angelina says she always knew.',
     { money: 6000 }, { chapter: 'nation', big: true, cheer: 'President August. The business cards are already printed — in gold.' }),
   buildGoal('freedomtower', ['freedomtower'], '🗼', 'Freedom Tower',
-    'The tallest building in Asia, visible from Bangkok on a clear day. Build the 🗼 Freedom Tower (Landmarks).',
+    'The tallest building in Asia, visible from Bangkok on a clear day. Build the {freedomtower} (Landmarks).',
     { money: 8000, perk: { id: 'skyline', icon: '🌆', name: 'Iconic Skyline', desc: '+20 tourism, +2 happiness', mod: { tourism: 20, happiness: 2 } } },
     { chapter: 'nation', big: true, cinematic: 'freedomtower', show: (c) => c.showBuild('freedomtower', { nearCapital: true }), cheer: 'Dubai called. They want to know your architect.' }),
   {
@@ -169,16 +169,16 @@ export const CHAIN = [
     '5,000 citizens. Embassies want meetings, journalists want interviews, and your mum wants you to call more.',
     { money: 10000 }, { chapter: 'nation', big: true, cheer: 'Head of State August. Call your mum.' }),
   buildGoal('stadium', ['stadium'], '🥊', 'Friday night fights',
-    'Build a 🥊 Muay Thai Stadium. Bread and circuses — but the bread is privately baked and the circus is profitable.',
+    'Build a {stadium}. Bread and circuses — but the bread is privately baked and the circus is profitable.',
     { money: 6000 }, { chapter: 'nation', cheer: 'Main event tonight: Freedom vs. Bureaucracy. Freedom by knockout in round 1.' }),
   buildGoal('airport', ['airport'], '✈️', 'Visa-free skies',
-    'Build an ✈️ International Airport: direct flights from Copenhagen, Moscow, Bangkok and São Paulo. Tax collectors on the no-fly list.',
+    'Build the {airport}: direct flights from Copenhagen, Moscow, Bangkok and São Paulo. Tax collectors on the no-fly list.',
     { money: 10000 }, { chapter: 'nation', cheer: 'First arrival: a Danish family who just did the maths on their tax bill.' }),
   popGoal('pop10000', 10000, '🦅', 'Supreme Leader of Freedom',
     '10,000 citizens. A real country, built by voluntary cooperation. Grow to 10,000.',
     { money: 15000 }, { chapter: 'nation', big: true, cheer: 'Ten thousand free people. Ayn Rand is smiling somewhere.' }),
   buildGoal('spaceport', ['spaceport'], '🚀', 'August Space Program',
-    'Mars needs a freedom-loving government too. Build the 🚀 August Space Program and plant the flag where no tax office has gone before.',
+    'Mars needs a freedom-loving government too. Build the {spaceport} and plant the flag where no tax office has gone before.',
     { money: 25000 }, { chapter: 'nation', big: true, cinematic: 'spaceport', cheer: 'Mars colony charter, article 1: no income tax. Article 2: see article 1.' }),
 ];
 
@@ -198,7 +198,7 @@ export function makeEndless(spec) {
   switch (spec.kind) {
     case 'pop': return { id: 'e_pop', chapter: 'endless', icon: '📈', title: `Grow to ${spec.target.toLocaleString('en-US')} citizens`, text: 'More citizens, more ideas, more coffee shops. Keep demand bars positive and services ahead of growth.', target: spec.target, unit: 'citizens', progress: (c) => c.pop(), show: (c) => c.showCity(), tip: (c) => c.growthTip(), reward: R(nice(spec.target * 1.2)), cheer: 'The border queue now has its own food trucks.' };
     case 'income': return { id: 'e_income', chapter: 'endless', icon: '💰', title: `Earn ₳${spec.target.toLocaleString('en-US')}/month`, text: 'A government that runs a surplus without high taxes? In this economy? Build enterprises (cafés, ports, casinos, Bitcoin) and grow the tax base.', target: spec.target, unit: '₳/mo', progress: (c) => Math.max(0, c.net()), show: (c) => c.showBudget(true), reward: R(nice(spec.target * 2)), cheer: 'Surplus! The IMF wants to know your secret. It’s “don’t spend it”.' };
-    case 'build': { const d = BUILDINGS[spec.type]; return { id: 'e_build', chapter: 'endless', icon: d.icon, title: `Own ${spec.target} × ${d.name}`, text: `${d.desc || ''} Build more ${d.icon} ${d.name} around the city.`, target: spec.target, unit: 'built', progress: (c) => c.count(spec.type), show: (c) => c.showBuild(spec.type, { nearHomes: true }), reward: R(nice((d.cost || 500) * 2)), cheer: 'Citizens approve. Approval ratings that Western leaders can only dream of.' }; }
+    case 'build': { const d = BUILDINGS[spec.type]; return { id: 'e_build', chapter: 'endless', icon: d.icon, title: `Own ${spec.target} × ${d.name}`, text: `${d.desc || ''} Build more {${spec.type}} around the city.`, target: spec.target, unit: 'built', progress: (c) => c.count(spec.type), show: (c) => c.showBuild(spec.type, { nearHomes: true }), reward: R(nice((d.cost || 500) * 2)), cheer: 'Citizens approve. Approval ratings that Western leaders can only dream of.' }; }
     case 'freedom': return { id: 'e_freedom', chapter: 'endless', icon: '🗽', title: `Freedom Index ${spec.target}`, text: 'Lower taxes and freedom-boosting buildings (Bitcoin Mine, Free University, Central Bank) push the Freedom Index up. Talent follows freedom.', target: spec.target, unit: 'freedom', progress: (c) => Math.round(c.s.freedom), show: (c) => c.showBudget(), reward: R(4000), cheer: 'Freedom Index ranking: #1. Switzerland asked for a rematch.' };
     case 'money': return { id: 'e_money', chapter: 'endless', icon: '🏦', title: `Treasury of ₳${spec.target.toLocaleString('en-US')}`, text: 'Save like a Swiss banker. Keep the treasury growing — hard money, sound budget.', target: spec.target, unit: '₳', progress: (c) => Math.round(c.s.money), show: (c) => c.showBudget(true), reward: R(nice(spec.target * 0.08)), cheer: 'A war chest this big makes Brussels nervous. Good.' };
   }

@@ -9,7 +9,7 @@ export const HINTS = [
     id: 'nopower', cd: 150, covers: ['power'],
     test: (c) => {
       const st = c.s.stats; const n = c.unpowered();
-      if (n >= 3 || (st.powerUse > st.powerGen && c.pop() > 15)) return `⚡ <b>${n || 'Some'} buildings are in the dark</b> (${fmt(st.powerGen)} MW made / ${fmt(st.powerUse)} MW needed). Even Copenhagen has electricity — at 3× the price. Build a ☀️ Solar Farm or 🌬️ Wind Turbines.`;
+      if (n >= 3 || (st.powerUse > st.powerGen && c.pop() > 15)) return `⚡ <b>${n || 'Some'} buildings are in the dark</b> (${fmt(st.powerGen)} MW made / ${fmt(st.powerUse)} MW needed). Even Copenhagen has electricity — at 3× the price. Build a {solar} or {wind}s.`;
       return null;
     },
   },
@@ -17,8 +17,8 @@ export const HINTS = [
     id: 'water', cd: 150, covers: ['water'],
     test: (c) => {
       const st = c.s.stats; const pop = c.pop();
-      if (pop > 60 && pop > st.waterCap * 0.95) return `💧 <b>${fmt(pop)} citizens, water for ${fmt(st.waterCap)}.</b> Build a 🚰 Water Tower before they start drinking Singha for breakfast. (They might anyway.)`;
-      if (pop > 150 && c.dryHomes() > 0.35) return `💧 <b>${pct(c.dryHomes())} of homes have no running water</b> — they can’t grow taller. Put a 🚰 Water Tower closer to them (11-tile reach).`;
+      if (pop > 60 && pop > st.waterCap * 0.95) return `💧 <b>${fmt(pop)} citizens, water for ${fmt(st.waterCap)}.</b> Build a {watertower} before they start drinking Singha for breakfast. (They might anyway.)`;
+      if (pop > 150 && c.dryHomes() > 0.35) return `💧 <b>${pct(c.dryHomes())} of homes have no running water</b> — they can’t grow taller. Put a {watertower} closer to them (11-tile reach).`;
       return null;
     },
   },
@@ -52,11 +52,11 @@ export const HINTS = [
   },
   {
     id: 'pollution', cd: 300,
-    test: (c) => (c.pop() > 120 && c.homePollution() > 14) ? '☁️ <b>Homes are breathing factory smoke.</b> Even Moscow’s suburbs smell better. Keep 🏭 Industry away from homes and plant 🌴 Palm Parks between them.' : null,
+    test: (c) => (c.pop() > 120 && c.homePollution() > 14) ? '☁️ <b>Homes are breathing factory smoke.</b> Even Moscow’s suburbs smell better. Keep 🏭 Industry away from homes and plant {park}s between them.' : null,
   },
   {
     id: 'money', cd: 240,
-    test: (c) => (!c.s.cheats && c.s.money < 2000) ? `🪙 <b>Treasury below ₳2,000.</b> Ease off construction, let taxes roll in, and build earners like ☕ Nomad Coffee Co. Bankruptcy is so… European.` : null,
+    test: (c) => (!c.s.cheats && c.s.money < 2000) ? `🪙 <b>Treasury below ₳2,000.</b> Ease off construction, let taxes roll in, and build earners like {cafe}. Bankruptcy is so… European.` : null,
   },
   {
     id: 'noroad', cd: 200,

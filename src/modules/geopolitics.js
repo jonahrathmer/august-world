@@ -171,7 +171,7 @@ class Geo {
       case 'trade': {
         g.trade[id] = true; g.tariff[id] = false; this.addRel(id, 5); this.applyTradeMod(id);
         msg = `🤝 Trade deal signed with ${c.name}! +${money(this.tradeIncome(id))}/month. Containers are already on their way.`;
-        game.emit('sfx', 'cash'); game.emit('fx', { type: 'confetti' }); break;
+        game.emit('sfx', 'cash'); break;
       }
       case 'recog': return this.requestRecognition(id);
       case 'tweet': {
@@ -322,7 +322,7 @@ class Geo {
     if (fx.money) { if (fx.money < 0) { if (!s.cheats) s.money += fx.money; } else if (!s.cheats) s.money += fx.money; out.push(`${fx.money > 0 ? '+' : ''}${money(fx.money)}`); game.emit('sfx', 'cash'); }
     if (fx.rel) for (const [id, d] of Object.entries(fx.rel)) { this.addRel(id, d); out.push(`${COUNTRY[id].name} ${d > 0 ? '+' : ''}${d}`); }
     if (fx.freedom) {
-      game.sim.addModifier('gp_cable_free_' + s.day + '_' + Math.floor(Math.random() * 999), { freedom: fx.freedom * 2, until: s.day + 180 });
+      game.sim.addModifier('gp_cable_free_' + s.day + '_' + Math.floor(Math.random() * 999), { freedom: fx.freedom, until: s.day + 180 });
       s.freedom = clamp(s.freedom + fx.freedom, 0, 100);
       out.push(`Freedom ${fx.freedom > 0 ? '+' : ''}${fx.freedom}`);
     }
@@ -469,8 +469,8 @@ class Geo {
 
   // called by Battle: damage the given buildings
   damageBuilding(b) {
-    if (!b || b.destroyed) return false;
     const game = this.game;
+    if (!b || b.destroyed || game.state.buildings[b.id] !== b) return false;
     b.destroyed = true; b.powered = false;
     game.city?.removeExtra?.(b.id);
     game.sim.powerDirty = true; game.sim.servicesDirty = true;

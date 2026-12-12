@@ -129,7 +129,7 @@ export class WorldMap {
     const loop = (now) => {
       if (!this.running) return;
       if (!this.canvas.isConnected) { this.running = false; return; }
-      const dt = Math.min(0.1, (now - last) / 1000); last = now; this.t += dt;
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; this.t += dt;
       this.draw();
       requestAnimationFrame(loop);
     };

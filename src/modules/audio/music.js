@@ -165,13 +165,14 @@ export class Music {
   // -------- scheduler --------
   scheduleUntil(tEnd) {
     const E = this.E;
-    if (this.nextTime < E.now - 0.2) { // fell behind (tab throttled / just started): restart on a fresh bar
+    if (this.nextTime < E.now - 2) { // long stall (tab was hidden / just started): restart on a fresh bar
       this.nextTime = E.now + 0.06; this.s = 0;
     }
     let guard = 0;
-    while (this.nextTime < tEnd && guard++ < 64) {
+    while (this.nextTime < tEnd && guard++ < 256) {
       if (this.s === 0) this._barStart(this.nextTime);
-      if (this.enabled && this.mood && E.voices < E.musicCap) {
+      // short main-thread stalls: keep the groove's grid, just drop the notes that are already late
+      if (this.enabled && this.mood && E.voices < E.musicCap && this.nextTime > E.now - 0.01) {
         const swing = (this.s & 1) ? this.swing * this.spb : 0;
         const t = this.nextTime + swing;
         try {

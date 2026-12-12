@@ -102,6 +102,12 @@ class Family {
         if (def && def.familyLocked && !self.heirBorn() && !(g.state.cheats || g.state.unlockAll)) return false;
         return orig(def);
       };
+      const origPlace = sim.placeBuilding.bind(sim);
+      sim.placeBuilding = (type, x, y, opts = {}) => {
+        const def = BUILDINGS[type];
+        if (def && def.familyLocked && !opts.free && !sim.isUnlocked(def)) return { ok: false, why: '🧸 Unlocks when the Royal Heir is born' };
+        return origPlace(type, x, y, opts);
+      };
       sim.__famPatched = true;
     }
     const ui = g.ui;

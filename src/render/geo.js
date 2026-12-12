@@ -22,19 +22,35 @@ const _e = new THREE.Euler();
 const _v = new THREE.Vector3();
 const _one = new THREE.Vector3(1, 1, 1);
 
+const _cc = new Map();
 function hexRGB(color, out) {
   if (typeof color === 'number') {
-    // sRGB hex -> linear (THREE.Color.setHex does the conversion with ColorManagement enabled)
-    _c.setHex(color); out[0] = _c.r; out[1] = _c.g; out[2] = _c.b;
+    // sRGB hex -> linear (THREE.Color.setHex does the conversion with ColorManagement enabled); cached
+    let c = _cc.get(color);
+    if (!c) { _c.setHex(color); c = [_c.r, _c.g, _c.b]; if (_cc.size < 20000) _cc.set(color, c); }
+    out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
   } else { _c.set(color); out[0] = _c.r; out[1] = _c.g; out[2] = _c.b; }
   return out;
 }
+
+// growable typed buffers, pooled so building hundreds of models does not churn the GC
+const _pool = [];
+class FBuf {
+  constructor(n = 8192) { this.a = new Float32Array(n); this.length = 0; }
+  push(...v) { this._ensure(v.length); for (let i = 0; i < v.length; i++) this.a[this.length++] = v[i]; }
+  _ensure(n) { if (this.length + n > this.a.length) { const b = new Float32Array(Math.max(this.a.length * 2, this.length + n)); b.set(this.a.subarray(0, this.length)); this.a = b; } }
+  take() { return this.a.slice(0, this.length); }
+}
+const getBuf = () => { const b = _pool.pop() || new FBuf(); b.length = 0; return b; };
+const putBuf = (b) => { if (_pool.length < 32 && b.a.length <= 1 << 20) _pool.push(b); };
 const _rgb = [0, 0, 0], _erg = [0, 0, 0];
+const UP = [0, 1, 0], DN = [0, -1, 0];
+let _icoT = null;
 
 export class GB {
   constructor() {
     this.parts = [];            // extra BufferGeometries pushed by external code (merged in build())
-    this.P = []; this.N = []; this.C = []; this.E = [];
+    this.P = getBuf(); this.N = getBuf(); this.C = getBuf(); this.E = getBuf();
     this.surf = 0;              // default surface for following primitives (see SURF)
     this._t = null;             // local transform {ox,oy,oz,c,s}
   }
@@ -71,11 +87,15 @@ export class GB {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const P = this.P, N = this.N, C = this.C, E = this.E;
-    P.push(ax, ay, az, bx, by, bz, cx, cy, cz);
-    N.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    C.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
-    if (erg) E.push(erg[0], erg[1], erg[2], ea, erg[0], erg[1], erg[2], ea, erg[0], erg[1], erg[2], ea);
-    else E.push(0, 0, 0, ea, 0, 0, 0, ea, 0, 0, 0, ea);
+    P._ensure(9); N._ensure(9); C._ensure(9); E._ensure(12);
+    let o = P.length, pa = P.a, na = N.a, ca = C.a, e = E.a;
+    pa[o] = ax; pa[o + 1] = ay; pa[o + 2] = az; pa[o + 3] = bx; pa[o + 4] = by; pa[o + 5] = bz; pa[o + 6] = cx; pa[o + 7] = cy; pa[o + 8] = cz;
+    for (let k = 0; k < 9; k += 3) { na[o + k] = nx; na[o + k + 1] = ny; na[o + k + 2] = nz; ca[o + k] = rgb[0]; ca[o + k + 1] = rgb[1]; ca[o + k + 2] = rgb[2]; }
+    P.length += 9; N.length += 9; C.length += 9;
+    o = E.length;
+    const er = erg ? erg[0] : 0, eg = erg ? erg[1] : 0, eb = erg ? erg[2] : 0;
+    for (let k = 0; k < 12; k += 4) { e[o + k] = er; e[o + k + 1] = eg; e[o + k + 2] = eb; e[o + k + 3] = ea; }
+    E.length += 12;
   }
   // planar polygon (convex, ordered). Oriented so its normal points away from (ox,oy,oz) if given,
   // or along (dx,dy,dz) if dir given.
@@ -159,29 +179,60 @@ export class GB {
     this.hexa(cs, color, emissive, always, y <= 0.0005, surf);
     return this;
   }
-  cyl(cx, y, cz, rt, rb, h, seg, color, emissive = null, always = 0, surf) {
-    const g = new THREE.CylinderGeometry(rt, rb, h, seg, 1, false);
-    this._place(g, cx, y + h / 2, cz);
-    this._add(g, color, emissive, always, surf); g.dispose();
+  // triangle with explicit per-vertex normals (smooth shading); transform applied
+  _triN(a, b, c, na, nb, nc, rgb, erg, ea) {
+    const t = this._t;
+    const P = this.P, N = this.N, C = this.C, E = this.E;
+    P._ensure(9); N._ensure(9); C._ensure(9); E._ensure(12);
+    const o = P.length, pa = P.a, nn = N.a, ca = C.a;
+    const vs = [a, b, c], ns = [na, nb, nc];
+    for (let k = 0; k < 3; k++) {
+      const v = vs[k], n = ns[k], j = o + k * 3;
+      if (t) {
+        pa[j] = t.ox + v[0] * t.c + v[2] * t.s; pa[j + 1] = t.oy + v[1]; pa[j + 2] = t.oz - v[0] * t.s + v[2] * t.c;
+        nn[j] = n[0] * t.c + n[2] * t.s; nn[j + 1] = n[1]; nn[j + 2] = -n[0] * t.s + n[2] * t.c;
+      } else { pa[j] = v[0]; pa[j + 1] = v[1]; pa[j + 2] = v[2]; nn[j] = n[0]; nn[j + 1] = n[1]; nn[j + 2] = n[2]; }
+      ca[j] = rgb[0]; ca[j + 1] = rgb[1]; ca[j + 2] = rgb[2];
+    }
+    P.length += 9; N.length += 9; C.length += 9;
+    const e = E.a; let q = E.length;
+    for (let k = 0; k < 3; k++, q += 4) { e[q] = erg ? erg[0] : 0; e[q + 1] = erg ? erg[1] : 0; e[q + 2] = erg ? erg[2] : 0; e[q + 3] = ea; }
+    E.length = q;
+  }
+  // cylinder / frustum (smooth sides, flat caps). Same vertex layout convention as THREE.CylinderGeometry.
+  cyl(cx, y, cz, rt, rb, h, seg, color, emissive = null, always = 0, surf, bottom = null) {
+    const rgb = hexRGB(color, [0, 0, 0]), erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, ea = this._flags(always, surf);
+    const slope = (rb - rt) / (h || 1e-6), sl = Math.hypot(1, slope);
+    const y1 = y + h;
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+      const s0 = Math.sin(a0), c0 = Math.cos(a0), s1 = Math.sin(a1), c1 = Math.cos(a1);
+      const n0 = [s0 / sl, slope / sl, c0 / sl], n1 = [s1 / sl, slope / sl, c1 / sl];
+      const b0 = [cx + s0 * rb, y, cz + c0 * rb], b1 = [cx + s1 * rb, y, cz + c1 * rb], t0 = [cx + s0 * rt, y1, cz + c0 * rt], t1 = [cx + s1 * rt, y1, cz + c1 * rt];
+      if (rt > 1e-5) { this._triN(t0, b0, t1, n0, n0, n1, rgb, erg, ea); }
+      this._triN(b0, b1, t1, n0, n1, n1, rgb, erg, ea);
+      if (rt > 1e-5) this._triN([cx, y1, cz], t0, t1, UP, UP, UP, rgb, erg, ea);
+      if ((bottom ?? (y > 0.0005 || (this._t && this._t.oy > 0.0005))) && rb > 1e-5) this._triN([cx, y, cz], b1, b0, DN, DN, DN, rgb, erg, ea);
+    }
     return this;
   }
   cone(cx, y, cz, r, h, seg, color, ry = 0, emissive = null, always = 0, surf) {
-    const g = new THREE.ConeGeometry(r, h, seg, 1, false);
-    this._place(g, cx, y + h / 2, cz, 0, ry, 0);
-    this._add(g, color, emissive, always, surf); g.dispose();
-    return this;
+    if (ry) return this.at(cx, cz, ry, g => g.cyl(0, y, 0, 0, r, h, seg, color, emissive, always, surf));
+    return this.cyl(cx, y, cz, 0, r, h, seg, color, emissive, always, surf);
   }
-  sphere(cx, cy, cz, r, color, emissive = null, always = 0, ws = 8, hs = 6, surf) {
-    const g = new THREE.SphereGeometry(r, ws, hs);
-    this._place(g, cx, cy, cz);
-    this._add(g, color, emissive, always, surf); g.dispose();
+  // UV sphere (smooth). phiMax = PI/2 for a dome.
+  sphere(cx, cy, cz, r, color, emissive = null, always = 0, ws = 8, hs = 6, surf, thMax = Math.PI) {
+    const rgb = hexRGB(color, [0, 0, 0]), erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, ea = this._flags(always, surf);
+    const V = (i, j) => { const ph = i / ws * Math.PI * 2, th = j / hs * thMax; const n = [-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)]; return [[cx + n[0] * r, cy + n[1] * r, cz + n[2] * r], n]; };
+    for (let j = 0; j < hs; j++) for (let i = 0; i < ws; i++) {
+      const [a, na] = V(i, j), [b, nb] = V(i, j + 1), [c, nc] = V(i + 1, j + 1), [d, nd] = V(i + 1, j);
+      if (j > 0) this._triN(a, b, d, na, nb, nd, rgb, erg, ea);
+      if (j < hs - 1 || thMax < Math.PI - 1e-3) this._triN(b, c, d, nb, nc, nd, rgb, erg, ea);
+    }
     return this;
   }
   halfSphere(cx, y, cz, r, color, emissive = null, ws = 12, hs = 6, surf) {
-    const g = new THREE.SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, Math.PI / 2);
-    this._place(g, cx, y, cz);
-    this._add(g, color, emissive, 0, surf); g.dispose();
-    return this;
+    return this.sphere(cx, y, cz, r, color, emissive, 0, ws, hs, surf, Math.PI / 2);
   }
   // pitched roof (gable) along x axis; base at y, size sx x sz, ridge height h (no overhang; see gableRoof)
   gable(cx, y, cz, sx, sz, h, color, ry = 0) {
@@ -336,12 +387,13 @@ export class GB {
   }
   // railing along a segment: top bar + optional glass panel (glass=true) or balusters
   rail(x0, z0, x1, z1, y, h, color, glass = false) {
-    this.beam(x0, z0, x1, z1, y + h - 0.008, 0.012, 0.008, color);
-    if (glass) {
-      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz);
-      this.box((x0 + x1) / 2, y, (z0 + z1) / 2, L, h - 0.01, 0.004, 0x9fc4d6, null, -Math.atan2(dz, dx), 0, SURF.GLASS);
-    } else {
-      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.05));
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, nx = dz / L, nz = -dx / L;
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    // top bar: two faces (both sides) + top
+    for (const sg of [1, -1]) this.quad(mx + nx * 0.004 * sg, y + h - 0.004, mz + nz * 0.004 * sg, L, 0.008, nx * sg, nz * sg, color);
+    if (glass) { for (const sg of [1, -1]) this.quad(mx, y + (h - 0.008) / 2, mz, L, h - 0.008, nx * sg, nz * sg, 0x9fc4d6, null, 0, SURF.GLASS); }
+    else {
+      const n = Math.max(1, Math.round(L / 0.05));
       for (let i = 0; i <= n; i += 1) { const t = i / n; this.box(x0 + dx * t, y, z0 + dz * t, 0.006, h, 0.006, color); }
     }
     return this;
@@ -366,10 +418,12 @@ export class GB {
   }
   // low-poly faceted blob (icosahedron) — foliage, bushes, rocks
   ico(cx, cy, cz, r, color, sy = 1, emissive = null, always = 0, surf) {
-    const g = new THREE.IcosahedronGeometry(r, 0);
-    if (sy !== 1) g.scale(1, sy, 1);
-    this._place(g, cx, cy, cz);
-    this._add(g, color, emissive, always, surf); g.dispose();
+    if (!_icoT) { const g = new THREE.IcosahedronGeometry(1, 0); _icoT = (g.index ? g.toNonIndexed() : g).attributes.position.array.slice(); g.dispose(); }
+    const rgb = hexRGB(color, [0, 0, 0]), erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, ea = this._flags(always, surf);
+    const T = _icoT, ry = r * sy;
+    for (let i = 0; i < T.length; i += 9) {
+      this._tri(cx + T[i] * r, cy + T[i + 1] * ry, cz + T[i + 2] * r, cx + T[i + 3] * r, cy + T[i + 4] * ry, cz + T[i + 5] * r, cx + T[i + 6] * r, cy + T[i + 7] * ry, cz + T[i + 8] * r, rgb, erg, ea);
+    }
     return this;
   }
   // vertical half-disc (arch top) facing +z in local space at (cx, cy, cz), radius r
@@ -386,7 +440,9 @@ export class GB {
   // Build a reusable template from a function fn(gb) in local coords around origin.
   static template(fn) {
     const g = new GB(); fn(g);
-    return { P: Float32Array.from(g.P), N: Float32Array.from(g.N), C: Float32Array.from(g.C), E: Float32Array.from(g.E) };
+    const t = { P: g.P.take(), N: g.N.take(), C: g.C.take(), E: g.E.take() };
+    g._release();
+    return t;
   }
   // stamp template at (x,y,z) rotated ry, uniform scale s. tint (hex) multiplies the colour if given.
   stamp(tpl, x, y, z, ry = 0, s = 1, tint = null) {
@@ -396,14 +452,18 @@ export class GB {
     const { P, N, C, E } = tpl, n = P.length / 3;
     const tr = tint != null ? hexRGB(tint, [0, 0, 0]) : null;
     const OP = this.P, ON = this.N, OC = this.C, OE = this.E;
-    for (let i = 0; i < n; i++) {
-      const px = P[i * 3] * s, py = P[i * 3 + 1] * s, pz = P[i * 3 + 2] * s;
-      OP.push(ox + px * c + pz * sn, oy + py, oz - px * sn + pz * c);
-      const nx = N[i * 3], nz = N[i * 3 + 2];
-      ON.push(nx * c + nz * sn, N[i * 3 + 1], -nx * sn + nz * c);
-      if (tr) OC.push(C[i * 3] * tr[0], C[i * 3 + 1] * tr[1], C[i * 3 + 2] * tr[2]); else OC.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
-      OE.push(E[i * 4], E[i * 4 + 1], E[i * 4 + 2], E[i * 4 + 3]);
+    OP._ensure(n * 3); ON._ensure(n * 3); OC._ensure(n * 3); OE._ensure(n * 4);
+    const op = OP.a, on = ON.a, oc = OC.a, oe = OE.a;
+    let o3 = OP.length, o4 = OE.length;
+    for (let i = 0; i < n; i++, o3 += 3, o4 += 4) {
+      const i3 = i * 3, px = P[i3] * s, py = P[i3 + 1] * s, pz = P[i3 + 2] * s;
+      op[o3] = ox + px * c + pz * sn; op[o3 + 1] = oy + py; op[o3 + 2] = oz - px * sn + pz * c;
+      const nx = N[i3], nz = N[i3 + 2];
+      on[o3] = nx * c + nz * sn; on[o3 + 1] = N[i3 + 1]; on[o3 + 2] = -nx * sn + nz * c;
+      if (tr) { oc[o3] = C[i3] * tr[0]; oc[o3 + 1] = C[i3 + 1] * tr[1]; oc[o3 + 2] = C[i3 + 2] * tr[2]; } else { oc[o3] = C[i3]; oc[o3 + 1] = C[i3 + 1]; oc[o3 + 2] = C[i3 + 2]; }
+      oe[o4] = E[i * 4]; oe[o4 + 1] = E[i * 4 + 1]; oe[o4 + 2] = E[i * 4 + 2]; oe[o4 + 3] = E[i * 4 + 3];
     }
+    OP.length = ON.length = OC.length = o3; OE.length = o4;
     return this;
   }
 
@@ -425,13 +485,19 @@ export class GB {
     }
     this.parts = [];
     const geo = new THREE.BufferGeometry();
-    if (!this.P.length) return geo;
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.N), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.C), 3));
-    geo.setAttribute('emissive', new THREE.BufferAttribute(new Float32Array(this.E), 4));
-    this.P = []; this.N = []; this.C = []; this.E = [];
+    if (this.P.length) {
+      geo.setAttribute('position', new THREE.BufferAttribute(this.P.take(), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(this.N.take(), 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(this.C.take(), 3));
+      geo.setAttribute('emissive', new THREE.BufferAttribute(this.E.take(), 4));
+    }
+    this._release();
     return geo;
+  }
+  // return scratch buffers to the pool (the builder can keep being used: fresh buffers are taken)
+  _release() {
+    putBuf(this.P); putBuf(this.N); putBuf(this.C); putBuf(this.E);
+    this.P = getBuf(); this.N = getBuf(); this.C = getBuf(); this.E = getBuf();
   }
 }
 
