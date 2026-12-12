@@ -25,7 +25,15 @@ const FX_LABEL = { happiness: '😊 Happiness', freedom: '🗽 Freedom', rDemand
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const stripTags = (s) => String(s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+const _tpl = typeof document !== 'undefined' ? document.createElement('template') : null;
+const stripTags = (s) => {
+  s = String(s ?? '');
+  if (s.indexOf('<') < 0 && s.indexOf('&') < 0) return s.replace(/\s+/g, ' ').trim();
+  if (_tpl) { _tpl.innerHTML = s; s = _tpl.content.textContent || ''; _tpl.innerHTML = ''; } // inert: nothing loads
+  else s = s.replace(/<[^>]*>/g, '');
+  return s.replace(/\s+/g, ' ').trim();
+};
+const safeIcon = (i) => (typeof i === 'string' && i && i.length <= 8 && !/[<>&]/.test(i) ? i : '📰');
 const val = (v, g) => (typeof v === 'function' ? v(g) : v) || 0;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const isWinter = (month) => month >= 10 || month <= 1;
@@ -79,7 +87,7 @@ class EventsModule {
     game.on('headline', (h) => { if (h && h.text) this.addHeadline(h.text, h); });
     game.on('notify', (n) => {
       if (!n || n.type !== 'news' || this._selfNotify) return;
-      const t = stripTags(n.msg || ''); if (t) this.addHeadline(t, { cat: 'world', icon: n.icon || '📰' });
+      const t = stripTags(n.msg || ''); if (t) this.addHeadline(t, { cat: 'world', icon: n.icon });
     });
     this.refreshTicker(true);
   }
@@ -130,7 +138,7 @@ class EventsModule {
     const m = this.m; const s = this.s;
     const t = stripTags(text); if (!t) return null;
     if (m.log[0] && m.log[0].t === t) return m.log[0];
-    const e = { d: s.day || 0, t, c: o.cat || 'life', i: o.icon || '📰', b: o.body ? stripTags(o.body) : lede(o.cat || 'life'), h: o.hot ? 1 : 0 };
+    const e = { d: s.day || 0, t, c: o.cat || 'life', i: safeIcon(o.icon), b: o.body ? stripTags(o.body) : lede(o.cat || 'life'), h: o.hot ? 1 : 0 };
     m.log.unshift(e);
     if (m.log.length > LOG_MAX) m.log.length = LOG_MAX;
     if (o.hot) this.breaking(e);
@@ -189,7 +197,7 @@ class EventsModule {
     let items = this.composeItems(first);
     if (lead) { items = items.filter(it => it.t !== lead.t); items.unshift({ t: lead.t, i: lead.i, hot: true }); }
     const sep = '<span class="aev-sep">◆</span>';
-    L.el.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(it.i || '📰')}</span>${esc(it.t)}</span>`).join(sep) + sep;
+    L.el.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(safeIcon(it.i))}</span>${esc(it.t)}</span>`).join(sep) + sep;
     L.w = L.el.scrollWidth || 4000;
     const tw = this.track.clientWidth || window.innerWidth;
     L.x = first || lead ? 24 : (other.on ? Math.max(other.x + other.w, 0) : tw);
@@ -264,7 +272,7 @@ class EventsModule {
           <p>${esc(lede(lead.c === 'life' ? 'economy' : 'life'))}</p>
         </div>
         <div class="aev-side">
-          ${side.map(x => `<div class="aev-story"><div class="aev-kicker">${esc(x.i)} ${kick(x.c)}</div><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p></div>`).join('')}
+          ${side.map(x => `<div class="aev-story"><div class="aev-kicker">${esc(safeIcon(x.i))} ${kick(x.c)}</div><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p></div>`).join('')}
         </div>
       </div>
       <div class="aev-foot">

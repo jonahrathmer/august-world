@@ -56,7 +56,7 @@ export const HINTS = [
   },
   {
     id: 'money', cd: 240,
-    test: (c) => (!c.s.cheats && c.s.money < 2000) ? `🪙 <b>Treasury below ₳2,000.</b> Ease off construction, let taxes roll in, and build earners like {cafe}. Bankruptcy is so… European.` : null,
+    test: (c) => (!c.s.cheats && c.s.money < 2000) ? `🪙 <b>Treasury below ₳2,000.</b> Ease off construction, let taxes roll in, and build earners like {cafe} — bankruptcy is so… European.` : null,
   },
   {
     id: 'noroad', cd: 200,

@@ -12,6 +12,7 @@ import { Particles, Fireworks, buildShip, buildPlane, Parade } from './migration
 import { openPanel, openPicker, renderPanel, residentSection, injectCSS } from './migration/panel.js';
 
 const ALL = [FOUNDERS, ...CULTURES];
+const SHIP_SCALE = 1.3;
 const BY_ID = { founders: FOUNDERS, ...CULTURE_BY_ID };
 const IDS = ALL.map(c => c.id);
 const rnd = (a) => a[(Math.random() * a.length) | 0];
@@ -40,7 +41,7 @@ class Migration {
     this.pNorm = new Particles(scene, 1800, false);
     this.pAdd = new Particles(scene, 2200, true);
     this.fireworks = new Fireworks(this.pAdd);
-    this.ship = buildShip(); this.fxRoot.add(this.ship);
+    this.ship = buildShip(); this.ship.scale.setScalar(SHIP_SCALE); this.fxRoot.add(this.ship);
     this.plane = buildPlane(); this.fxRoot.add(this.plane);
     this.crowd = new Crowd(game, this);
     this.syncCrowdCultures();
@@ -309,7 +310,8 @@ class Migration {
     const cands = [];
     for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
       const i = idx(x, y); if (w.terrain[i] === T.WATER || w.terrain[i] === T.MOUNTAIN || w.owned[i] !== 1 || w.coastDist[i] !== 1) continue;
-      cands.push([x, y, (x - ax) ** 2 + (y - ay) ** 2]);
+      // prefer coast next to the city (roads nearby), then closeness to the port / capital
+      cands.push([x, y, (x - ax) ** 2 + (y - ay) ** 2 + (port ? 0 : Math.min(7, w.roadDist[i]) * 400)]);
     }
     cands.sort((a, b) => a[2] - b[2]);
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
@@ -322,7 +324,7 @@ class Migration {
         for (let r = 1.2; r < 34 && ok; r += 0.6) {
           const px = x + 0.5 + dx * r, py = y + 0.5 + dy * r;
           if (!isW(px, py)) ok = false;
-          else if (r > 2.2 && (!isW(px - dy * 0.9, py + dx * 0.9) || !isW(px + dy * 0.9, py - dx * 0.9))) ok = false;
+          else if (r > 1.8 && (!isW(px - dy * 1.3, py + dx * 1.3) || !isW(px + dy * 1.3, py - dx * 1.3))) ok = false;
         }
         if (ok) return { x, y, dx, dy };
       }
@@ -339,13 +341,14 @@ class Migration {
     ud.funnelMat.color.setHex(acc[0]); ud.stripeMat.color.setHex(acc[1] ?? 0xffffff);
     ud.flagMats.forEach((mm, k) => mm.color.setHex(acc[k % acc.length]));
     const lx = dock.x + 0.5 + dock.dx * 0.5, lz = dock.y + 0.5 + dock.dy * 0.5; // land edge
-    const stop = new THREE.Vector3(lx + dock.dx * 2.55, 0, lz + dock.dy * 2.55);
+    const SS = SHIP_SCALE, off = 2.4 * SS + 0.35;
+    const stop = new THREE.Vector3(lx + dock.dx * off, 0, lz + dock.dy * off);
     const from = new THREE.Vector3(lx + dock.dx * 38, 0, lz + dock.dy * 38);
     this.ship.visible = true; this.ship.position.copy(from);
     this.ship.rotation.set(0, Math.atan2(dock.dy, -dock.dx), 0); // bow (+x) faces -dir
     const deck = this.crowd.reservePuppets(c, 12);
-    const deckPos = deck.map((_, k) => [-1.5 + (k % 6) * 0.36 + Math.random() * 0.08, (k < 6 ? -0.2 : 0.2) + Math.random() * 0.06]);
-    this.arrival = { kind: 'ship', c, n, t: 0, phase: 'in', from, stop, dock, deck, deckPos, smokeT: 0, focus: { x: lx, z: lz } };
+    const deckPos = deck.map((_, k) => [(-1.5 + (k % 6) * 0.36 + Math.random() * 0.08) * SS, ((k < 6 ? -0.2 : 0.2) + Math.random() * 0.06) * SS]);
+    this.arrival = { kind: 'ship', c, n, t: 0, phase: 'in', from, stop, dock, deck, deckPos, smokeT: 0, focus: { x: lx + dock.dx * 4, z: lz + dock.dy * 4 } };
     return true;
   }
   startPlane(c, n, ap) {
@@ -389,12 +392,12 @@ class Migration {
       if (a.smokeT <= 0 && !paused) {
         a.smokeT = 0.12;
         const cy = Math.cos(S.rotation.y), sy = Math.sin(S.rotation.y);
-        const fx = S.position.x + cy * -1.25, fz = S.position.z - sy * -1.25;
-        this.pNorm.spawn(fx, 1.25, fz, 0.12, 0.35, 0.05, 3.2, 0.35, 0xdddddd, 0.45, 0, -0.05, 0.3);
+        const fx = S.position.x + cy * -1.25 * SHIP_SCALE, fz = S.position.z - sy * -1.25 * SHIP_SCALE;
+        this.pNorm.spawn(fx, 1.25 * SHIP_SCALE, fz, 0.12, 0.35, 0.05, 3.2, 0.35, 0xdddddd, 0.45, 0, -0.05, 0.3);
         if (a.phase !== 'dock') {
-          const bx = S.position.x + cy * -2.1, bz = S.position.z - sy * -2.1;
+          const bx = S.position.x + cy * -2.1 * SHIP_SCALE, bz = S.position.z - sy * -2.1 * SHIP_SCALE;
           for (let k = 0; k < 2; k++) this.pNorm.spawn(bx + (Math.random() - 0.5) * 0.6, 0.03, bz + (Math.random() - 0.5) * 0.6, 0, 0, 0, 2.5, 0.28, 0xffffff, 0.55, 0, 0, 0);
-          const wx = S.position.x + cy * 2.3, wz = S.position.z - sy * 2.3;
+          const wx = S.position.x + cy * 2.3 * SHIP_SCALE, wz = S.position.z - sy * 2.3 * SHIP_SCALE;
           this.pNorm.spawn(wx, 0.05, wz, (Math.random() - 0.5) * 0.5, 0.3, (Math.random() - 0.5) * 0.5, 0.8, 0.12, 0xffffff, 0.7, 0, 1, 0.5);
         }
       }
@@ -404,7 +407,7 @@ class Migration {
         for (let k = 0; k < a.deck.length; k++) {
           const [lx, lz] = a.deckPos[k];
           const wx = S.position.x + cy * lx + sy * lz, wz = S.position.z - sy * lx + cy * lz;
-          this.crowd.setPuppet(a.deck[k], wx, S.position.y + 0.29, wz, -S.rotation.y + Math.PI / 2 + (lz > 0 ? 0 : Math.PI), paused ? 0 : 2);
+          this.crowd.setPuppet(a.deck[k], wx, S.position.y + 0.29 * SHIP_SCALE, wz, S.rotation.y + (lz > 0 ? 0 : Math.PI), paused ? 0 : 2);
         }
       }
     } else {

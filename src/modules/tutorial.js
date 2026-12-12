@@ -17,8 +17,8 @@ const now = () => performance.now();
 const nm = (str) => String(str || '').replace(/\{(\w+)\}/g, (m, k) => BUILDINGS[k] ? `${BUILDINGS[k].icon || ''} ${BUILDINGS[k].name}` : m);
 const FACE = `<img class="tut-face-ico" src="${faceUrl}" alt="August"/>`;
 const HINT_GAP = 40000;           // ms between any two hints
-const CELEBRATE_MS = 2700;        // card celebration duration
-const COMPLETE_GAP = 3400;        // min ms between two goal completions (so rewards don't pile up)
+let CELEBRATE_MS = 2700;          // card celebration duration
+let COMPLETE_GAP = 3400;        // min ms between two goal completions (so rewards don't pile up)
 
 function ensureState(game) {
   const s = game.state; if (!s) return null;
@@ -435,7 +435,8 @@ export function install(game) {
     $cele.innerHTML = `<div class="stamp">✓ GOAL COMPLETE</div><h3>${g.icon} ${g.title}</h3>${g.cheer ? `<p>“${g.cheer}”</p>` : ''}${r.money ? `<div class="gain">+₳${fmt(r.money)}</div>` : ''}${r.perk ? `<div class="gperk">${r.perk.icon} Perk unlocked: ${r.perk.name}</div>` : ''}`;
     celebrating = true; el.classList.add('celebrate');
     if (t.collapsed || inspectorOpen) el.classList.remove('collapsed');
-    setTimeout(() => { el.classList.remove('celebrate'); celebrating = false; syncLayout(); render(true); }, CELEBRATE_MS);
+    const end = () => { el.classList.remove('celebrate'); celebrating = false; syncLayout(); render(true); };
+    if (CELEBRATE_MS < 5) end(); else setTimeout(end, CELEBRATE_MS);
     if (g.cinematic) cinematic(g.cinematic);
   }
 
@@ -592,5 +593,8 @@ export function install(game) {
     showHowto: () => showHowto(true),
     // QA helpers
     _ctx: ctx, _complete: () => complete(current()), _eval: () => { pass(); return evaluate(current()); },
+    _fast: (on) => { CELEBRATE_MS = on ? 1 : 2700; COMPLETE_GAP = on ? 0 : 3400; },
+    _zoneSpot: (z) => { pass(); return findZoneSpot(z); },
+    _buildSpot: (type, opts) => { pass(); return BUILDINGS[type] ? findBuildSpot(BUILDINGS[type], opts || {}) : null; },
   };
 }

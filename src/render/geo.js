@@ -524,15 +524,18 @@ export function makeCityMaterial(uniforms) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 emissive;
-varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY;`)
+varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY; varying float vTh;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vEm = emissive;
+// per-window turn-on threshold, hashed per VERTEX (identical on all corners of a window) so the
+// fragment stage never re-hashes interpolated colours (that produced speckle on some GPUs)
+vTh = fract(sin(dot(floor(emissive.rgb * 255.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 vSurf = floor(emissive.a * 0.5 + 0.001);
 vAlw = clamp(emissive.a - vSurf * 2.0, 0.0, 1.0);
 vWY = (modelMatrix * vec4(transformed, 1.0)).y;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY;
+varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY; varying float vTh;
 uniform float uNight;
 uniform float uTime;`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -544,7 +547,7 @@ if (vSurf > 0.5) {
 }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
-  float th = fract(sin(dot(vEm.rgb, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  float th = vTh;
   float onF = max(vAlw, smoothstep(th * 0.55, th * 0.55 + 0.18, uNight));
   float led = 1.0;
   if (vSurf > 3.5) led = 0.55 + 0.45 * sin(uTime * 2.2 - vWY * 5.0);
