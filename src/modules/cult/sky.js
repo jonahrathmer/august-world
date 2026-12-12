@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LAND_H, N } from '../../core/constants.js';
 import { kit } from './kit.js';
 import { makeBlimp } from './buildings.js';
+const _from = new THREE.Vector3(), _dir = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------- 5x7 dot font for skytyping
 const F = {
@@ -86,9 +87,13 @@ export class CultSky {
   }
 
   center() {
-    const S = this.game.state;
-    for (const b of Object.values(S.buildings)) if (b.type === 'residence') return { x: b.x + 1, z: b.y + 1 };
-    return { x: N / 2, z: N / 2 };
+    // cached: scanning every building each frame would allocate; re-scan only if the Residence moved/vanished
+    const S = this.game.state, c = this._c || (this._c = { x: N / 2, z: N / 2, id: null });
+    const b = c.id != null ? S.buildings[c.id] : null;
+    if (b && b.type === 'residence') { c.x = b.x + 1; c.z = b.y + 1; return c; }
+    c.id = null; c.x = N / 2; c.z = N / 2;
+    for (const k in S.buildings) { const r = S.buildings[k]; if (r.type === 'residence') { c.id = k; c.x = r.x + 1; c.z = r.y + 1; break; } }
+    return c;
   }
 
   // ---------------- blimps
@@ -115,8 +120,7 @@ export class CultSky {
     // camera-facing vertical plane, slightly beyond the camera target
     const yaw = rig.yaw;                               // camera sits at target + (cos yaw, sin yaw)*dist
     const fwd = new THREE.Vector3(-Math.cos(yaw), 0, -Math.sin(yaw));
-    const right = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(-1); // screen-right
-    right.set(Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw)); // screen-right
     const base = new THREE.Vector3(rig.tx, LAND_H, rig.tz).addScaledVector(fwd, 10);
     const top = 12 + rig.dist * 0.12;
     const start = base.clone().addScaledVector(right, -width / 2);
@@ -205,10 +209,10 @@ export class CultSky {
         s.disc.material.opacity = k;
         s.disc.scale.setScalar(0.9 + 0.04 * Math.sin(this.t * 1.3));
         // beam from the Residence to the disc
-        const from = new THREE.Vector3(c.x, LAND_H + 1.2, c.z), to = new THREE.Vector3(px, py, pz);
-        const dir = to.clone().sub(from); const len = dir.length();
+        const from = _from.set(c.x, LAND_H + 1.2, c.z);
+        const dir = _dir.set(px, py, pz).sub(from); const len = dir.length();
         s.beam.position.copy(from); s.beam.scale.set(1, len, 1);
-        s.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        s.beam.quaternion.setFromUnitVectors(_up, dir.normalize());
       }
     }
   }

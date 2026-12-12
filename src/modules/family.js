@@ -68,7 +68,17 @@ class Family {
   love(n) { const f = this.st; f.love = clamp(f.love + n, 0, 100); this.syncLoveMod(); }
   ageYears(k) { return Math.max(1, Math.floor((this.day - k.born) / 360)) ; }
   spend(c) { if (!c) return true; return this.game.sim.spend(c); }
-  angelina(msg, duration = 7500) { this.game.notify(`<b>Angelina:</b> ${msg}`, 'news', { icon: angelinaIcon(30), duration }); }
+  // Toasts with an SVG avatar: the notify event carries a plain emoji icon (other listeners such as
+  // the news ticker treat icon as text); the freshly created HUD toast is then upgraded in place.
+  avatarToast(msg, type, emoji, html, opts = {}) {
+    this.game.notify(msg, type, { ...opts, icon: emoji });
+    try {
+      const t = this.game.ui?.toasts?.lastElementChild, ti = t && t.querySelector('.ti');
+      if (ti && ti.textContent === emoji) ti.innerHTML = html;
+    } catch (e) { /* cosmetic only */ }
+  }
+  angelina(msg, duration = 7500) { this.avatarToast(`<b>Angelina:</b> ${msg}`, 'news', '👸', angelinaIcon(30), { duration }); }
+  kidToast(k, msg, type = 'good', opts = {}) { this.avatarToast(msg, type, '👶', kidIcon(k, this.day), opts); }
   buildTool(id) { try { this.game.tools.setTool('build:' + id); } catch (e) { console.error(e); } }
   adoptKidFlag(k) {
     const n = this.game.state.nation; const f = this.st;
@@ -174,7 +184,7 @@ class Family {
         f.bdays[k.name + k.born] = age;
         const y = age / 360;
         this.mod('fam_bday', { happiness: 2 }, 7);
-        this.game.notify(`🎂 Happy birthday, ${esc(k.name)}! ${y} year${y > 1 ? 's' : ''} old today. The nation gets cake; the treasury does not.`, 'good', { icon: kidIcon(k, day), duration: 7000 });
+        this.kidToast(k, `🎂 Happy birthday, ${esc(k.name)}! ${y} year${y > 1 ? 's' : ''} old today. The nation gets cake; the treasury does not.`, 'good', { duration: 7000 });
         this.game.emit('fx', { type: 'confetti', ...this.capital() });
         this.journal('🎂', `${k.name} turned ${y}.`);
       }
@@ -506,7 +516,7 @@ class Family {
       try { msg = c.apply(this, k) || ''; } catch (err) { console.error(err); }
       this.journal(e.icon, `${e.title(k, this)} — ${c.label}`);
       this.close();
-      if (msg) this.game.notify(msg, 'good', { icon: kidIcon(k, this.day), duration: 7500 });
+      if (msg) this.kidToast(k, msg, 'good', { duration: 7500 });
       if (e.special === 'flag' && c.label.startsWith('Adopt')) { this.game.emit('sfx', 'fanfare'); this.game.emit('fx', { type: 'fireworks', ...this.capital() }); }
     };
   }
@@ -519,10 +529,10 @@ class Family {
     if (b.type === 'playground' && this.count('playground') === 1 && f.arrived) {
       this.angelina(f.kids.length ? `${esc(f.kids[0].name)} has inspected the slide and declared it "acceptable".` : 'A playground? Subtle, darling. Very subtle. 😏');
     } else if (b.type === 'kindergarten' && this.count('kindergarten') === 1 && f.kids.length) {
-      this.game.notify(`🧸 ${esc(f.kids[0].name)} cut the ribbon at Little Liberty Kindergarten. With teeth.`, 'good', { icon: kidIcon(f.kids[0], this.day) });
+      this.kidToast(f.kids[0], `🧸 ${esc(f.kids[0].name)} cut the ribbon at Little Liberty Kindergarten. With teeth.`);
     } else if (b.type === 'family_park') {
       const k = f.kids[0];
-      if (k) { this.game.notify(`🎠 ${esc(k.name)}'s Park is open! The golden statue already has a pigeon on it. Democracy.`, 'good', { icon: kidIcon(k, this.day) }); this.game.emit('fx', { type: 'confetti', x: b.x + 1, y: b.y + 1 }); }
+      if (k) { this.kidToast(k, `🎠 ${esc(k.name)}'s Park is open! The golden statue already has a pigeon on it. Democracy.`); this.game.emit('fx', { type: 'confetti', x: b.x + 1, y: b.y + 1 }); }
       else if (f.arrived) this.angelina('A park named "Heir\'s Park"… with no heir. Interesting choice, Mr President. 😏');
     }
   }

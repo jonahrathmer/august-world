@@ -70,6 +70,7 @@ class EventsModule {
     game.on('gameStarted', () => this.onStart(true));
     game.on('stateLoaded', () => this.onStart(false));
     game.on('day', () => this.onDay());
+    game.on('tick', (dt) => this.tickTicker(dt));
     game.on('month', () => this.onMonth());
     game.on('budget', (lines) => this.onBudget(lines));
     game.on('milestone', (m) => this.onMilestone(m));
@@ -152,7 +153,7 @@ class EventsModule {
     st = st.slice(0, 4);
     const ever = []; for (let k = 0; k < (first ? 4 : 5); k++) ever.push({ t: this.nextEvergreen(), i: '📰' });
     // first run after start: lead with the classic
-    if (first && !recent.length) out.push({ t: 'Local man discovers he can just not pay 52% tax', i: '🗞️' });
+    if (first) out.push({ t: 'Local man discovers he can just not pay 52% tax', i: '🗞️' });
     let a = 0, b = 0;
     while (a < st.length || b < ever.length) {
       if (b < ever.length) out.push(ever[b++]);
@@ -169,33 +170,50 @@ class EventsModule {
     tk.innerHTML = `<div class="aev-label"><span class="aev-dot"></span><span class="aev-brk">BREAKING</span><span>The August Times</span></div>
       <div class="aev-track"><div class="aev-strip"></div><div class="aev-strip"></div></div><div class="aev-date"></div>`;
     root.appendChild(tk);
-    this.tk = tk; this.track = tk.querySelector('.aev-track'); this.strips = [...tk.querySelectorAll('.aev-strip')]; this.strip = this.strips[0]; this.cur = 0;
+    this.tk = tk; this.track = tk.querySelector('.aev-track'); this.lanes = [...tk.querySelectorAll('.aev-strip')].map(el => ({ el, x: 0, w: 0, on: false, px: null }));
+    tk.addEventListener('mouseenter', () => { this.hover = true; });
+    tk.addEventListener('mouseleave', () => { this.hover = false; });
     this.label = tk.querySelector('.aev-label'); this.dateEl = tk.querySelector('.aev-date');
     tk.addEventListener('click', () => { this.g.emit('sfx', 'click'); this.openPaper(); });
     this.updateDate();
   }
 
-  // Two strips leapfrog so the ticker never runs empty: when one strip's tail enters the track, the next starts.
+  // Two strips leapfrog so the ticker never runs empty: when one strip's tail has entered the track, the next
+  // strip is queued right behind it. Positions are advanced in JS from the game 'tick' (one transform write per
+  // visible strip per frame) so both strips always stay in sync, even when frames are slow.
   refreshTicker(first = false, lead = null) {
-    if (!this.strips || !this.s) return;
-    clearTimeout(this.tickTimer);
-    if (first || lead) for (const st of this.strips) st.classList.remove('run');
+    if (!this.lanes || !this.s) return;
+    if (first || lead) for (const L of this.lanes) { L.on = false; L.el.style.transform = 'translate3d(-100000px,0,0)'; }
+    const L = this.lanes.find(l => !l.on); if (!L) return;
+    const other = this.lanes.find(l => l !== L);
     let items = this.composeItems(first);
     if (lead) { items = items.filter(it => it.t !== lead.t); items.unshift({ t: lead.t, i: lead.i, hot: true }); }
     const sep = '<span class="aev-sep">◆</span>';
-    const strip = this.strips[this.cur]; this.cur ^= 1;
-    strip.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(it.i || '📰')}</span>${esc(it.t)}</span>`).join(sep) + sep;
-    strip.classList.remove('run');
-    void strip.offsetWidth; // restart animation
-    const tw = this.track.clientWidth || window.innerWidth, sw = strip.scrollWidth || 4000;
-    const from = first || lead ? 24 : tw;
-    strip.style.setProperty('--aev-from', from + 'px');
-    strip.style.setProperty('--aev-to', -sw + 'px');
-    strip.style.setProperty('--aev-dur', ((from + sw) / TICKER_SPEED).toFixed(1) + 's');
-    strip.classList.add('run');
-    const next = Math.max(2, (from + sw - tw + 30) / TICKER_SPEED);
-    this.tickTimer = setTimeout(() => this.refreshTicker(false), next * 1000);
+    L.el.innerHTML = items.map(it => `<span class="aev-item${it.hot ? ' hot' : ''}">${it.hot ? '<b>BREAKING</b>' : ''}<span class="aev-ic">${esc(it.i || '📰')}</span>${esc(it.t)}</span>`).join(sep) + sep;
+    L.w = L.el.scrollWidth || 4000;
+    const tw = this.track.clientWidth || window.innerWidth;
+    L.x = first || lead ? 24 : (other.on ? Math.max(other.x + other.w, 0) : tw);
+    L.on = true; L.px = null;
+    this.moveLane(L);
     this.updateDate();
+  }
+  moveLane(L) {
+    const px = Math.round(L.x);
+    if (px !== L.px) { L.px = px; L.el.style.transform = 'translate3d(' + px + 'px,0,0)'; }
+  }
+  tickTicker(dt) {
+    if (!this.lanes || this.hover || document.hidden) return;
+    const d = Math.min(dt, 0.1) * TICKER_SPEED;
+    const tw = this.track.clientWidth || 1;
+    let need = true;
+    for (const L of this.lanes) {
+      if (!L.on) continue;
+      L.x -= d;
+      if (L.x + L.w < 0) { L.on = false; L.el.style.transform = 'translate3d(-100000px,0,0)'; continue; }
+      this.moveLane(L);
+      if (L.x + L.w > tw) need = false; // tail not yet on screen
+    }
+    if (need) this.refreshTicker(false);
   }
 
   breaking(e) {

@@ -89,6 +89,15 @@ const IDLE = [
   'New rule: every Friday is Hawaiian-shirt day. Striped shirts remain acceptable. Encouraged.',
   'I\'ve read the whole constitution. It took four seconds. It says "chill".',
 ];
+const POP_QUIPS = [
+  [1, 'Our first citizen! Welcome. Your complimentary portrait of me is in the mail.'],
+  [25, '25 citizens. In Denmark that would already be a municipality with its own tax office.'],
+  [60, 'Population 60 — already more people than read my geopolitics threads.'],
+  [250, '250 citizens and not ONE has asked me to fill out a form. I\'m emotional.'],
+  [750, '750 people chose this over Denmark. I\'m not crying, it\'s the humidity.'],
+  [1500, '1,500 citizens. Time to think about a dynasty… Angelina? …Angelina?'],
+  [3500, '3,500 people! I should build a bigger statue. For them. Obviously for them.'],
+];
 const ZONE_QUIPS = {
   1: 'Homes! Future admirers need somewhere to hang my portrait.',
   2: 'Shops! Mostly selling my merch, I assume. Rightly.',
@@ -172,7 +181,7 @@ export class HUD {
     this.portraitHooks = [];
     this.openCat = null;
     this.mood = {};             // current portrait reaction flags
-    this.sayBusyUntil = 0; this.idleT = 0; this.nextIdle = 140 + Math.random() * 60;
+    this.sayBusyUntil = 0; this.idleT = 0; this.sayQueue = []; this.nextIdle = 140 + Math.random() * 60;
     this.factIdx = Math.floor(Math.random() * FUN_FACTS.length);
     this.build();
     game.on('notify', (n) => this.toast(n));
@@ -185,6 +194,7 @@ export class HUD {
     game.on('zoned', (e) => this.firstTime('zone' + (e && e.z), ZONE_QUIPS[e && e.z]));
     game.on('sfx', (n) => {
       if (n === 'war') this.pulseAvatar('m-alarm', 4000);
+      else if (n === 'bulldoze') this.firstTime('bulldoze', 'Bulldozed. In Denmark that takes a six-month hearing and a bat survey.');
       else if (n === 'road') this.firstTime('road', 'Roads! Built without a single environmental impact study. Feels illegal. Isn\'t.');
     });
     this.lastUpd = 0;
@@ -475,6 +485,14 @@ export class HUD {
     if (this._lastMoney != null && s.money - this._lastMoney > 400 && !s.cheats) this.pulse($('tb-coin'), 'spin', 900);
     this._lastMoney = s.money;
     this.updateMood();
+    if (g.started && (st.pop || 0) > 0) {
+      const v = this.vs; const k = v.popQ || 0;
+      if (k < POP_QUIPS.length && st.pop >= POP_QUIPS[k][0]) {
+        let j = k; while (j + 1 < POP_QUIPS.length && st.pop >= POP_QUIPS[j + 1][0]) j++;
+        v.popQ = j + 1;
+        if (performance.now() > this.sayBusyUntil) this.say(POP_QUIPS[j][1]);
+      }
+    }
     if (this.inspected) this.renderInspector();
     if (this.modalKind === 'budget') this.renderBudget();
   }
@@ -511,10 +529,15 @@ export class HUD {
   pulse(el, cls, ms) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['_t' + cls]); el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms); }
   pulseAvatar(cls, ms) { this.pulse(this.av, cls, ms); }
 
-  say(text, { ms, force } = {}) {
+  say(text, { ms, force, now: immediate } = {}) {
     if (!text || !this.bubble) return;
     const now = performance.now();
     if (!force && this.modalKind) return;            // don't talk over modals
+    // still talking? queue it (max 3 pending lines) — August finishes his sentences
+    if (!immediate && now < this.sayBusyUntil - 1200 && !this.bubble.classList.contains('hidden')) {
+      if (this.sayQueue.length < 3 && !this.sayQueue.some(q => q[0] === text)) this.sayQueue.push([text, { ms, force, now: true }]);
+      return;
+    }
     const span = this.bubble.querySelector('span');
     span.innerHTML = esc(text);
     this.bubble.classList.remove('hidden', 'out');
@@ -549,7 +572,8 @@ export class HUD {
     if (d.id === 'statue') { this.pulseAvatar('m-coronate', 6000); }
   }
   idle(dt) {
-    const g = this.game; if (!g.started || g.paused || this.modalKind) return;
+    const g = this.game;
+    if (this.sayQueue.length && performance.now() > this.sayBusyUntil - 300) { const [t, o] = this.sayQueue.shift(); this.say(t, o); return; } if (!g.started || g.paused || this.modalKind) return;
     this.idleT += dt;
     if (this.idleT > this.nextIdle && performance.now() > this.sayBusyUntil + 20000) {
       this.idleT = 0; this.nextIdle = 150 + Math.random() * 90;
@@ -725,7 +749,17 @@ export class HUD {
   }
 
   openBudget() {
-    this.openModal({ title: '🪙 The August Treasury', kind: 'budget', width: 640 });
+    const s = this.game.state, before = { ...s.taxes };
+    this.openModal({ title: '🪙 The August Treasury', kind: 'budget', width: 640, onClose: () => {
+      const t = s.taxes, up = ['r', 'c', 'i'].some(k => t[k] > before[k]), down = ['r', 'c', 'i'].some(k => t[k] < before[k]);
+      const mx = Math.max(t.r, t.c, t.i);
+      setTimeout(() => {
+        if (up && mx >= 13) this.say('Who raised taxes to ' + mx + '%?! …Was it me? It was my Danish half. I\'ve had a word with it.', { force: true });
+        else if (up) this.say('Taxes up?! Fine. But I\'m wearing a disappointed face about it.', { force: true });
+        else if (down && Math.min(t.r, t.c, t.i) === 0) this.say('Zero percent. Pure freedom. I may need a moment.', { force: true });
+        else if (down) this.say('Taxes down! Somewhere in Copenhagen an accountant just fainted.', { force: true });
+      }, 250);
+    } });
     this.renderBudget(true);
   }
   renderBudget(first) {

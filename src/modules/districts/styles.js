@@ -446,11 +446,11 @@ D.japanese = (g, o, kind) => {
   if (L === 1) {
     if (kind === 'res') {
       eave(g, B.cx, B.wallTop - 0.01, B.cz, B.sx, B.sz, 0x3b4252, 0x3b4252, 0.05, 0.05);
-      noren(g, B.cx, B.wallTop * 0.55, B.z1, 0.1);
+      noren(B.cx, B.wallTop * 0.55, B.z1, 0.1);
       vending(g, B.x1 + 0.05 > 0.95 ? 0.9 : B.x1 + 0.05, 0.9, 0xf4f4f4, 0x9fd8ff);
       g.cyl(0.12, 0, 0.88, 0.008, 0.01, 0.08, 4, 0x6b4a2b); g.cone(0.12, 0.06, 0.88, 0.05, 0.06, 6, 0x2f6b3f);
     } else {
-      noren(g, B.cx, B.wallTop * 0.6, B.z1, B.sx * 0.5);
+      noren(B.cx, B.wallTop * 0.6, B.z1, B.sx * 0.5);
       g.cyl(B.x0 + 0.06, B.wallTop * 0.35, B.z1 + 0.04, 0.03, 0.03, 0.07, 7, 0xd52b1e, 0xff4a2a); // akachochin
       blade(g, B.x1 - 0.02, B.wallTop * 0.25, B.z1, Math.max(0.25, B.wallTop * 0.8), 0x111111, pick(neon, v));
       vending(g, 0.18, 0.92, 0xd52b1e, 0xffffff); vending(g, 0.26, 0.92, 0x2a6fdb, 0xbfe6ff);

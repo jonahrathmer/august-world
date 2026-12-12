@@ -192,9 +192,10 @@ export function stripedAwning(g, x0, x1, y, z0, depth, colA, colB, n = 6) {
 const GR = 24, GC = 1 / GR;
 const _hf = new Float32Array(GR * GR), _ha = new Float32Array(GR * GR), _lab = new Int32Array(GR * GR);
 export function body(g, level = 1, w = 1, h = 1) {
-  const P = g.P || [], Nn = g.N || [];
+  // GB stores flat arrays either as plain arrays or as growable typed buffers ({a, length})
+  const P = (g.P && g.P.a) || g.P || [], Nn = (g.N && g.N.a) || g.N || [];
   _hf.fill(0); _ha.fill(0);
-  const triCount = P.length / 9;
+  const triCount = Math.floor(((g.P && g.P.length) || 0) / 9);
   for (let t = 0; t < triCount; t++) {
     const o = t * 9, ny = Nn[o + 1];
     if (ny < 0.3) continue;
@@ -300,7 +301,7 @@ export function signTexture(text, { bg = '#b3261e', fg = '#ffd34d', font = '800 
     let fs = parseInt(font.match(/(\d+)px/)[1], 10);
     while (x.measureText(text).width > w * 0.9 && fs > 10) { fs -= 2; x.font = font.replace(/\d+px/, fs + 'px'); }
     x.fillText(text, w / 2, sub ? h * 0.4 : h * 0.53);
-    if (sub) { x.font = subFont; x.globalAlpha = 0.9; x.fillText(sub, w / 2, h * 0.78); x.globalAlpha = 1; }
+    if (sub) { x.font = subFont; let sf = parseInt(subFont.match(/(\d+)px/)[1], 10); while (x.measureText(sub).width > w * 0.9 && sf > 9) { sf -= 2; x.font = subFont.replace(/\d+px/, sf + 'px'); } x.globalAlpha = 0.9; x.fillText(sub, w / 2, h * 0.78); x.globalAlpha = 1; }
   }
   t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   _texCache.set(key, t);

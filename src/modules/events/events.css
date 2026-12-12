@@ -31,8 +31,6 @@
   mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 calc(100% - 40px), transparent 100%); }
 .aev-strip { position: absolute; top: 0; left: 0; transform: translate3d(-100000px,0,0); height: 100%; display: flex; align-items: center; white-space: nowrap; will-change: transform;
   font: 500 13.5px/1 var(--serif); }
-.aev-strip.run { animation: aevScroll var(--aev-dur, 60s) linear 1 forwards; }
-@keyframes aevScroll { from { transform: translate3d(var(--aev-from, 1600px), 0, 0); } to { transform: translate3d(var(--aev-to, -4000px), 0, 0); } }
 .aev-item { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; }
 .aev-item .aev-ic { font-size: 13px; filter: saturate(.9); }
 .aev-item.hot { font-weight: 700; }

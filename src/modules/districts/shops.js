@@ -349,7 +349,7 @@ export const SHOPS = [
   { id: 'in_bollywood', culture: 'indian', name: 'Bollywood Cinema', icon: '🎥', size: [2, 2], cost: 4000, upkeep: 40, unlockPop: 300,
     fx: { service: 'fun', radius: 10, income: 500, tourism: 20, happiness: 1, jobs: 25, attract: 3 },
     desc: '3 h 40 min films, 9 dance numbers and an intermission samosa. Spontaneous synchronised dancing in the aisles is mandatory.',
-    sign: [{ t: 'BOLLYWOOD', s: 'NOW SHOWING: "AUGUST 3: TAX RETURN"', bg: '#8e0e3a', fg: '#ffd34d', x: 1, y: 0.9, z: 1.66, w: 1.3, h: 0.22, border: '#ffd34d' }],
+    sign: [{ t: 'BOLLYWOOD', s: 'now showing: AUGUST 3 — TAX RETURN', bg: '#8e0e3a', fg: '#ffd34d', x: 1, y: 0.9, z: 1.66, w: 1.3, h: 0.22, border: '#ffd34d' }],
     anim: 'marquee',
     model(g) {
       g.box(1, 0, 0.95, 1.7, 0.9, 1.3, 0xffe5b4);
@@ -392,7 +392,7 @@ export const SHOPS = [
   { id: 'jp_karaoke', culture: 'japanese', name: 'Karaoke Box', icon: '🎤', size: [1, 1], cost: 800, upkeep: 5,
     fx: { service: 'fun', radius: 5, income: 120, jobs: 4, attract: 1 },
     desc: 'Private rooms, unlimited melon soda, and a salaryman crying through "My Way" at 4 am. Tambourines provided, dignity not.',
-    sign: [{ t: 'KARAOKE', s: 'カラオケ · rooms ¥ free tambourine', bg: '#14003a', fg: '#ff4fd8', x: 0.5, y: 0.9, z: 0.79, w: 0.6, h: 0.14 }],
+    sign: [{ t: 'KARAOKE', s: 'カラオケ · free tambourine · no shame', bg: '#14003a', fg: '#ff4fd8', x: 0.5, y: 0.9, z: 0.812, w: 0.6, h: 0.14 }],
     anim: 'disco',
     model(g) {
       g.box(0.5, 0, 0.5, 0.74, 1.0, 0.6, 0x2a2a3a);
@@ -405,7 +405,7 @@ export const SHOPS = [
   { id: 'jp_capsule', culture: 'japanese', name: 'Capsule Hotel', icon: '🛏️', size: [1, 1], cost: 1200, upkeep: 10,
     fx: { tourism: 12, income: 160, rDemand: 2, jobs: 4, attract: 1 },
     desc: 'Sleep in a high-tech drawer: 1.2 m² of pure efficiency. Includes slippers, pyjamas and complimentary existential reflection.',
-    sign: [{ t: 'CAPSULE', s: 'HOTEL · 1.2 m² of luxury', bg: '#ffffff', fg: '#bc002d', x: 0.5, y: 1.0, z: 0.8, w: 0.6, h: 0.12 }],
+    sign: [{ t: 'CAPSULE', s: 'HOTEL · 1.2 m² of luxury', bg: '#ffffff', fg: '#bc002d', x: 0.5, y: 1.0, z: 0.815, w: 0.6, h: 0.12 }],
     model(g) {
       g.box(0.5, 0, 0.5, 0.74, 1.1, 0.6, 0xf2efe9);
       for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) { const x = 0.23 + c * 0.18, y = 0.12 + r * 0.13; g.box(x, y, 0.8, 0.15, 0.1, 0.01, 0xdcd6cc); g.cyl(x, y + 0.05, 0.806, 0.035, 0.035, 0.002, 8, 0x223344, (r * 4 + c) % 3 ? 0xffe2b0 : null); }
@@ -697,7 +697,7 @@ function makeExtra(s, b, game) {
   const inner = new THREE.Group(); pivot.add(inner);
   pivot.position.set(b.w / 2, 0, b.h / 2); inner.position.set(-b.w / 2, 0, -b.h / 2);
   for (const sg of s.sign || []) {
-    const m = signMesh(sg.t, { bg: sg.bg, fg: sg.fg, border: sg.border || null, sub: sg.s || null, font: sg.font || undefined, w: sg.w2 || (sg.w / sg.h > 3 ? 512 : 256), h: sg.w2 || 128 }, sg.w, sg.h);
+    const m = signMesh(sg.t, { bg: sg.bg, fg: sg.fg, border: sg.border || null, sub: sg.s || null, font: sg.font || undefined, w: sg.w2 || Math.min(1024, Math.max(128, Math.round(128 * sg.w / sg.h / 32) * 32)), h: sg.w2 || 128 }, sg.w, sg.h);
     m.position.set(sg.x, sg.y, sg.z); if (sg.ry) m.rotation.y = sg.ry;
     if (sg.scroll) { m.material = m.material.clone(); m.material.map = m.material.map.clone(); m.material.map.wrapS = THREE.RepeatWrapping; m.material.map.needsUpdate = true; m.userData.scroll = true; }
     inner.add(m);

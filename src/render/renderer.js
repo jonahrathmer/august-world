@@ -443,7 +443,7 @@ export class Gfx {
 
     // post-fx tuning
     if (this.bloom) {
-      this.bloom.strength = 0.16 + night * 0.62 + golden * 0.08;
+      this.bloom.strength = 0.16 + night * 0.5 + golden * 0.08;
       this.bloom.threshold = 0.92 - night * 0.38;
       this.bloom.radius = 0.38 + night * 0.25;
     }

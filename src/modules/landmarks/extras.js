@@ -303,7 +303,6 @@ reg('spaceport', (b, game) => {
 });
 
 // ======================================================================= STADIUM: floodlights at night
-let fieldGlow = null;
 reg('stadium', (b, game) => {
   const k = kit(game);
   return mount(b, (g) => {
@@ -313,13 +312,10 @@ reg('stadium', (b, game) => {
       const x = 2 + Math.cos(a) * 1.85, z = 2 + Math.sin(a) * 1.85;
       const tx = -Math.cos(a), tz = -Math.sin(a);
       for (let j = -1; j <= 1; j++) pts.push({ p: [x + tx * 0.04 - tz * j * 0.09, 1.56, z + tz * 0.04 + tx * j * 0.09], c: 0xf2f6ff, s: 0.3, day: 0.0 });
-      g.add(k.beam([x, 1.55, z], [2, 0.12, 2], 0.08, 0.95, 0xeef4ff, 0.14));
+      g.add(k.beam([x, 1.55, z], [2 - Math.cos(a) * 0.3, 0.8, 2 - Math.sin(a) * 0.3], 0.08, 0.85, 0xeef4ff, 0.11));
     }
     g.add(k.glow(pts));
-    if (!fieldGlow) fieldGlow = new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const fg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4).rotateX(-PI / 2), fieldGlow);
-    fg.position.set(2, 0.17, 2); fg.userData.noShadow = true; g.add(fg);
-    return () => { fieldGlow.opacity = (game.gfx.night || 0) * 0.22; };
+    return null;
   });
 });
 

@@ -217,7 +217,7 @@ small.mut, .mut { color: var(--mut); font-weight: 500; }
 .pause-banner span { font-size: 13px; color: #e9dfc2; }
 .pause-banner i { color: var(--mut); }
 #ui.is-paused .toasts { top: 132px; }
-#ui.has-banner .toasts { top: 290px; }
+#ui.has-banner .toasts { top: 345px; }
 #ui.is-paused .milestone { top: 140px; }
 @media (max-width: 1440px) { .milestone h2 { font-size: 25px; } .ms-photo, .ms-photo img { width: 96px; height: 96px; } .ms-crown { left: 20px; top: -30px; width: 56px; height: 34px; } }
 .toasts { transition: top .35s ease; }

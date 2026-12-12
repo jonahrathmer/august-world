@@ -38,7 +38,7 @@ export class CultUI {
     el.onmouseenter = () => { hover = true; el.classList.add('hold'); }; el.onmouseleave = () => { hover = false; el.classList.remove('hold'); };
     const iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); return; } if (!hover && !this.game.paused) left -= 0.25; if (left <= 0) { clearInterval(iv); close(); } }, 250);
     this.cards.prepend(el);
-    while (this.cards.children.length > 3) this.cards.lastChild.remove();
+    while (this.cards.children.length > 2) this.cards.lastChild.remove();
     return { el, close };
   }
 
