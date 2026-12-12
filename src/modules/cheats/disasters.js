@@ -577,6 +577,7 @@ export class Disasters {
       col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.scale(1.15, 1.75, 1);
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.92, emissive: 0x0a2a3a, emissiveIntensity: 0.6, side: THREE.DoubleSide });
     const wave = new THREE.Mesh(geo, mat); wave.castShadow = false; wave.renderOrder = 3;
@@ -621,7 +622,7 @@ export class Disasters {
         if (hS > 0.15) for (let q = 0; q < 4; q++) {
           const o = (Math.random() - 0.5) * WIDTH * 0.95, bend = (o / (WIDTH / 2)) ** 2 * 7;
           const x = fx + perp.x * o - dir.x * (bend - 0.8), z = fz + perp.y * o - dir.y * (bend - 0.8);
-          spray.emit(x, 3.0 * hS + Math.random() * 0.5, z, dir.x * 3 + (Math.random() - 0.5), 1.5 + Math.random() * 1.5, dir.y * 3 + (Math.random() - 0.5), 0.9);
+          spray.emit(x, 5.2 * hS + Math.random() * 0.6, z, dir.x * 3 + (Math.random() - 0.5), 1.5 + Math.random() * 1.5, dir.y * 3 + (Math.random() - 0.5), 0.9);
         }
         spray.update(dt);
         // smash beachfront buildings the crest passes over
