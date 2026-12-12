@@ -1,0 +1,89 @@
+// The Game object ties everything together. Modules receive `game` and use its API:
+//   game.on(ev, fn) / game.emit(ev, ...args)       event bus (see core/bus.js)
+//   game.state                                      serializable state (money, stats, nation, mods...)
+//   game.world / game.sim / game.gfx / game.city / game.terrain / game.tools / game.ui
+//   game.notify(msg, type='info'|'good'|'bad'|'news', opts)
+//   game.save() / game.load()
+import { Bus } from './bus.js';
+import { World } from './world.js';
+import { Sim, newState, dateOf } from './sim.js';
+import { SEC_PER_DAY, SEC_PER_VISUAL_DAY, N } from './constants.js';
+import { BUILDINGS } from './catalog.js';
+
+const SAVE_KEY = 'august-republic-save-v1';
+
+export class Game {
+  constructor() {
+    this.bus = new Bus();
+    this.speed = 1; this.paused = false;
+    this.dayAcc = 0;
+    this.modules = {};
+    this.started = false;
+    this.treesDirty = false; this.treeTimer = 0;
+  }
+  on(ev, fn) { return this.bus.on(ev, fn); }
+  emit(ev, ...a) { this.bus.emit(ev, ...a); }
+  notify(msg, type = 'info', opts = {}) { this.emit('notify', { msg, type, ...opts }); }
+  get date() { return dateOf(this.state.day); }
+
+  newWorld(opts = {}) {
+    this.state = newState(opts);
+    this.state.seed = opts.seed ?? Math.floor(Math.random() * 1e6);
+    this.world = new World(this.state.seed, opts.climate || 'tropical');
+    this.world.generate();
+    this.sim = new Sim(this);
+  }
+
+  // place starting capital & a road stub
+  foundCapital() {
+    const c = N / 2;
+    const x = c - 1, y = c - 1;
+    this.sim._create('residence', x, y, { level: 1 });
+    const path = []; for (let k = -6; k <= 7; k++) path.push([c + k, c + 1]);
+    const money = this.state.money; this.sim.buildRoad(path); this.state.money = money;
+    this.sim.computePower(); this.sim.computeServices(); this.sim.computeStats();
+  }
+
+  hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } }
+  save(silent = false) {
+    try {
+      const data = { state: this.state, world: this.world.serialize(), t: Date.now() };
+      this.emit('beforeSave', data);
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      if (!silent) this.notify('Game saved 💾', 'good');
+      return true;
+    } catch (e) { console.error(e); if (!silent) this.notify('Save failed: ' + e.message, 'bad'); return false; }
+  }
+  loadSaveData() {
+    try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  }
+  loadFrom(data) {
+    this.state = data.state;
+    this.world = World.deserialize(data.world);
+    // restore building tile occupancy
+    for (const b of Object.values(this.state.buildings)) {
+      if (!BUILDINGS[b.type]) { delete this.state.buildings[b.id]; continue; }
+      for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) this.world.bld[yy * N + xx] = b.id;
+    }
+    this.sim = new Sim(this);
+    this.sim.computePower(); this.sim.computeServices(); this.sim.computeStats();
+  }
+  deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
+
+  setSpeed(s) { this.speed = s; this.paused = s === 0; this.emit('speed', s); }
+
+  update(dt) {
+    if (!this.started) return;
+    const sp = this.paused ? 0 : this.speed;
+    if (sp > 0) {
+      this.dayAcc += dt * sp;
+      let n = 0;
+      while (this.dayAcc >= SEC_PER_DAY && n < 4) { this.dayAcc -= SEC_PER_DAY; this.sim.dailyTick(); n++; }
+      if (this.dayAcc > SEC_PER_DAY * 4) this.dayAcc = 0;
+      this.gfx.setTimeOfDay(this.gfx.timeOfDay + dt * Math.min(sp, 3) / SEC_PER_VISUAL_DAY);
+    }
+    this.treeTimer += dt;
+    if (this.treesDirty && this.treeTimer > 1.2) { this.treesDirty = false; this.treeTimer = 0; this.terrain.buildTrees(); }
+    this.emit('tick', dt);
+  }
+}
