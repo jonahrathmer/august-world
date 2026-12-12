@@ -4,6 +4,7 @@
 //   game.world / game.sim / game.gfx / game.city / game.terrain / game.tools / game.ui
 //   game.notify(msg, type='info'|'good'|'bad'|'news', opts)
 //   game.save() / game.load()
+import { Director } from './director.js';
 import { Bus } from './bus.js';
 import { World } from './world.js';
 import { Sim, newState, dateOf } from './sim.js';
@@ -15,6 +16,7 @@ const SAVE_KEY = 'august-republic-save-v1';
 export class Game {
   constructor() {
     this.bus = new Bus();
+    this.director = new Director(this);
     this.speed = 1; this.paused = false;
     this.dayAcc = 0;
     this.modules = {};
@@ -75,6 +77,7 @@ export class Game {
 
   update(dt) {
     if (!this.started) return;
+    this.director.update(dt);
     const sp = this.paused ? 0 : this.speed;
     if (sp > 0) {
       this.dayAcc += dt * sp;

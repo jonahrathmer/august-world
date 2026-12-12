@@ -5,6 +5,15 @@
 //   medium : HDR composer (4x MSAA) + bloom + final grade pass (tone map, S-curve, split-tone, vignette), 2k PCF shadows.
 //   high   : medium + half-res GTAO ambient occlusion, soft 2k shadows, pixel ratio up to 1.5.
 //   ultra  : high + 4k shadows, full-res AO, tilt-shift miniature DOF (gfx.setTiltShift), pixel ratio up to 2.
+//
+// Performance notes:
+//   * the shadow map renders ONCE per frame (autoUpdate off, needsUpdate set in frame()); before, every
+//     renderer.render of the main scene (RenderPass + the GTAO g-buffer pass) re-rendered all shadow casters.
+//   * city chunks cast shadows through cheap block proxies (cityMesh / perf/lod.js), not their full geometry.
+//   * high: GTAO reconstructs normals from the main pass depth (resolved from the MSAA target) instead of
+//     re-rendering the whole scene into a normal g-buffer. ultra keeps the g-buffer pass for the crispest AO.
+//   * first run without a saved choice: Intel HD/UHD and mobile GPUs start at 'medium'; the fps watchdog steps
+//     ultra -> high -> high @1x pixel ratio -> medium (-> low only when really slow) and notifies once.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -180,7 +189,18 @@ export class Gfx {
     this.quality = QUALITIES.includes(s.quality) ? s.quality : 'high';
     this.tiltShift = s.tiltShift ?? true;
     this.toneMap = s.toneMap || 'agx'; // 'agx' (default: soft, filmic) | 'aces' (punchy) | 'neutral'
+    this.prCap = 0; // >0: extra pixel-ratio cap set by the fps watchdog
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
+    this.gpu = (() => {
+      try { const gl = r.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); return String((ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || ''); } catch { return ''; }
+    })();
+    this.isSoftware = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpu);
+    // weak = older Intel HD/UHD iGPUs and phone/tablet GPUs (Iris Xe, Radeon iGPUs and Apple M-series stay 'high')
+    this.gpuTier = this.isSoftware ? 'software' : (/\bintel\b.*\b(u?hd|gma)\b.*graphics|mali|adreno|powervr|apple a\d/i.test(this.gpu) ? 'weak' : 'normal');
+    if (!s.qualityChosen && this.gpuTier === 'weak' && (this.quality === 'high' || this.quality === 'ultra')) {
+      this.quality = 'medium';
+      if (game.state?.settings) { s.quality = 'medium'; s.qualityAuto = 'gpu'; }
+    }
     r.setPixelRatio(this.pixelRatioFor(this.quality));
     r.setSize(window.innerWidth, window.innerHeight);
     r.shadowMap.enabled = this.quality !== 'low';
@@ -191,9 +211,12 @@ export class Gfx {
     r.info.autoReset = false;
     container.appendChild(r.domElement);
     r.domElement.id = 'game-canvas';
-    this.isSoftware = (() => {
-      try { const gl = r.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); const s = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''; return /swiftshader|llvmpipe|software/i.test(s || ''); } catch { return false; }
-    })();
+    // count shadow-map work separately (gfx.stats.shadowCalls / shadowTris)
+    this._sh = { calls: 0, tris: 0 };
+    {
+      const sm = r.shadowMap, smRender = sm.render.bind(sm), inf = r.info.render;
+      sm.render = (lights, scene, camera) => { const c0 = inf.calls, t0 = inf.triangles; smRender(lights, scene, camera); this._sh.calls += inf.calls - c0; this._sh.tris += inf.triangles - t0; };
+    }
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xbfd9ee, 140, 420);
@@ -265,7 +288,8 @@ export class Gfx {
   // ---------------------------------------------------------------- quality
   pixelRatioFor(q) {
     const dpr = window.devicePixelRatio || 1;
-    return Math.min(dpr, q === 'ultra' ? 2 : q === 'high' ? 1.5 : q === 'medium' ? 1.25 : 1);
+    const cap = q === 'ultra' ? 2 : q === 'high' ? 1.5 : q === 'medium' ? 1.25 : 1;
+    return Math.min(dpr, this.prCap > 0 ? Math.min(cap, this.prCap) : cap);
   }
   toneMappingConst() { return this.toneMap === 'agx' ? THREE.AgXToneMapping : this.toneMap === 'neutral' ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; }
   setToneMapping(kind) {
@@ -274,7 +298,8 @@ export class Gfx {
     this.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
   }
   configureShadows() {
-    const sm = this.quality === 'ultra' ? 4096 : 2048;
+    // ultra 4k soft, high 2k soft, medium 1.5k hard PCF (fill rate / bandwidth on iGPUs); the frustum follows the camera
+    const sm = this.quality === 'ultra' ? 4096 : this.quality === 'high' ? 2048 : 1536;
     const sh = this.sun.shadow;
     if (sh.mapSize.x !== sm) { sh.mapSize.set(sm, sm); if (sh.map) { sh.map.dispose(); sh.map = null; } }
     sh.radius = this.quality === 'ultra' ? 3 : 2;
@@ -290,6 +315,9 @@ export class Gfx {
     if (this.quality === 'low') return;
     const size = r.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    // high: GTAO reads the main pass depth (MSAA-resolved into this texture) and reconstructs normals from it
+    const depthAO = this.quality === 'high' && this.aoFromDepth !== false;
+    if (depthAO) rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
     this.composer = new EffectComposer(r, rt);
     this.composer.setPixelRatio(r.getPixelRatio());
     this.composer.setSize(window.innerWidth, window.innerHeight); // fixes pass sizes (rt passed in drawing-buffer px)
@@ -304,12 +332,24 @@ export class Gfx {
       g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: half ? 6 : 8, rings: 2, samples: half ? 12 : 16 });
       g.blendIntensity = 0.85;
       g.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-2, -6, -2), new THREE.Vector3(N + 2, 40, N + 2)));
+      if (depthAO) {
+        // no g-buffer pass: depth from the scene render (the composer ping-pongs, so bind whichever target the
+        // RenderPass just drew into), normals reconstructed in the GTAO / denoise shaders
+        g.setGBuffer(rt.depthTexture);
+        g.gtaoMaterial.needsUpdate = true; g.pdMaterial.needsUpdate = true;
+        const baseRender = g.render.bind(g);
+        g.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
+          const dt = readBuffer && readBuffer.depthTexture;
+          if (dt) { g.gtaoMaterial.uniforms.tDepth.value = dt; g.pdMaterial.uniforms.tDepth.value = dt; }
+          baseRender(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+        };
+      }
       // keep the sky dome, particles and other transparent fx out of the AO g-buffer (water stays: it is the visible surface)
       const cache = g._visibilityCache;
       g.overrideVisibility = function () {
         this.scene.traverse((o) => {
           const m = o.material;
-          const hide = o.isPoints || o.isLine || o.isSprite || o.userData.noAO || (m && !Array.isArray(m) && m.transparent && !o.userData.aoKeep);
+          const hide = o.isPoints || o.isLine || o.isSprite || o.userData.noAO || o.userData.shadowProxy || (m && !Array.isArray(m) && m.transparent && !o.userData.aoKeep);
           cache.set(o, o.visible);
           if (hide) o.visible = false;
         });
@@ -335,9 +375,12 @@ export class Gfx {
     if (this.tiltH) this.tiltH.enabled = this.tiltV.enabled = this.tiltShift;
   }
 
-  setQuality(q) {
+  setQuality(q, opts = {}) {
     if (!QUALITIES.includes(q)) q = 'high';
-    this.quality = q; if (this.game.state?.settings) this.game.state.settings.quality = q;
+    if (!opts.auto) this.prCap = 0;
+    this.quality = q;
+    const st = this.game.state?.settings;
+    if (st) { st.quality = q; if (!opts.auto) { st.qualityChosen = true; delete st.qualityAuto; } }
     this.renderer.setPixelRatio(this.pixelRatioFor(q));
     const wasShadow = this.renderer.shadowMap.enabled;
     this.renderer.shadowMap.enabled = q !== 'low';
@@ -521,15 +564,23 @@ export class Gfx {
     this.stats.fps = fps;
     if (f.warmup > 0) { f.warmup--; return; }
     if (!this.autoQuality || this.isSoftware || this.game.state?.settings?.autoQuality === false || document.hidden) { f.slow = 0; return; }
-    f.slow = fps < 35 ? f.slow + 1 : 0;
+    // ladder: ultra -> high -> high @1x pixel ratio -> medium -> low (the last step only when really slow)
     const qi = QUALITIES.indexOf(this.quality);
+    const limit = this.quality === 'medium' ? 26 : 35;
+    f.slow = fps < limit ? f.slow + 1 : 0;
     if (f.slow >= 6 && qi > 0) {
       f.slow = 0; f.warmup = 4;
-      const nq = QUALITIES[qi - 1];
-      this.setQuality(nq);
+      let label;
+      if (this.quality === 'high' && !this.prCap && this.pixelRatioFor('high') > 1) {
+        this.prCap = 1; this.setQuality('high', { auto: true }); label = 'high (1× resolution)';
+      } else {
+        const nq = QUALITIES[qi - 1];
+        this.setQuality(nq, { auto: true }); label = nq;
+      }
+      if (this.game.state?.settings) this.game.state.settings.qualityAuto = 'fps';
       if (!f.notified) {
         f.notified = true;
-        this.game.notify?.(`Graphics eased to “${nq}” so your republic runs buttery smooth. Change it any time in ⚙ Settings.`, 'info', { icon: '🎛️' });
+        this.game.notify?.(`Graphics eased to “${label}” so your republic runs buttery smooth. Change it any time in ⚙ Settings.`, 'info', { icon: '🎛️' });
       }
     }
   }
@@ -547,9 +598,14 @@ export class Gfx {
     this.sky.position.copy(this.camera.position);
     for (const fn of this.updaters) { try { fn(dt, t); } catch (e) { console.error(e); } }
     this.renderer.info.reset();
+    this._sh.calls = 0; this._sh.tris = 0;
     this.updateEnvironment(false);
+    // shadow map: exactly once per frame, on the first render of the main scene (not again in the AO pass)
+    const sm = this.renderer.shadowMap;
+    sm.autoUpdate = false; sm.needsUpdate = sm.enabled;
     if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
     this.stats.calls = this.renderer.info.render.calls; this.stats.tris = this.renderer.info.render.triangles;
+    this.stats.shadowCalls = this._sh.calls; this.stats.shadowTris = this._sh.tris;
     this.watchFps(dt);
   }
 }

@@ -85,3 +85,10 @@ Inject module CSS via a `<style>` tag or an imported `.css` file named after the
 - EXTRAS objects: set `userData.noShadow` (on the root or a mesh) to skip shadow flags; geometries with `geometry.userData.shared` or roots with `userData.sharedGeo` are not disposed on removal; optional `userData.dispose()` is called on removal.
 - `game.migration` (migration module): `wave(cultureId,{mode})`, `invite(cultureId,[x,y])`, `startFestival(id)`, `runCampaign(i)`, `toggleVisa(id)`, `debugInfo()`; communities in `state.mods.migration.comm`.
 - `game.districts` (districts module): `cultureAt(x,y)`, `tileCounts()`, `paint(...)`, `CULTURES`, `SHOPS_BY_CULTURE`...
+
+## Pacing director (game.director) — REQUIRED for story modals and recurring toasts
+See src/core/director.js. Before opening any story modal (cabinet events, cables, family events, festivals with cards,
+community requests...) call `game.director.tryStory(id, priority)`; if it returns false, retry on a later day/tick.
+Priorities: 1 flavour (gap 75 s of play), 2 important (gap 35 s), 3 critical (no gap). During `director.earlyGame`
+(first 150 s of play while pop < 60) only priority ≥ 2 is allowed. Recurring toasts: `game.director.toastOk(key, gapSec)`.
+`game.director.busy()` tells whether any modal/banner/intro/welcome card is up; `addBusy(fn)` registers extra blockers.

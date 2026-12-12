@@ -530,27 +530,58 @@ export function litVariant(lit, r) {
 // per-vertex surface type (glass / metal / gloss / LED) decoded from emissive.a.
 // Works with or without scene.environment: without an env map, glass & metal get a cheap analytic
 // sky reflection (fog colour at the horizon → zenith blue), so towers still read as glass.
-export function makeCityMaterial(uniforms) {
+//
+// opts.packed: the material reads the compact chunk layout written by render/perf/pack.js (cityMesh chunks):
+//   position Uint16x4 normalized (chunk-quantized, the mesh transform restores world units)
+//   normal Int8x4 normalized · color Uint8x4 normalized sRGB (decoded per vertex: exact for sRGB hex palettes)
+//   emissive Uint8x4 normalized: rgb = linear emissive, a = (always + 2 * surf) / 255
+// Float32 geometries (GB.build output, modules) keep using the default (unpacked) material.
+export function makeCityMaterial(uniforms, opts = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 });
+  if (opts.packed) mat.defines = { CITY_PACKED: '' };
+  // opts.lod (block LOD walls): night-window glow is broken into storey-sized lit / dark patches in world space,
+  // faded to the plain average once a patch gets smaller than ~1 px (no shimmer); mean brightness is preserved
+  if (opts.lod) mat.defines = { ...(mat.defines || {}), CITY_LOD: '' };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uTime = uniforms.uTime;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 emissive;
-varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY; varying float vTh;`)
+varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY; varying float vTh;
+#ifdef CITY_LOD
+varying vec3 vWP; varying vec3 vWN;
+#endif`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+#ifdef CITY_PACKED
+vColor.xyz = mix(vColor.xyz * 0.0773993808, pow(vColor.xyz * 0.9478672986 + 0.0521327014, vec3(2.4)), step(0.04045, vColor.xyz));
+#endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vEm = emissive;
+#ifdef CITY_PACKED
+vEm.a = floor(emissive.a * 255.0 + 0.5);
+#endif
 // per-window turn-on threshold, hashed per VERTEX (identical on all corners of a window) so the
 // fragment stage never re-hashes interpolated colours (that produced speckle on some GPUs)
 vTh = fract(sin(dot(floor(emissive.rgb * 255.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-vSurf = floor(emissive.a * 0.5 + 0.001);
-vAlw = clamp(emissive.a - vSurf * 2.0, 0.0, 1.0);
-vWY = (modelMatrix * vec4(transformed, 1.0)).y;`);
+vSurf = floor(vEm.a * 0.5 + 0.001);
+vAlw = clamp(vEm.a - vSurf * 2.0, 0.0, 1.0);
+vWY = (modelMatrix * vec4(transformed, 1.0)).y;
+#ifdef CITY_LOD
+vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal;
+#endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY; varying float vTh;
+#ifdef CITY_LOD
+varying vec3 vWP; varying vec3 vWN;
+#endif
 uniform float uNight;
 uniform float uTime;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+#ifdef CITY_LOD
+  // block walls average lit window colours into their albedo; at night that energy belongs to the emission
+  if (abs(vWN.y) < 0.5 && dot(vEm.rgb, vec3(1.0)) > 0.002 && vAlw < 0.5) diffuseColor.rgb *= 1.0 - 0.6 * uNight;
+#endif`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 if (vSurf > 0.5) {
   if (vSurf < 1.5) { roughnessFactor = 0.1; metalnessFactor = 0.35; }        // glass
@@ -564,6 +595,20 @@ if (vSurf > 0.5) {
   float onF = max(vAlw, smoothstep(th * 0.55, th * 0.55 + 0.18, uNight));
   float led = 1.0;
   if (vSurf > 3.5) led = 0.55 + 0.45 * sin(uTime * 2.2 - vWY * 5.0);
+#ifdef CITY_LOD
+  if (abs(vWN.y) < 0.5 && vAlw < 0.5) {
+    bool ax = abs(vWN.x) > 0.5;
+    // window-sized cells (the GB windows() grid: ~0.18 columns x 0.2 storeys), a framed pane per cell and half of
+    // them lit; the pattern mean is exactly 1 so it fades into the averaged band glow once cells get sub-pixel
+    vec2 cell = vec2((ax ? vWP.z : vWP.x) / 0.18, vWP.y / 0.2);
+    vec2 ci = floor(cell) + floor((ax ? vWP.x : vWP.z) * 4.0) * vec2(7.13, 3.71);
+    float lit = step(fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), 0.5);
+    vec2 cf = abs(fract(cell) - 0.5);
+    float pane = step(cf.x, 0.31) * step(cf.y, 0.3);
+    float aa = clamp(1.6 - 1.6 * max(fwidth(cell.x), fwidth(cell.y)), 0.0, 1.0);
+    led = mix(1.0, lit * pane * 5.376, aa);
+  }
+#endif
   totalEmissiveRadiance += vEm.rgb * onF * (0.85 + vAlw * 0.45) * led;
 #ifndef USE_ENVMAP
   if (vSurf > 0.5 && vSurf < 3.5) {
