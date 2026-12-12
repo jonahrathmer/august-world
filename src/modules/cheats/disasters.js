@@ -573,13 +573,13 @@ export class Disasters {
       const u = p.getX(i), v = p.getY(i), z = p.getZ(i);
       p.setX(i, u - (z / (WIDTH / 2)) ** 2 * 7);
       const h = clamp(v / 3.3, 0, 1);
-      tmp.copy(cA).lerp(cB, Math.min(1, h * 1.4)); if (h > 0.72 || (u > 0.4 && v > 1.9)) tmp.lerp(cF, clamp((h - 0.72) / 0.2, 0, 1) * 0.9 + (u > 0.4 ? 0.4 : 0));
+      tmp.copy(cA).lerp(cB, Math.min(1, h * 1.5)); if (h > 0.6 || (u > 0.4 && v > 1.7)) tmp.lerp(cF, Math.min(1, clamp((h - 0.6) / 0.22, 0, 1) + (u > 0.4 ? 0.5 : 0)));
       col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.scale(1.15, 1.75, 1);
+    geo.scale(1.2, 2.1, 1);
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.92, emissive: 0x0a2a3a, emissiveIntensity: 0.6, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05, transparent: false, opacity: 1, emissive: 0x16506a, emissiveIntensity: 0.55, side: THREE.DoubleSide });
     const wave = new THREE.Mesh(geo, mat); wave.castShadow = false; wave.renderOrder = 3;
     // the mesh's +x is "forward": rotate so +x points along dir
     wave.rotation.y = -Math.atan2(dir.y, dir.x);
@@ -617,12 +617,13 @@ export class Disasters {
         const grow = clamp(t / 2.2, 0.15, 1);
         const hS = Math.max(0, grow * (1.25 - landFrac * 0.5) * (1 - clamp(dying / 1.6, 0, 1)));
         wave.scale.set(1, hS, 1);
-        mat.opacity = 0.9 * clamp(1 - dying / 1.8, 0, 1);
+        if (dying > 0 && !mat.transparent) { mat.transparent = true; mat.depthWrite = false; mat.needsUpdate = true; }
+        mat.opacity = clamp(1 - dying / 1.8, 0, 1);
         // spray along the crest
         if (hS > 0.15) for (let q = 0; q < 4; q++) {
           const o = (Math.random() - 0.5) * WIDTH * 0.95, bend = (o / (WIDTH / 2)) ** 2 * 7;
           const x = fx + perp.x * o - dir.x * (bend - 0.8), z = fz + perp.y * o - dir.y * (bend - 0.8);
-          spray.emit(x, 5.2 * hS + Math.random() * 0.6, z, dir.x * 3 + (Math.random() - 0.5), 1.5 + Math.random() * 1.5, dir.y * 3 + (Math.random() - 0.5), 0.9);
+          spray.emit(x, 6.4 * hS + Math.random() * 0.6, z, dir.x * 3 + (Math.random() - 0.5), 1.5 + Math.random() * 1.5, dir.y * 3 + (Math.random() - 0.5), 0.9);
         }
         spray.update(dt);
         // smash beachfront buildings the crest passes over
