@@ -82,3 +82,6 @@ Inject module CSS via a `<style>` tag or an imported `.css` file named after the
   activated with `game.tools.setTool('mod:<name>:<arg>')`.
 - Flyout cards that are not buildings: `game.ui.addFlyoutItem(cat, {id,name,icon,desc,cost,size,tool,locked?,onClick?})`.
 - Shared culture data: `src/modules/cultures.js` (`CULTURES`, `CULTURE_BY_ID`).
+- EXTRAS objects: set `userData.noShadow` (on the root or a mesh) to skip shadow flags; geometries with `geometry.userData.shared` or roots with `userData.sharedGeo` are not disposed on removal; optional `userData.dispose()` is called on removal.
+- `game.migration` (migration module): `wave(cultureId,{mode})`, `invite(cultureId,[x,y])`, `startFestival(id)`, `runCampaign(i)`, `toggleVisa(id)`, `debugInfo()`; communities in `state.mods.migration.comm`.
+- `game.districts` (districts module): `cultureAt(x,y)`, `tileCounts()`, `paint(...)`, `CULTURES`, `SHOPS_BY_CULTURE`...

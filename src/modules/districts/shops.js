@@ -613,7 +613,7 @@ export const SHOPS = [
     anim: 'turntable',
     model(g) {
       g.box(1, 0, 0.33, 1.84, 0.46, 0.4, 0x23313f);
-      g.quad(1, 0.21, 0.535, 1.76, 0.38, 0, 1, 0x9fc4d8, 0xf0f8ff);
+      g.quad(1, 0.21, 0.535, 1.76, 0.38, 0, 1, 0x9fc4d8, 0xb8cfdf);
       for (let k = 0; k < 5; k++) g.box(0.2 + k * 0.4, 0, 0.535, 0.02, 0.44, 0.02, 0xd4af37);
       g.box(1, 0.46, 0.4, 1.9, 0.03, 0.62, 0xd4af37);
       for (const x of [0.1, 1.9]) g.cyl(x, 0, 0.68, 0.012, 0.012, 0.46, 5, 0xd4af37);

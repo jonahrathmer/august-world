@@ -203,7 +203,8 @@ export class CityMesh {
   removeExtra(id) {
     const o = this.extras.get(id); if (!o) return;
     this.extraGroup.remove(o);
-    o.traverse(c => { if (c.geometry) c.geometry.dispose(); });
+    o.traverse(c => { if (c.geometry && !c.geometry.userData?.shared && !c.userData.sharedGeo && !o.userData.sharedGeo) c.geometry.dispose(); });
+    if (o.userData.dispose) { try { o.userData.dispose(); } catch (e) { } }
     this.extras.delete(id);
   }
 

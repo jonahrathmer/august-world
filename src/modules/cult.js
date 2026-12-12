@@ -18,6 +18,17 @@ import { Bubbles } from './cult/bubbles.js';
 import { CultUI, stripTags } from './cult/ui.js';
 import { BEATS, BUBBLES, REACTIVE, LATER, HEADLINES, AUGUSTMONTH } from './cult/content.js';
 
+// [who, name, line] — a citizen (or seagull, or astronaut) chimes in a few seconds after a beat
+const BEAT_ECHO = {
+  census: ['🧾', 'Census taker', 'Question 1: “Favourite person?” Question 2: “Are you sure?” Everyone wrote August twice.'],
+  dictionary: ['🧑‍🏫', 'Teacher', 'Today’s spelling test: “august, augusted, augusting”. Everybody passed.'],
+  glasses: ['🧑‍🚀', 'ISS', 'Ground control, we have visual on the glasses. Repeat: the glasses. Over.'],
+  bird: ['🐦', 'A seagull', 'Squawk. (Translation: “honoured to be considered”.)'],
+  skywriter: ['✈️', 'Pilot', 'Hold on, the “G” wasn’t majestic enough. Going round again!'],
+  sadlaw: ['🚓', 'Police', 'Sir, you look a bit glum. Here is a free ice cream. Please comply.'],
+  signal: ['🦹', 'Neighbouring tax collector', 'Is that… the August Signal? Abort the VAT increase. ABORT.'],
+  augustday: ['📅', 'Monday', 'I would like to file a complaint. Where are the forms? …There are no forms?'],
+};
 const BEAT_GAP = 40;              // min real seconds between scripted beats
 const BUBBLE_GAP = [15, 28];      // seconds between citizen bubbles
 const LATER_GAP = [190, 300];     // endless jokes after the scripted arc
@@ -287,6 +298,9 @@ class Cult {
         }
         default: cardOf(); g.emit('sfx', 'notify');
       }
+      // a little in-world reaction a few seconds after the beat
+      const echo = BEAT_ECHO[id];
+      if (echo) setTimeout(() => { const b = this.bubbles.pickVisible(); if (b) this.bubbles.say(echo[2], b, { who: echo[0], name: echo[1], life: 7.5 }); }, 3200);
     } catch (e) { console.error('cult beat', id, e); }
     this.refreshBadge(true);
     this.applyModifier();
