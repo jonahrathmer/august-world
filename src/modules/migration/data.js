@@ -1,0 +1,336 @@
+// Migration module — all the words. Affectionate national roast humour: food, habits, bureaucracy,
+// weather, football, karaoke, scooters. Jokes about culture & habits only.
+
+// Original Augustians — the people who were here before it was cool.
+export const FOUNDERS = {
+  id: 'founders', name: 'Founding Augustians', flag: '🦅', demonym: 'Founders', district: 'Old Town',
+  skin: [0xf2d3bd, 0xd9a882, 0xb07850, 0x8d5a3b, 0xe8c39e, 0x6b4029],
+  outfit: [0xe8b931, 0x0e3b2e, 0xffffff, 0x2a6fdb, 0xd94f3a],
+  perk: 'Were here first. Will mention it.',
+};
+
+// Rotating status lines for the Immigration Office (one picked every few seconds).
+export const STATUS = {
+  founders: [
+    'Founders: still telling everyone they were here "before the coworking spaces"',
+    'Founders: arguing about whether the capital was nicer when it was a sign on a pillar',
+    'Founders: organised a committee to resist committees',
+    'Founders: put "early citizen" in their dating profiles',
+  ],
+  thai: [
+    'Thais: opened a 7-Eleven inside the 7-Eleven',
+    'Thais: 4 people, 1 scooter, 2 dogs, 0 helmets, perfect balance',
+    'Thais: added "mai pen rai" to the national constitution',
+    'Thais: karaoke night entering its 9th hour',
+    'Thais: "not spicy" chilli count currently at 11',
+    'Thais: building a spirit house for the spirit house',
+  ],
+  chinese: [
+    'Chinese: built a factory to manufacture factories',
+    'Chinese: aunties have taken over every public square for dance practice',
+    'Chinese: WeChat group "Neighbourhood 3" now has 4,000 members',
+    'Chinese: grandma is drinking hot water at 38°C, as is correct',
+    'Chinese: the dumpling queue is now visible from space',
+  ],
+  russian: [
+    'Russians: complaining it is too warm at 31°C',
+    'Russians: sitting in silence before a trip, for luck',
+    'Russians: nobody smiles at strangers, everybody helps you move a sofa',
+    'Russians: dacha season started; cucumbers being pickled at industrial scale',
+    'Russians: insisting you take your shoes off. In the supermarket',
+    'Russians: babushka has declared your jacket "too thin"',
+  ],
+  brazilian: [
+    'Brazilians: football match in progress since Tuesday',
+    'Brazilians: "I\'m arriving in 5 minutes" (sent 2 hours ago)',
+    'Brazilians: churrasco smoke visible from the neighbouring island',
+    'Brazilians: taught the Germans to samba. The Germans filed a report',
+    'Brazilians: 47 people in the WhatsApp group "Beach tomorrow??"',
+  ],
+  nigerian: [
+    'Nigerians: 14 new startups this week, 9 of them sell jollof',
+    'Nigerians: every second citizen now has "CEO" on their business card',
+    'Nigerians: a wedding started on Friday. It is now Thursday',
+    'Nigerians: Ghana has been informed the jollof debate is closed',
+    'Nigerians: aunties asking every single person when they are getting married',
+  ],
+  jamaican: [
+    'Jamaicans: "soon come" (estimated arrival: unknown)',
+    'Jamaicans: sound system now audible on three islands',
+    'Jamaicans: jerk chicken smoke declared a protected heritage aroma',
+    'Jamaicans: just ran to the shop faster than your car drove there',
+    'Jamaicans: no problem, mon. Genuinely, no problem',
+  ],
+  indian: [
+    'Indians: IT support solved your problem before you finished describing it',
+    'Indians: cricket match has entered day four, nobody is worried',
+    'Indians: a wedding with 1,200 "close family" guests booked the whole marina',
+    'Indians: aunties comparing their children\'s engineering degrees',
+    'Indians: chai stall now the busiest building in the republic',
+  ],
+  japanese: [
+    'Japanese: trains now arrive 4 seconds early and apologise',
+    'Japanese: bowed to a vending machine. It bowed back',
+    'Japanese: started a queue. Nobody knows what it is for. Everybody joined',
+    'Japanese: brought their own rubbish home from the park. Also yours',
+    'Japanese: opened a cat café inside a capsule hotel',
+  ],
+  korean: [
+    'Koreans: 10-step skincare increased life expectancy by 3 years',
+    'Koreans: delivered fried chicken before you ordered it',
+    'Koreans: wifi speed now considered a human right',
+    'Koreans: soju + karaoke = tomorrow cancelled',
+    'Koreans: whole district practising a dance routine in perfect sync',
+  ],
+  italian: [
+    'Italians: talking with their hands, 3 traffic incidents so far',
+    'Italians: someone put pineapple on a pizza. Diplomatic crisis',
+    'Italians: paperwork speed -50%, lunch duration +300%',
+    'Italians: nonna is cooking for 40. 4 people are coming',
+    'Italians: cappuccino after 11am has been made illegal locally',
+  ],
+  german: [
+    'Germans: filed a complaint about your complaint form',
+    'Germans: sorting rubbish into 11 bins, asking for a 12th',
+    'Germans: towels on all the beach chairs by 6:04am',
+    'Germans: quiet hours begin at 13:00 on Sundays. You have been warned',
+    'Germans: invented a 47-letter word for "tax-free happiness"',
+    'Germans: wearing socks with sandals, with confidence',
+  ],
+  american: [
+    'Americans: tipped the immigration officer 20%',
+    'Americans: portion sizes x3, drive-through for the drive-through',
+    'Americans: asked where the nearest Costco is. Built one',
+    'Americans: celebrated someone\'s birthday with a 40-minute speech',
+    'Americans: chanting "Freedom!" at the low tax rates. Fair',
+  ],
+  emirati: [
+    'Gulf expats: gold-plated the gold-plated bus stop',
+    'Gulf expats: supercars idling outside the bakery',
+    'Gulf expats: air-conditioned the beach',
+    'Gulf expats: building a taller building next to the tallest building',
+    'Gulf expats: brunch season has begun (it never ends)',
+  ],
+  danish: [
+    'Danes: suspicious that taxes are so low',
+    'Danes: lit 400 candles. It is noon',
+    'Danes: cycling in the rain, smugly',
+    'Danes: drinking coffee number 7, discussing hygge',
+    'Danes: waiting at a red light on an empty street at 3am',
+    'Danes: asked where to pay extra tax "just to feel normal"',
+  ],
+};
+
+// Arrival headlines. {n} = number. Ship (sea) and plane (air) variants.
+export const ARRIVAL = {
+  founders: { ship: ['🚢 {n} returning Augustians sailed home. They brought souvenirs and opinions.'], plane: ['✈️ {n} Augustians flew home and immediately complained about the airport.'] },
+  thai: { ship: ['🛺 A convoy of {n} tuk-tuks drove in from... the sea? Thais have arrived.', '🚢 {n} Thais docked. They set up a night market on the pier before the ropes were tied.'],
+    plane: ['✈️ {n} Thais landed. The airport now sells mango sticky rice.'] },
+  chinese: { ship: ['🚢 {n} Chinese arrived by container ship. Also, the containers.', '🚢 {n} Chinese docked and opened 3 restaurants on the gangway.'],
+    plane: ['✈️ {n} Chinese tourists-turned-residents landed. 9,000 photos taken in the arrivals hall.'] },
+  russian: { ship: ['🚢 {n} Russians arrived and asked why the sea is so warm.', '🚢 {n} Russians docked. Babushkas inspected the harbour and found it "acceptable".'],
+    plane: ['✈️ {n} Russians landed and applauded the pilot. Loudly.'] },
+  brazilian: { ship: ['🚢 {n} Brazilians arrived. {m} brought a football.', '🚢 {n} Brazilians docked 3 hours late and started a party on time.'],
+    plane: ['✈️ {n} Brazilians landed with a samba band in hand luggage.'] },
+  nigerian: { ship: ['🚢 {n} Nigerians arrived with 31 business plans and a pot of jollof.', '🚢 {n} Nigerians docked. The ship now has a CEO.'],
+    plane: ['✈️ {n} Nigerians landed. Their luggage weighed more than the plane.'] },
+  jamaican: { ship: ['🚢 {n} Jamaicans arrived. The ship was 2 hours late. Nobody minded.', '🚢 {n} Jamaicans docked with a full sound system.'],
+    plane: ['✈️ {n} Jamaicans landed and sprinted to passport control. Record time.'] },
+  indian: { ship: ['🚢 {n} Indians arrived. 40 of them are already fixing your servers.', '🚢 {n} Indians docked with a cricket team and a wedding planner.'],
+    plane: ['✈️ {n} Indians landed and re-optimised the airport\'s IT system before baggage claim.'] },
+  japanese: { ship: ['🚢 {n} Japanese arrived exactly on time. To the second.', '🚢 {n} Japanese docked, bowed, and cleaned the pier.'],
+    plane: ['✈️ {n} Japanese landed, queued perfectly, and apologised to the runway.'] },
+  korean: { ship: ['🚢 {n} Koreans arrived. Wifi speeds nationwide just doubled.', '🚢 {n} Koreans docked with 400 kg of kimchi and a K-pop dance crew.'],
+    plane: ['✈️ {n} Koreans landed. Fried chicken delivery opened at the gate.'] },
+  italian: { ship: ['🚢 {n} Italians arrived. The ship was decorated better than the capital.', '🚢 {n} Italians docked and immediately critiqued the local coffee.'],
+    plane: ['✈️ {n} Italians landed, gesturing at the stewardess about pasta.'] },
+  german: { ship: ['🚢 {n} Germans arrived and asked where to register.', '🚢 {n} Germans docked precisely. They brought a towel for every beach chair.'],
+    plane: ['✈️ {n} Germans landed and immediately asked where to register.'] },
+  american: { ship: ['🚢 {n} Americans arrived on a cruise ship with 14 buffets.', '🚢 {n} Americans docked and asked if the ocean accepts credit cards.'],
+    plane: ['✈️ {n} Americans landed and tipped the air traffic controller.'] },
+  emirati: { ship: ['🛥️ {n} Gulf expats arrived. By superyacht. Each.', '🛥️ {n} Gulf expats docked. The harbour is now gold-plated.'],
+    plane: ['✈️ {n} Gulf expats landed in private jets. All 40 of them.'] },
+  danish: { ship: ['🚢 {n} Danes arrived by ferry, with bikes, in the rain they brought with them.', '🚢 {n} Danes docked and asked where the tax office is. "For fun."'],
+    plane: ['✈️ {n} Danes landed and lit candles in the arrivals hall.'] },
+};
+
+// Welcome Party (invite tool) lines.
+export const INVITE = {
+  thai: ['🎉 Thai welcome party! Somebody set up a karaoke machine on the lawn.', '🎉 Thais moved in. Free pad thai for the street (100% "not spicy").'],
+  chinese: ['🎉 Chinese welcome party! Firecrackers, dumplings and a startup by dessert.', '🎉 Chinese families moved in. Square dancing begins at 7pm sharp.'],
+  russian: ['🎉 Russian welcome party! Toasts to everyone\'s health, in order, for 3 hours.', '🎉 Russians moved in. Babushka has adopted the whole street.'],
+  brazilian: ['🎉 Brazilian welcome party! Started at 8, will end in March.', '🎉 Brazilians moved in. The neighbourhood now has a football pitch and a churrasco.'],
+  nigerian: ['🎉 Nigerian welcome party! Owambe level: maximum. Jollof level: legendary.', '🎉 Nigerians moved in. Three new companies were registered at the party.'],
+  jamaican: ['🎉 Jamaican welcome party! The bass is rattling the windows. Nobody complains.', '🎉 Jamaicans moved in. Jerk chicken for everyone. No problem.'],
+  indian: ['🎉 Indian welcome party! 600 guests. "Just a small get-together."', '🎉 Indians moved in. Chai for the whole block, and a cricket bat for every child.'],
+  japanese: ['🎉 Japanese welcome party! Very polite. Ended exactly on time. Venue cleaner than before.', '🎉 Japanese moved in. Bowing intensifies on your street.'],
+  korean: ['🎉 Korean welcome party! BBQ, soju and a karaoke room. Tomorrow is cancelled.', '🎉 Koreans moved in. The whole street just got fibre broadband.'],
+  italian: ['🎉 Italian welcome party! Nonna cooked for 300. 30 showed up. Leftovers for weeks.', '🎉 Italians moved in. Every balcony now has basil and an opinion.'],
+  german: ['🎉 German welcome party! Started at 18:00. Ended at 22:00. Rubbish sorted by 22:04.', '🎉 Germans moved in and presented you a 30-page welcome-party feedback form.'],
+  american: ['🎉 American welcome party! BBQ the size of a parking lot. Everyone is "awesome".', '🎉 Americans moved in. Every house now has a flag and a very big fridge.'],
+  emirati: ['🎉 Gulf welcome party! Gold confetti. Real gold.', '🎉 Gulf expats moved in. The street lamps are now Lamborghini-themed.'],
+  danish: ['🎉 Danish welcome party! 400 candles, 1 hot dog stand, maximum hygge.', '🎉 Danes moved in, all on bicycles, all slightly confused by the low taxes.'],
+};
+
+// Recruitment campaigns (billboards abroad).
+export const CAMPAIGNS = [
+  { id: 'bangkok', city: 'Bangkok', culture: 'thai', slogan: '"Same same, but lower taxes."' },
+  { id: 'shanghai', city: 'Shanghai', culture: 'chinese', slogan: '"Bigger factories. Smaller paperwork."' },
+  { id: 'moscow', city: 'Moscow', culture: 'russian', slogan: '"It is warm here. Sorry in advance."' },
+  { id: 'rio', city: 'Rio', culture: 'brazilian', slogan: '"Beaches, football, zero bureaucracy. Bring the grill."' },
+  { id: 'lagos', city: 'Lagos', culture: 'nigerian', slogan: '"Register your company in 4 minutes. Jollof included."' },
+  { id: 'kingston', city: 'Kingston', culture: 'jamaican', slogan: '"Island life. Island taxes (none). No problem."' },
+  { id: 'mumbai', city: 'Mumbai', culture: 'indian', slogan: '"We need IT support. Desperately."' },
+  { id: 'tokyo', city: 'Tokyo', culture: 'japanese', slogan: '"Our trains are late. Please fix them."' },
+  { id: 'seoul', city: 'Seoul', culture: 'korean', slogan: '"Help, our wifi is only 1 Gbps."' },
+  { id: 'naples', city: 'Naples', culture: 'italian', slogan: '"Sun, sea, and no forms to fill. Mamma mia."' },
+  { id: 'berlin', city: 'Berlin', culture: 'german', slogan: '"Ordnung? Yes. Taxes? Barely."' },
+  { id: 'houston', city: 'Houston', culture: 'american', slogan: '"Freedom, but with beaches."' },
+  { id: 'dubai', city: 'Dubai', culture: 'emirati', slogan: '"Like home, but the gold is cheaper."' },
+  { id: 'copenhagen', city: 'Copenhagen', culture: 'danish', slogan: '"Keep 94% of your salary. We know. Breathe."' },
+];
+
+// Visa policies: toggled in the Immigration Office. mod = modifier effects; monthly = ₳/month (+ income, - cost).
+// likes: cultures attracted (weight multiplier).
+export const VISAS = [
+  { id: 'nomad', icon: '💻', name: 'Digital Nomad Visa', monthly: -150,
+    mod: { cDemand: 8, tourism: 25 }, likes: { american: 1.8, korean: 1.6, brazilian: 1.4, german: 1.4, danish: 1.3, russian: 1.3 },
+    desc: 'Laptop people with MacBooks and opinions on oat milk. +Commercial demand, +Tourism.' },
+  { id: 'golden', icon: '🪙', name: 'Golden Visa', monthly: 0, perArrival: 6,
+    mod: { rDemand: 4, happiness: -1 }, likes: { emirati: 2.4, chinese: 1.8, russian: 1.8, american: 1.4 },
+    desc: 'Sell residency to the rich: +₳6 per arrival, wealthy newcomers. Locals mutter about property prices.' },
+  { id: 'open', icon: '🌍', name: 'Open Borders', monthly: -250,
+    mod: { rDemand: 28, happiness: -3 }, likes: { '*': 1.6 },
+    desc: 'Everybody welcome! Huge residential demand. Slight queue for the good beach spots.' },
+  { id: 'points', icon: '🎓', name: 'Points-Based System', monthly: -120,
+    mod: { cDemand: 5, iDemand: 6, freedom: -1 }, likes: { indian: 2.0, japanese: 1.8, korean: 1.8, german: 1.6 },
+    desc: 'Applicants earn points for degrees, skills and correctly spelling "Augustistan". +Jobs, but it is a form (Freedom -1).' },
+  { id: 'taxrefugee', icon: '🏃', name: 'Tax Refugee Fast Track', monthly: -60,
+    mod: { rDemand: 10, freedom: 3, happiness: 1 }, likes: { danish: 3.0, german: 2.6, italian: 1.8, american: 1.4 },
+    desc: 'August\'s favourite. Danes, Germans & co. fleeing 52% tax flock to you. Paperwork: one emoji.' },
+  { id: 'retire', icon: '🏖️', name: 'Retirement Visa', monthly: 300,
+    mod: { rDemand: 3, happiness: 1, cDemand: 3 }, likes: { american: 1.8, japanese: 1.6, german: 1.8, danish: 1.6, italian: 1.3 },
+    desc: 'Thai-style: rich retirees in Hawaiian shirts. +Income, clinics get very busy.' },
+];
+
+// Calendar festivals: month (0..11) -> candidates. Biggest qualifying community wins.
+export const FESTIVALS = [
+  { id: 'russian_ny', month: 0, culture: 'russian', name: 'Russian New Year', icon: '🎆', fx: 'fireworks', colors: [0xff3030, 0xffffff, 0x3a6dff],
+    mod: { happiness: 3 }, text: '🎆 Russian New Year! Ded Moroz arrived. Nationwide Olivier salad shortage declared.' },
+  { id: 'dubai_shop', month: 0, culture: 'emirati', name: 'Shopping Festival', icon: '🛍️', fx: 'gold', colors: [0xffd700, 0xfff1a8, 0xd4af37],
+    mod: { cDemand: 20, tourism: 30 }, text: '🛍️ Gulf Shopping Festival! Gold confetti. Commerce is booming.' },
+  { id: 'lunar', month: 1, culture: 'chinese', name: 'Lunar New Year', icon: '🐉', fx: 'dragon', colors: [0xff2020, 0xffc61a, 0xff6a00],
+    mod: { happiness: 3, cDemand: 10, tourism: 30 }, text: '🐉 Lunar New Year! A dragon is dancing through the streets. Red envelopes everywhere.' },
+  { id: 'carnival', month: 2, culture: 'brazilian', name: 'Carnival', icon: '🎭', fx: 'samba', colors: [0xffdf00, 0x009c3b, 0xff5d8f, 0x3a86ff],
+    mod: { happiness: 5, tourism: 50, iDemand: -10 }, text: '🎭 CARNIVAL! Samba parade in the streets. Productivity: paused. Happiness: maximum.' },
+  { id: 'holi', month: 2, culture: 'indian', name: 'Holi', icon: '🌈', fx: 'holi', colors: [0xff2d95, 0xffd400, 0x00c2ff, 0x7cff3a, 0xb04cff],
+    mod: { happiness: 4 }, text: '🌈 Holi! Coloured powder everywhere. The Germans are trying to sort it by colour.' },
+  { id: 'songkran', month: 3, culture: 'thai', name: 'Songkran', icon: '💦', fx: 'water', colors: [0x6ad1ff, 0xbfefff, 0x2a8cff],
+    mod: { happiness: 4, tourism: 40 }, text: '💦 Songkran! Nationwide water fight. Nobody is dry. Not even the Prime Minister.' },
+  { id: 'hanami', month: 3, culture: 'japanese', name: 'Hanami', icon: '🌸', fx: 'petals', colors: [0xffb7c5, 0xffd6e0, 0xffffff],
+    mod: { happiness: 3, tourism: 20 }, text: '🌸 Hanami! Cherry blossom picnics. Somebody reserved a spot under the tree 3 days ago.' },
+  { id: 'pasta', month: 4, culture: 'italian', name: 'Festa della Pasta', icon: '🍝', fx: 'confetti', colors: [0x009246, 0xffffff, 0xce2b37],
+    mod: { happiness: 4 }, text: '🍝 Festa della Pasta! Breaking spaghetti is now a misdemeanour.' },
+  { id: 'jollof', month: 5, culture: 'nigerian', name: 'Jollof Festival', icon: '🍛', fx: 'confetti', colors: [0x008751, 0xffffff, 0xf2a900, 0xd7263d],
+    mod: { happiness: 3, cDemand: 10 }, text: '🍛 Jollof Festival! Ghana is not invited. Ghana is asking why.' },
+  { id: 'july4', month: 6, culture: 'american', name: 'Fourth of July', icon: '🎇', fx: 'fireworks', colors: [0xb22234, 0xffffff, 0x3c3b6e],
+    mod: { happiness: 3, freedom: 2 }, text: '🎇 Fourth of July! BBQ, fireworks, and a man explaining the constitution to a palm tree.' },
+  { id: 'august_day', month: 7, culture: 'founders', name: 'August Day', icon: '🦅', fx: 'fireworks', colors: [0xe8b931, 0xffffff, 0x2ecc71],
+    mod: { happiness: 4, freedom: 2 }, text: '🦅 August Day! The whole republic celebrates the month named after its leader. Modest as always.' },
+  { id: 'reggae', month: 7, culture: 'jamaican', name: 'Reggae Sunsplash', icon: '🎶', fx: 'confetti', colors: [0x009b3a, 0xfed100, 0xd7263d],
+    mod: { happiness: 4, tourism: 30 }, text: '🎶 Reggae Sunsplash! The bass is registering on seismographs. Nobody minds.' },
+  { id: 'oktoberfest', month: 8, culture: 'german', name: 'Oktoberfest', icon: '🍺', fx: 'confetti', colors: [0x3a8dde, 0xffffff, 0xffce00], days: 30,
+    mod: { happiness: 5, iDemand: -25 }, text: '🍺 Oktoberfest! (Yes, it starts in September. Germans: "it is in the regulations.") Industry -1 month.' },
+  { id: 'chuseok', month: 9, culture: 'korean', name: 'Chuseok', icon: '🌕', fx: 'lanterns', colors: [0xffd27a, 0xffb347, 0xfff1c1],
+    mod: { happiness: 3 }, text: '🌕 Chuseok! Everyone visits grandma. Traffic jam of polite people.' },
+  { id: 'diwali', month: 10, culture: 'indian', name: 'Diwali', icon: '🪔', fx: 'lights', colors: [0xffb52e, 0xff7a1a, 0xffe08a],
+    mod: { happiness: 4, cDemand: 10 }, text: '🪔 Diwali! A million little lights. And a million sweets the dentists are worried about.' },
+  { id: 'hygge', month: 11, culture: 'danish', name: 'Hygge Week', icon: '🕯️', fx: 'lights', colors: [0xffd9a0, 0xffb36b, 0xfff2cc],
+    mod: { happiness: 4, cDemand: -5 }, text: '🕯️ Hygge Week! Everyone is indoors with candles and cinnamon buns. The streets are suspiciously empty.' },
+];
+
+// Community requests. need: 'culture' (any building with def.culture === id) or a list of building ids.
+export const REQUESTS = {
+  founders: [{ text: 'The Founders want a park "like the old days, before the coworking spaces".', need: ['park', 'plaza'] }],
+  thai: [{ text: 'The Thais request a night market: "we need somewhere to eat at 2am".', need: 'culture', alt: ['plaza', 'cafe'] },
+    { text: 'The Thais want a Muay Thai gym. "For the children. And the uncles."', need: ['stadium', 'park'] }],
+  chinese: [{ text: 'The Chinese request a big public square for 6am tai chi and 7pm dancing.', need: ['plaza'] },
+    { text: 'The Chinese community asks for a dim sum place: "a real one, not a fusion one".', need: 'culture', alt: ['cafe'] }],
+  russian: [{ text: 'The Russians request a banya: "it is -2°C in our hearts".', need: 'culture', alt: ['clinic', 'plaza'] },
+    { text: 'The Russians want a proper school: "the children are only doing calculus at 6. Unacceptable."', need: ['school', 'university'] }],
+  brazilian: [{ text: 'The Brazilians demand a football stadium. "Demand" is a strong word. They are singing it.', need: ['stadium', 'park'] },
+    { text: 'The Brazilians request a beach club: "how do you live like this?"', need: ['beachclub', 'marina'] }],
+  nigerian: [{ text: 'The Nigerians request a coworking space. 300 new startups need desks.', need: ['coworking', 'cafe'] },
+    { text: 'The Nigerian community wants an event hall for a "small" wedding (2,000 guests).', need: 'culture', alt: ['plaza'] }],
+  jamaican: [{ text: 'The Jamaicans request a beach with a sound system. Soon come.', need: ['beachclub', 'park'] }],
+  indian: [{ text: 'The Indians request a cricket ground. Matches may last five days.', need: ['stadium', 'park'] },
+    { text: 'The Indian aunties request a better school. "Your schools are fine. Fine is not good."', need: ['school', 'university'] }],
+  japanese: [{ text: 'The Japanese request a quiet park with a perfectly raked garden.', need: ['park', 'plaza'] }],
+  korean: [{ text: 'The Koreans request a PC bang and fibre. "Our ping is 8ms. Unacceptable."', need: ['coworking', 'cafe'] }],
+  italian: [{ text: 'The Italians request a piazza. "Where else will we argue about football?"', need: ['plaza'] },
+    { text: 'The Italians request a proper espresso bar. Your coffee has been reviewed. Badly.', need: 'culture', alt: ['cafe'] }],
+  german: [{ text: 'The Germans have submitted Form 27B/6 requesting a Bürgeramt (citizens\' office).', need: 'culture', alt: ['clinic', 'school'] },
+    { text: 'The Germans request a beer garden with assigned seating.', need: ['park', 'plaza'] }],
+  american: [{ text: 'The Americans request a stadium "for the big game". Which game? "The big one."', need: ['stadium'] },
+    { text: 'The Americans want more parking. And a drive-through. For the parking.', need: ['plaza', 'park'] }],
+  emirati: [{ text: 'The Gulf community requests a marina. Their yachts are parked on the lawn.', need: ['marina', 'beachclub'] }],
+  danish: [{ text: 'The Danes request a bicycle-friendly park and "maybe a slightly higher tax, as a treat".', need: ['park'] },
+    { text: 'The Danes request a cosy café with candles. 400 candles.', need: 'culture', alt: ['cafe'] }],
+};
+
+// Resident blurbs for the building inspector.
+export const RESIDENTS = {
+  founders: { fam: ['Augustsen', 'Libertas', 'Freeman', 'Goldberg', 'Hansen-Petrov', 'Coin'], single: ['Old Captain Ulf', 'Granny Liberty', 'Uncle Satoshi'],
+    jobs: ['remember when this was all jungle', 'run the oldest coffee stall in the republic', 'have a framed photo of the founding road', 'collect August Coin since block #1', 'campaign against speed bumps'] },
+  thai: { fam: ['Wongsakul', 'Srisuk', 'Chaiyaporn', 'Boonmee', 'Sukhumvit', 'Thongchai'], single: ['Auntie Noi', 'Uncle Somchai', 'Khun Ploy'],
+    jobs: ['run a pad thai cart', 'operate a 4-person scooter', 'host karaoke every night at 11pm', 'sell mango sticky rice at the corner', 'built a spirit house in the driveway', 'teach Muay Thai to the Germans'] },
+  chinese: { fam: ['Wang', 'Li', 'Zhang', 'Chen', 'Liu', 'Huang'], single: ['Grandma Mei', 'Uncle Wei', 'Auntie Lan'],
+    jobs: ['run a dumpling shop with a 40-minute queue', 'lead the 7pm square dance', 'import everything, export everything', 'have three WeChat groups for this building', 'drink hot water, even in July', 'own the building next door too'] },
+  russian: { fam: ['Ivanov', 'Petrov', 'Smirnov', 'Volkov', 'Kuznetsov', 'Sokolov'], single: ['Babushka Olga', 'Dyadya Misha', 'Babushka Zina'],
+    jobs: ['guard the stairwell', 'pickle cucumbers on the balcony', 'think 28°C is "too hot to live"', 'insist you eat more', 'fix anything with tape and confidence', 'grow potatoes in the flower bed'] },
+  brazilian: { fam: ['Silva', 'Santos', 'Oliveira', 'Souza', 'Costa', 'Pereira'], single: ['Tia Rosa', 'Seu Jorge', 'Dona Cida'],
+    jobs: ['run the Sunday churrasco', 'play football in the street until 2am', 'are always 40 minutes late, always forgiven', 'teach samba on the rooftop', 'turned the garage into a juice bar'] },
+  nigerian: { fam: ['Okafor', 'Adeyemi', 'Okonkwo', 'Balogun', 'Eze', 'Adebayo'], single: ['Auntie Ngozi', 'Chief Emeka', 'Mama Tolu'],
+    jobs: ['run 4 startups from the kitchen table', 'cook the best jollof (do not mention Ghana)', 'are planning a 900-guest "small" wedding', 'ask everyone when they are getting married', 'sell fabric and life advice'] },
+  jamaican: { fam: ['Campbell', 'Brown', 'Williams', 'Clarke', 'Bailey', 'Grant'], single: ['Auntie Pearl', 'Uncle Desmond', 'Granny Merle'],
+    jobs: ['run a jerk chicken drum grill', 'own the loudest sound system on the island', 'are "soon come" to every meeting', 'coach the island sprint team', 'make patties at 5am'] },
+  indian: { fam: ['Sharma', 'Patel', 'Iyer', 'Reddy', 'Singh', 'Kapoor'], single: ['Auntie Priya', 'Uncle Raj', 'Dadi-ji'],
+    jobs: ['fix everyone\'s wifi for free', 'run the chai stall', 'organise cricket in the car park', 'have 3 engineers and 1 disappointment (a doctor)', 'cook enough for 30 "just in case"'] },
+  japanese: { fam: ['Tanaka', 'Suzuki', 'Sato', 'Watanabe', 'Yamamoto', 'Kobayashi'], single: ['Grandpa Hiroshi', 'Ms. Yuki', 'Mr. Kenji'],
+    jobs: ['clean the street. Every morning. Voluntarily', 'run a 6-seat ramen bar', 'bow to the bus driver', 'tend a bonsai older than the republic', 'apologise to the vending machine'] },
+  korean: { fam: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang'], single: ['Halmeoni Soon-ja', 'Mr. Park', 'Min-ji'],
+    jobs: ['deliver fried chicken in 9 minutes', 'run a 24h PC bang', 'have a 10-step skincare routine (dog included)', 'practise K-pop choreography on the roof', 'make kimchi in industrial quantities'] },
+  italian: { fam: ['Rossi', 'Russo', 'Esposito', 'Bianchi', 'Romano', 'Ricci'], single: ['Nonna Maria', 'Zio Gino', 'Signor Bruno'],
+    jobs: ['cook Sunday lunch for 25', 'judge your coffee silently', 'argue about football from the balcony', 'grow tomatoes in every pot', 'make pasta by hand, scold you for buying it'] },
+  german: { fam: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Becker'], single: ['Herr Klaus', 'Frau Inge', 'Oma Hildegard'],
+    jobs: ['enforce quiet hours on Sundays', 'sort the rubbish for the whole block', 'reserve beach chairs with towels at 6am', 'filed 3 forms about the other forms', 'brew beer according to a 1516 law'] },
+  american: { fam: ['Johnson', 'Miller', 'Davis', 'Wilson', 'Anderson', 'Taylor'], single: ['Uncle Bob', 'Brad from Texas', 'Grandma Peggy'],
+    jobs: ['run a BBQ smoker 24/7', 'drive a pickup truck 200 metres to the shop', 'tip 25% at the self-checkout', 'are "super excited" about everything', 'fly a flag the size of the house'] },
+  emirati: { fam: ['Al Maktoum', 'Al Nahyan', 'Al Falasi', 'Al Mansouri', 'Al Suwaidi'], single: ['Sheikh Rashid (honorary)', 'Uncle Saeed', 'Auntie Mariam'],
+    jobs: ['own 4 supercars and 1 falcon', 'air-condition their garden', 'built a gold-plated mailbox', 'host brunch every day of the week', 'park a yacht in the pool'] },
+  danish: { fam: ['Jensen', 'Nielsen', 'Hansen', 'Pedersen', 'Andersen', 'Larsen'], single: ['Mormor Karen', 'Farfar Svend', 'Mette'],
+    jobs: ['cycle everywhere, even in hurricanes', 'light 40 candles every afternoon', 'still check if they owe tax somewhere', 'eat rye bread with everything', 'run a very hygge bakery'] },
+};
+
+// Generic grumble / reward lines.
+export const GRUMBLE = [
+  '{d} are grumbling. Quietly. Then loudly.',
+  '{d} wrote a strongly worded letter. Then a second one.',
+  '{d} say they "expected more". Happiness down a bit.',
+];
+export const THANKS = [
+  '{d} are delighted! They threw a party in your honour.',
+  '{d} are thrilled. They named a street after you (it was already named after you).',
+  '{d} sent a thank-you basket. It weighs 40 kg.',
+];
+
+// Mapping culture -> likely country keys in geopolitics state.
+export const COUNTRY_KEYS = {
+  thai: ['thailand', 'th', 'THA'], chinese: ['china', 'cn', 'CHN'], russian: ['russia', 'ru', 'RUS'], brazilian: ['brazil', 'br', 'BRA'],
+  nigerian: ['nigeria', 'ng', 'NGA'], jamaican: ['jamaica', 'jm', 'JAM'], indian: ['india', 'in', 'IND'], japanese: ['japan', 'jp', 'JPN'],
+  korean: ['southkorea', 'south_korea', 'korea', 'kr', 'KOR'], italian: ['italy', 'it', 'ITA'], german: ['germany', 'de', 'DEU'],
+  american: ['usa', 'us', 'united_states', 'america', 'USA'], emirati: ['uae', 'ae', 'dubai', 'ARE'], danish: ['denmark', 'dk', 'DNK'],
+};
+
+// Nation start location -> home-field culture bonus.
+export const LOCATION_CULTURE = { thailand: 'thai', brazil: 'brazilian', denmark: 'danish', russia: 'russian', dubai: 'emirati', uae: 'emirati', caribbean: 'jamaican', jamaica: 'jamaican', italy: 'italian', japan: 'japanese' };

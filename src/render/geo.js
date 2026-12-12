@@ -1,148 +1,505 @@
 // GeoBuilder: accumulates primitive shapes into ONE non-indexed BufferGeometry with
-// attributes: position, normal, color (vec3), emissive (vec4: rgb + alwaysOn flag)
+// attributes: position, normal, color (vec3), emissive (vec4: rgb + packed flags)
 // Coordinates are local to a building footprint: x in [0,w], z in [0,h], y=0 is ground (land level).
+//
+// emissive.a packs two things so the fast typed-array merge in cityMesh keeps working unchanged:
+//   a = always + 2 * surf        always: 0 = glows at night only, 1 = always on (neon/signage)
+//   surf: SURF.MATTE (0) | SURF.GLASS (1) | SURF.METAL (2) | SURF.GLOSS (3) | SURF.LED (4: animated always-on band)
+// Legacy values (0 / 1) decode as matte, so old code and other modules keep working.
+//
+// Primitives box / quad / flat / prism / hip / gableRoof / rail / stamp write straight into growable arrays
+// (no THREE geometry allocations), so cold-building hundreds of models stays fast. Curved primitives
+// (cyl / cone / sphere / ...) go through THREE geometries + _add (same as before).
+// A local transform (g.at(ox, oz, ry, fn)) lets models author a detail once and place it on any facade.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+export const SURF = { MATTE: 0, GLASS: 1, METAL: 2, GLOSS: 3, LED: 4 };
 
 const _c = new THREE.Color();
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
+const _v = new THREE.Vector3();
+const _one = new THREE.Vector3(1, 1, 1);
+
+function hexRGB(color, out) {
+  if (typeof color === 'number') {
+    // sRGB hex -> linear (THREE.Color.setHex does the conversion with ColorManagement enabled)
+    _c.setHex(color); out[0] = _c.r; out[1] = _c.g; out[2] = _c.b;
+  } else { _c.set(color); out[0] = _c.r; out[1] = _c.g; out[2] = _c.b; }
+  return out;
+}
+const _rgb = [0, 0, 0], _erg = [0, 0, 0];
 
 export class GB {
-  constructor() { this.parts = []; }
-  _add(geo, color, emissive, always = 0) {
+  constructor() {
+    this.parts = [];            // extra BufferGeometries pushed by external code (merged in build())
+    this.P = []; this.N = []; this.C = []; this.E = [];
+    this.surf = 0;              // default surface for following primitives (see SURF)
+    this._t = null;             // local transform {ox,oy,oz,c,s}
+  }
+
+  // ---------- low level ----------
+  // run fn with a local transform: translate (ox,oy,oz) + rotate ry around Y (same convention as THREE rotateY)
+  at(ox, oz, ry, fn, oy = 0) {
+    const prev = this._t;
+    let c = Math.cos(ry), s = Math.sin(ry), x = ox, y = oy, z = oz;
+    if (prev) { // compose with parent
+      const px = prev.ox + x * prev.c + z * prev.s, pz = prev.oz - x * prev.s + z * prev.c;
+      const nc = prev.c * c - prev.s * s, ns = prev.s * c + prev.c * s;
+      x = px; z = pz; y = prev.oy + y; c = nc; s = ns;
+    }
+    this._t = { ox: x, oy: y, oz: z, c, s };
+    try { fn(this); } finally { this._t = prev; }
+    return this;
+  }
+  // temporarily switch the default surface
+  withSurf(surf, fn) { const p = this.surf; this.surf = surf; try { fn(this); } finally { this.surf = p; } return this; }
+
+  _flags(always, surf) { return (always ? 1 : 0) + 2 * (surf == null ? this.surf : surf); }
+
+  // push one triangle (positions already in local space; transform applied here). normal computed from winding.
+  _tri(ax, ay, az, bx, by, bz, cx, cy, cz, rgb, erg, ea) {
+    const t = this._t;
+    if (t) {
+      let x, z;
+      x = ax; z = az; ax = t.ox + x * t.c + z * t.s; az = t.oz - x * t.s + z * t.c; ay += t.oy;
+      x = bx; z = bz; bx = t.ox + x * t.c + z * t.s; bz = t.oz - x * t.s + z * t.c; by += t.oy;
+      x = cx; z = cz; cx = t.ox + x * t.c + z * t.s; cz = t.oz - x * t.s + z * t.c; cy += t.oy;
+    }
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const P = this.P, N = this.N, C = this.C, E = this.E;
+    P.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    N.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    C.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
+    if (erg) E.push(erg[0], erg[1], erg[2], ea, erg[0], erg[1], erg[2], ea, erg[0], erg[1], erg[2], ea);
+    else E.push(0, 0, 0, ea, 0, 0, 0, ea, 0, 0, 0, ea);
+  }
+  // planar polygon (convex, ordered). Oriented so its normal points away from (ox,oy,oz) if given,
+  // or along (dx,dy,dz) if dir given.
+  _poly(pts, rgb, erg, ea, ref, dir) {
+    const a = pts[0], b = pts[1], c = pts[2];
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    let flip = false;
+    if (dir) flip = nx * dir[0] + ny * dir[1] + nz * dir[2] < 0;
+    else if (ref) {
+      let mx = 0, my = 0, mz = 0; for (const p of pts) { mx += p[0]; my += p[1]; mz += p[2]; }
+      mx /= pts.length; my /= pts.length; mz /= pts.length;
+      flip = nx * (mx - ref[0]) + ny * (my - ref[1]) + nz * (mz - ref[2]) < 0;
+    }
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[0], q = flip ? pts[i + 1] : pts[i], r = flip ? pts[i] : pts[i + 1];
+      this._tri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], rgb, erg, ea);
+    }
+  }
+  _cols(color, emissive) {
+    const rgb = hexRGB(color, [0, 0, 0]);
+    const erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null;
+    return [rgb, erg];
+  }
+
+  // Generic hexahedron from 8 corners: 0..3 bottom ring, 4..7 top ring (same order). color may be
+  // a number or [side, top, bottom]. skipBottom omits the bottom face.
+  hexa(cs, color, emissive = null, always = 0, skipBottom = false, surf) {
+    const cSide = Array.isArray(color) ? color[0] : color;
+    const cTop = Array.isArray(color) ? (color[1] ?? cSide) : color;
+    const cBot = Array.isArray(color) ? (color[2] ?? cSide) : color;
+    const ea = this._flags(always, surf);
+    const erg = emissive != null ? hexRGB(emissive, _erg).slice() : null;
+    let mx = 0, my = 0, mz = 0; for (const p of cs) { mx += p[0]; my += p[1]; mz += p[2]; }
+    const ref = [mx / 8, my / 8, mz / 8];
+    const side = hexRGB(cSide, [0, 0, 0]);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this._poly([cs[i], cs[j], cs[j + 4], cs[i + 4]], side, erg, ea, ref); }
+    this._poly([cs[4], cs[5], cs[6], cs[7]], cTop === cSide ? side : hexRGB(cTop, [0, 0, 0]), erg, ea, ref);
+    if (!skipBottom) this._poly([cs[0], cs[1], cs[2], cs[3]], cBot === cSide ? side : hexRGB(cBot, [0, 0, 0]), erg, ea, ref);
+  }
+
+  // _add: append an arbitrary THREE geometry (kept for compatibility with external modules)
+  _add(geo, color, emissive, always = 0, surf) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (geo.index) geo.dispose();
-    const n = g.attributes.position.count;
-    const col = new Float32Array(n * 3), em = new Float32Array(n * 4);
-    _c.set(color);
-    const ec = emissive != null ? new THREE.Color(emissive) : null;
-    for (let i = 0; i < n; i++) {
-      col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
-      if (ec) { em[i * 4] = ec.r; em[i * 4 + 1] = ec.g; em[i * 4 + 2] = ec.b; em[i * 4 + 3] = always; }
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('emissive', new THREE.BufferAttribute(em, 4));
-    if (g.attributes.uv) g.deleteAttribute('uv');
     if (!g.attributes.normal) g.computeVertexNormals();
-    this.parts.push(g);
+    const t = this._t;
+    if (t) { _q.setFromAxisAngle(_v.set(0, 1, 0), Math.atan2(t.s, t.c)); _m.compose(_v.set(t.ox, t.oy, t.oz), _q, _one); g.applyMatrix4(_m); }
+    const n = g.attributes.position.count;
+    const p = g.attributes.position.array, nn = g.attributes.normal.array;
+    const rgb = hexRGB(color, _rgb);
+    const erg = emissive != null ? hexRGB(emissive, _erg) : null;
+    const ea = this._flags(always, surf);
+    const P = this.P, N = this.N, C = this.C, E = this.E;
+    for (let i = 0; i < n; i++) {
+      P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); N.push(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]);
+      C.push(rgb[0], rgb[1], rgb[2]);
+      if (erg) E.push(erg[0], erg[1], erg[2], ea); else E.push(0, 0, 0, ea);
+    }
     return g;
   }
   _place(geo, x, y, z, rx = 0, ry = 0, rz = 0) {
     _e.set(rx, ry, rz); _q.setFromEuler(_e);
-    _m.compose(new THREE.Vector3(x, y, z), _q, new THREE.Vector3(1, 1, 1));
+    _m.compose(_v.set(x, y, z), _q, _one);
     geo.applyMatrix4(_m); return geo;
   }
-  // box with bottom at y
-  box(cx, y, cz, sx, sy, sz, color, emissive = null, ry = 0, always = 0) {
-    const g = new THREE.BoxGeometry(sx, sy, sz);
-    this._place(g, cx, y + sy / 2, cz, 0, ry, 0);
-    return this._add(g, color, emissive, always);
+
+  // ---------- primitives (original API, same signatures) ----------
+  // box with bottom at y. color: number or [side, top, bottom]. Bottom face skipped when resting on the ground.
+  box(cx, y, cz, sx, sy, sz, color, emissive = null, ry = 0, always = 0, surf) {
+    const hx = sx / 2, hz = sz / 2, c = Math.cos(ry), s = Math.sin(ry);
+    const cs = [];
+    for (const yy of [y, y + sy]) for (const [lx, lz] of [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]]) cs.push([cx + lx * c + lz * s, yy, cz - lx * s + lz * c]);
+    this.hexa(cs, color, emissive, always, y <= 0.0005 && !(this._t && this._t.oy > 0.0005), surf);
+    return this;
   }
-  cyl(cx, y, cz, rt, rb, h, seg, color, emissive = null, always = 0) {
-    const g = new THREE.CylinderGeometry(rt, rb, h, seg);
+  // tapered box: bottom size (sx,sz) top size (tx,tz)
+  frustum(cx, y, cz, sx, sz, tx, tz, h, color, emissive = null, ry = 0, always = 0, surf) {
+    const c = Math.cos(ry), s = Math.sin(ry), cs = [];
+    for (const [yy, ax, az] of [[y, sx / 2, sz / 2], [y + h, tx / 2, tz / 2]]) for (const [lx, lz] of [[-ax, -az], [ax, -az], [ax, az], [-ax, az]]) cs.push([cx + lx * c + lz * s, yy, cz - lx * s + lz * c]);
+    this.hexa(cs, color, emissive, always, y <= 0.0005, surf);
+    return this;
+  }
+  cyl(cx, y, cz, rt, rb, h, seg, color, emissive = null, always = 0, surf) {
+    const g = new THREE.CylinderGeometry(rt, rb, h, seg, 1, false);
     this._place(g, cx, y + h / 2, cz);
-    return this._add(g, color, emissive, always);
+    this._add(g, color, emissive, always, surf); g.dispose();
+    return this;
   }
-  cone(cx, y, cz, r, h, seg, color, ry = 0) {
-    const g = new THREE.ConeGeometry(r, h, seg);
+  cone(cx, y, cz, r, h, seg, color, ry = 0, emissive = null, always = 0, surf) {
+    const g = new THREE.ConeGeometry(r, h, seg, 1, false);
     this._place(g, cx, y + h / 2, cz, 0, ry, 0);
-    return this._add(g, color);
+    this._add(g, color, emissive, always, surf); g.dispose();
+    return this;
   }
-  sphere(cx, cy, cz, r, color, emissive = null, always = 0, ws = 8, hs = 6) {
+  sphere(cx, cy, cz, r, color, emissive = null, always = 0, ws = 8, hs = 6, surf) {
     const g = new THREE.SphereGeometry(r, ws, hs);
     this._place(g, cx, cy, cz);
-    return this._add(g, color, emissive, always);
+    this._add(g, color, emissive, always, surf); g.dispose();
+    return this;
   }
-  halfSphere(cx, y, cz, r, color, emissive = null) {
-    const g = new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  halfSphere(cx, y, cz, r, color, emissive = null, ws = 12, hs = 6, surf) {
+    const g = new THREE.SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, Math.PI / 2);
     this._place(g, cx, y, cz);
-    return this._add(g, color, emissive);
+    this._add(g, color, emissive, 0, surf); g.dispose();
+    return this;
   }
-  // pitched roof (gable) along x axis; base at y, size sx x sz, ridge height h
+  // pitched roof (gable) along x axis; base at y, size sx x sz, ridge height h (no overhang; see gableRoof)
   gable(cx, y, cz, sx, sz, h, color, ry = 0) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-sz / 2, 0); shape.lineTo(sz / 2, 0); shape.lineTo(0, h); shape.lineTo(-sz / 2, 0);
-    const g = new THREE.ExtrudeGeometry(shape, { depth: sx, bevelEnabled: false });
-    g.translate(0, 0, -sx / 2); g.rotateY(Math.PI / 2);
-    this._place(g, cx, y, cz, 0, ry, 0);
-    return this._add(g, color);
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const P = (lx, yy, lz) => [cx + lx * c + lz * s, yy, cz - lx * s + lz * c];
+    const a = P(-sx / 2, y, -sz / 2), b = P(sx / 2, y, -sz / 2), d = P(sx / 2, y, sz / 2), e = P(-sx / 2, y, sz / 2);
+    const r0 = P(-sx / 2, y + h, 0), r1 = P(sx / 2, y + h, 0);
+    const rgb = hexRGB(color, [0, 0, 0]), ea = this._flags(0);
+    const ref = [cx, y + h * 0.3, cz];
+    this._poly([a, b, r1, r0], rgb, null, ea, ref);
+    this._poly([e, d, r1, r0], rgb, null, ea, ref);
+    this._poly([a, e, r0], rgb, null, ea, ref);
+    this._poly([b, d, r1], rgb, null, ea, ref);
+    return this;
   }
   // hip/pyramid roof
-  pyramid(cx, y, cz, sx, sz, h, color, ry = 0) {
-    const g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
-    g.rotateY(Math.PI / 4); g.scale(sx, h, sz); 
-    this._place(g, cx, y + h / 2, cz, 0, ry, 0);
-    return this._add(g, color);
-  }
+  pyramid(cx, y, cz, sx, sz, h, color, ry = 0) { return this.hip(cx, y, cz, sx, sz, h, color, 0, ry); }
   // flat quad facing direction (nx,nz) on a facade (for windows): center cx,cy,cz size w x h
-  quad(cx, cy, cz, w, h, nx, nz, color, emissive = null, always = 0) {
-    const g = new THREE.PlaneGeometry(w, h);
-    const ry = Math.atan2(nx, nz);
-    this._place(g, cx, cy, cz, 0, ry, 0);
-    return this._add(g, color, emissive, always);
+  quad(cx, cy, cz, w, h, nx, nz, color, emissive = null, always = 0, surf) {
+    const l = Math.hypot(nx, nz) || 1; const dx = nx / l, dz = nz / l;
+    const tx = dz, tz = -dx; // tangent (right when looking at the face)
+    const hw = w / 2, hh = h / 2;
+    const pts = [[cx - tx * hw, cy - hh, cz - tz * hw], [cx + tx * hw, cy - hh, cz + tz * hw], [cx + tx * hw, cy + hh, cz + tz * hw], [cx - tx * hw, cy + hh, cz - tz * hw]];
+    const rgb = hexRGB(color, [0, 0, 0]);
+    const erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null;
+    this._poly(pts, rgb, erg, this._flags(always, surf), null, [dx, 0, dz]);
+    return this;
   }
   // horizontal quad (top facing up)
-  flat(cx, y, cz, sx, sz, color, emissive = null, always = 0) {
-    const g = new THREE.PlaneGeometry(sx, sz); g.rotateX(-Math.PI / 2);
-    this._place(g, cx, y, cz);
-    return this._add(g, color, emissive, always);
+  flat(cx, y, cz, sx, sz, color, emissive = null, always = 0, surf) {
+    const pts = [[cx - sx / 2, y, cz - sz / 2], [cx + sx / 2, y, cz - sz / 2], [cx + sx / 2, y, cz + sz / 2], [cx - sx / 2, y, cz + sz / 2]];
+    const rgb = hexRGB(color, [0, 0, 0]);
+    const erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null;
+    this._poly(pts, rgb, erg, this._flags(always, surf), null, [0, 1, 0]);
+    return this;
   }
   // window grid on all 4 sides of a box (center cx,cz, base y0, size sx,sz), floors from y0+startY
   windows(cx, y0, cz, sx, sz, floors, floorH, opts = {}) {
-    const { cols = Math.max(1, Math.round(sx / 0.18)), colsZ = Math.max(1, Math.round(sz / 0.18)), glass = 0x2c4a66, lit = 0xffd38a, litProb = 0.55, seed = 1, startY = 0.05, winH = 0.6, winW = 0.62, band = false } = opts;
+    const { cols = Math.max(1, Math.round(sx / 0.18)), colsZ = Math.max(1, Math.round(sz / 0.18)), glass = 0x2c4a66, lit = 0xffd38a, litProb = 0.55, seed = 1, startY = 0.05, winH = 0.6, winW = 0.62, band = false, sides = 15, frame = null } = opts;
     let s = seed * 9301 + 49297;
     const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
     const off = 0.006;
+    const L = (p) => (rnd() < p ? litVariant(lit, rnd()) : null);
+    const prevSurf = this.surf; this.surf = SURF.GLASS;
+    const fr = frame != null;
     for (let f = 0; f < floors; f++) {
       const cy = y0 + startY + f * floorH + floorH * 0.5;
       const wh = floorH * winH;
       if (band) {
-        // continuous glass band
-        const on = rnd() < litProb;
-        this.quad(cx, cy, cz + sz / 2 + off, sx * 0.94, wh, 0, 1, glass, on ? lit : null);
-        this.quad(cx, cy, cz - sz / 2 - off, sx * 0.94, wh, 0, -1, glass, rnd() < litProb ? lit : null);
-        this.quad(cx + sx / 2 + off, cy, cz, sz * 0.94, wh, 1, 0, glass, rnd() < litProb ? lit : null);
-        this.quad(cx - sx / 2 - off, cy, cz, sz * 0.94, wh, -1, 0, glass, rnd() < litProb ? lit : null);
+        if (sides & 4) this.quad(cx, cy, cz + sz / 2 + off, sx * 0.94, wh, 0, 1, glass, L(litProb));
+        if (sides & 1) this.quad(cx, cy, cz - sz / 2 - off, sx * 0.94, wh, 0, -1, glass, L(litProb));
+        if (sides & 2) this.quad(cx + sx / 2 + off, cy, cz, sz * 0.94, wh, 1, 0, glass, L(litProb));
+        if (sides & 8) this.quad(cx - sx / 2 - off, cy, cz, sz * 0.94, wh, -1, 0, glass, L(litProb));
         continue;
       }
       const cw = sx / cols, czw = sz / colsZ;
       for (let c = 0; c < cols; c++) {
         const x = cx - sx / 2 + cw * (c + 0.5);
-        this.quad(x, cy, cz + sz / 2 + off, cw * winW, wh, 0, 1, glass, rnd() < litProb ? lit : null);
-        this.quad(x, cy, cz - sz / 2 - off, cw * winW, wh, 0, -1, glass, rnd() < litProb ? lit : null);
+        if (sides & 4) { if (fr) this.quad(x, cy, cz + sz / 2 + off * 0.5, cw * winW + 0.016, wh + 0.016, 0, 1, frame, null, 0, 0); this.quad(x, cy, cz + sz / 2 + off, cw * winW, wh, 0, 1, glass, L(litProb)); }
+        if (sides & 1) { if (fr) this.quad(x, cy, cz - sz / 2 - off * 0.5, cw * winW + 0.016, wh + 0.016, 0, -1, frame, null, 0, 0); this.quad(x, cy, cz - sz / 2 - off, cw * winW, wh, 0, -1, glass, L(litProb)); }
       }
       for (let c = 0; c < colsZ; c++) {
         const z = cz - sz / 2 + czw * (c + 0.5);
-        this.quad(cx + sx / 2 + off, cy, z, czw * winW, wh, 1, 0, glass, rnd() < litProb ? lit : null);
-        this.quad(cx - sx / 2 - off, cy, z, czw * winW, wh, -1, 0, glass, rnd() < litProb ? lit : null);
+        if (sides & 2) { if (fr) this.quad(cx + sx / 2 + off * 0.5, cy, z, czw * winW + 0.016, wh + 0.016, 1, 0, frame, null, 0, 0); this.quad(cx + sx / 2 + off, cy, z, czw * winW, wh, 1, 0, glass, L(litProb)); }
+        if (sides & 8) { if (fr) this.quad(cx - sx / 2 - off * 0.5, cy, z, czw * winW + 0.016, wh + 0.016, -1, 0, frame, null, 0, 0); this.quad(cx - sx / 2 - off, cy, z, czw * winW, wh, -1, 0, glass, L(litProb)); }
       }
     }
+    this.surf = prevSurf;
   }
+
+  // ---------- new primitives ----------
+  // hip roof: base rect (sx,sz) at y, height h, ridge along x of length ridge (0 => pyramid). Underside included.
+  hip(cx, y, cz, sx, sz, h, color, ridge = -1, ry = 0, underside = null) {
+    if (ridge < 0) ridge = Math.max(0, sx - sz);
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const P = (lx, yy, lz) => [cx + lx * c + lz * s, yy, cz - lx * s + lz * c];
+    const b0 = P(-sx / 2, y, -sz / 2), b1 = P(sx / 2, y, -sz / 2), b2 = P(sx / 2, y, sz / 2), b3 = P(-sx / 2, y, sz / 2);
+    const r0 = P(-ridge / 2, y + h, 0), r1 = P(ridge / 2, y + h, 0);
+    const rgb = hexRGB(color, [0, 0, 0]), ea = this._flags(0);
+    const ref = [cx, y, cz];
+    if (ridge > 0.001) { this._poly([b0, b1, r1, r0], rgb, null, ea, ref); this._poly([b3, b2, r1, r0], rgb, null, ea, ref); }
+    else { this._poly([b0, b1, r0], rgb, null, ea, ref); this._poly([b3, b2, r0], rgb, null, ea, ref); }
+    this._poly([b1, b2, r1], rgb, null, ea, ref);
+    this._poly([b0, b3, r0], rgb, null, ea, ref);
+    if (underside != null) this._poly([b0, b1, b2, b3], hexRGB(underside, [0, 0, 0]), null, ea, null, [0, -1, 0]);
+    return this;
+  }
+  // gable roof with overhang & thickness: ridge along x. wall = colour of the gable triangles (null = none)
+  gableRoof(cx, y, cz, sx, sz, h, color, ry = 0, wall = null, over = 0.04, thick = 0.018, wallSx = null) {
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const P = (lx, yy, lz) => [cx + lx * c + lz * s, yy, cz - lx * s + lz * c];
+    const hx = sx / 2 + over, hz = sz / 2 + over, dropY = h * (over / (sz / 2));
+    const rgb = hexRGB(color, [0, 0, 0]), ea = this._flags(0);
+    const ref = [cx, y - 1, cz];
+    for (const sgn of [-1, 1]) {
+      // top slope
+      const a = P(-hx, y - dropY, sgn * hz), b = P(hx, y - dropY, sgn * hz), r1 = P(hx, y + h, 0), r0 = P(-hx, y + h, 0);
+      this._poly([a, b, r1, r0], rgb, null, ea, ref);
+      // eave edge (thickness)
+      const a2 = P(-hx, y - dropY - thick, sgn * hz), b2 = P(hx, y - dropY - thick, sgn * hz);
+      this._poly([a2, b2, b, a], rgb, null, ea, null, [sgn * s, 0, sgn * c]);
+      // gable-end edges (verge) for thickness
+      for (const ex of [-hx, hx]) {
+        const p0 = P(ex, y - dropY, sgn * hz), p1 = P(ex, y + h, 0), p2 = P(ex, y + h - thick, 0), p3 = P(ex, y - dropY - thick, sgn * hz);
+        const dir = [Math.sign(ex) * c, 0, -Math.sign(ex) * s];
+        this._poly([p0, p1, p2, p3], rgb, null, ea, null, dir);
+      }
+      // underside (soffit)
+      const u0 = P(-hx, y - dropY - thick, sgn * hz), u1 = P(hx, y - dropY - thick, sgn * hz), u2 = P(hx, y + h - thick, 0), u3 = P(-hx, y + h - thick, 0);
+      this._poly([u0, u1, u2, u3], hexRGB(0x5a4a3a, [0, 0, 0]), null, ea, null, [0, -1, 0]);
+    }
+    if (wall != null) {
+      const wr = hexRGB(wall, [0, 0, 0]); const ws = (wallSx ?? sx) / 2;
+      for (const ex of [-ws, ws]) {
+        const t0 = P(ex, y, -sz / 2), t1 = P(ex, y, sz / 2), t2 = P(ex, y + h, 0);
+        this._poly([t0, t1, t2], wr, null, ea, null, [Math.sign(ex) * c, 0, -Math.sign(ex) * s]);
+      }
+    }
+    return this;
+  }
+  // extruded convex/concave-safe (fan from centroid) polygon footprint pts [[x,z],...] from y to y+h
+  prism(pts, y, h, color, emissive = null, always = 0, surf, top = true) {
+    const ea = this._flags(always, surf);
+    const cSide = Array.isArray(color) ? color[0] : color, cTop = Array.isArray(color) ? (color[1] ?? cSide) : color;
+    const side = hexRGB(cSide, [0, 0, 0]), tp = hexRGB(cTop, [0, 0, 0]);
+    const erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null;
+    let mx = 0, mz = 0; for (const p of pts) { mx += p[0]; mz += p[1]; } mx /= pts.length; mz /= pts.length;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const ex = b[0] - a[0], ez = b[1] - a[1];
+      // outward normal for CCW-agnostic: compare with centroid
+      let nx = ez, nz = -ex; const mxm = (a[0] + b[0]) / 2 - mx, mzm = (a[1] + b[1]) / 2 - mz;
+      if (nx * mxm + nz * mzm < 0) { nx = -nx; nz = -nz; }
+      this._poly([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + h, b[1]], [a[0], y + h, a[1]]], side, erg, ea, null, [nx, 0, nz]);
+    }
+    if (top) for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      this._poly([[mx, y + h, mz], [a[0], y + h, a[1]], [b[0], y + h, b[1]]], tp, erg, ea, null, [0, 1, 0]);
+    }
+    return this;
+  }
+  // regular n-gon prism (flat shaded) — cheaper & crisper than cyl for buildings
+  ngon(cx, y, cz, r, h, n, color, emissive = null, always = 0, surf, rot = 0, top = true) {
+    const pts = []; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+    return this.prism(pts, y, h, color, emissive, always, surf, top);
+  }
+  // thin rail / beam between two points (x0,z0)-(x1,z1) at height y, with cross-section t x hgt
+  beam(x0, z0, x1, z1, y, t, hgt, color, emissive = null, always = 0, surf) {
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz);
+    return this.box((x0 + x1) / 2, y, (z0 + z1) / 2, L, hgt, t, color, emissive, -Math.atan2(dz, dx), always, surf);
+  }
+  // railing along a segment: top bar + optional glass panel (glass=true) or balusters
+  rail(x0, z0, x1, z1, y, h, color, glass = false) {
+    this.beam(x0, z0, x1, z1, y + h - 0.008, 0.012, 0.008, color);
+    if (glass) {
+      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz);
+      this.box((x0 + x1) / 2, y, (z0 + z1) / 2, L, h - 0.01, 0.004, 0x9fc4d6, null, -Math.atan2(dz, dx), 0, SURF.GLASS);
+    } else {
+      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.05));
+      for (let i = 0; i <= n; i += 1) { const t = i / n; this.box(x0 + dx * t, y, z0 + dz * t, 0.006, h, 0.006, color); }
+    }
+    return this;
+  }
+  // striped awning on a facade facing +z (use g.at to orient): spans x in [x0,x1], attached at height y on wall z=wz
+  awning(x0, x1, y, wz, depth, drop, c1, c2, stripes = 6, valance = 0.02) {
+    const w = (x1 - x0) / stripes;
+    const r1 = hexRGB(c1, [0, 0, 0]), r2 = hexRGB(c2, [0, 0, 0]), ea = this._flags(0, 0);
+    for (let i = 0; i < stripes; i++) {
+      const a = x0 + i * w, b = a + w, rgb = i % 2 ? r2 : r1;
+      this._poly([[a, y, wz], [b, y, wz], [b, y - drop, wz + depth], [a, y - drop, wz + depth]], rgb, null, ea, null, [0, 1, 1]);
+      this._poly([[a, y - drop, wz + depth], [b, y - drop, wz + depth], [b, y - drop - valance, wz + depth], [a, y - drop - valance, wz + depth]], rgb, null, ea, null, [0, 0, 1]);
+      this._poly([[a, y, wz], [b, y, wz], [b, y - drop, wz + depth], [a, y - drop, wz + depth]], hexRGB(0x6a5a4a, [0, 0, 0]), null, ea, null, [0, -1, -1]);
+    }
+    return this;
+  }
+
+  // public planar polygon: pts [[x,y,z],...]; dir = facing hint [x,y,z] (or null = keep winding)
+  poly(pts, color, dir = null, emissive = null, always = 0, surf) {
+    this._poly(pts, hexRGB(color, [0, 0, 0]), emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, this._flags(always, surf), null, dir);
+    return this;
+  }
+  // low-poly faceted blob (icosahedron) — foliage, bushes, rocks
+  ico(cx, cy, cz, r, color, sy = 1, emissive = null, always = 0, surf) {
+    const g = new THREE.IcosahedronGeometry(r, 0);
+    if (sy !== 1) g.scale(1, sy, 1);
+    this._place(g, cx, cy, cz);
+    this._add(g, color, emissive, always, surf); g.dispose();
+    return this;
+  }
+  // vertical half-disc (arch top) facing +z in local space at (cx, cy, cz), radius r
+  arch(cx, cy, cz, r, color, emissive = null, always = 0, surf, seg = 6) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, cz]); }
+    pts.push([cx, cy, cz]);
+    const rgb = hexRGB(color, [0, 0, 0]), erg = emissive != null ? hexRGB(emissive, [0, 0, 0]) : null, ea = this._flags(always, surf);
+    for (let i = 0; i < seg; i++) this._poly([[cx, cy, cz], pts[i], pts[i + 1]], rgb, erg, ea, null, [0, 0, 1]);
+    return this;
+  }
+
+  // ---------- templates (prebuilt props stamped many times, very fast) ----------
+  // Build a reusable template from a function fn(gb) in local coords around origin.
+  static template(fn) {
+    const g = new GB(); fn(g);
+    return { P: Float32Array.from(g.P), N: Float32Array.from(g.N), C: Float32Array.from(g.C), E: Float32Array.from(g.E) };
+  }
+  // stamp template at (x,y,z) rotated ry, uniform scale s. tint (hex) multiplies the colour if given.
+  stamp(tpl, x, y, z, ry = 0, s = 1, tint = null) {
+    let c = Math.cos(ry), sn = Math.sin(ry), ox = x, oy = y, oz = z;
+    const t = this._t;
+    if (t) { ox = t.ox + x * t.c + z * t.s; oz = t.oz - x * t.s + z * t.c; oy = t.oy + y; const nc = t.c * c - t.s * sn, ns = t.s * c + t.c * sn; c = nc; sn = ns; }
+    const { P, N, C, E } = tpl, n = P.length / 3;
+    const tr = tint != null ? hexRGB(tint, [0, 0, 0]) : null;
+    const OP = this.P, ON = this.N, OC = this.C, OE = this.E;
+    for (let i = 0; i < n; i++) {
+      const px = P[i * 3] * s, py = P[i * 3 + 1] * s, pz = P[i * 3 + 2] * s;
+      OP.push(ox + px * c + pz * sn, oy + py, oz - px * sn + pz * c);
+      const nx = N[i * 3], nz = N[i * 3 + 2];
+      ON.push(nx * c + nz * sn, N[i * 3 + 1], -nx * sn + nz * c);
+      if (tr) OC.push(C[i * 3] * tr[0], C[i * 3 + 1] * tr[1], C[i * 3 + 2] * tr[2]); else OC.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
+      OE.push(E[i * 4], E[i * 4 + 1], E[i * 4 + 2], E[i * 4 + 3]);
+    }
+    return this;
+  }
+
+  get triCount() { return this.P.length / 9; }
+
   build() {
-    if (!this.parts.length) return new THREE.BufferGeometry();
-    const g = mergeGeometries(this.parts, false);
-    for (const p of this.parts) p.dispose();
+    // append externally pushed parts
+    for (const part of this.parts) {
+      const g = part.index ? part.toNonIndexed() : part;
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const n = g.attributes.position.count, p = g.attributes.position.array, nn = g.attributes.normal.array;
+      const col = g.attributes.color ? g.attributes.color.array : null, em = g.attributes.emissive ? g.attributes.emissive.array : null;
+      for (let i = 0; i < n; i++) {
+        this.P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); this.N.push(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]);
+        if (col) this.C.push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); else this.C.push(1, 1, 1);
+        if (em) this.E.push(em[i * 4], em[i * 4 + 1], em[i * 4 + 2], em[i * 4 + 3]); else this.E.push(0, 0, 0, 0);
+      }
+      part.dispose(); if (g !== part) g.dispose();
+    }
     this.parts = [];
-    return g;
+    const geo = new THREE.BufferGeometry();
+    if (!this.P.length) return geo;
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.N), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.C), 3));
+    geo.setAttribute('emissive', new THREE.BufferAttribute(new Float32Array(this.E), 4));
+    this.P = []; this.N = []; this.C = []; this.E = [];
+    return geo;
   }
 }
 
-// Shared material for all city geometry: vertex colors + emissive attribute modulated by night
+// lit-window colour jitter: varies brightness + warm/cool so night facades look lived-in, and gives every
+// window a distinct emissive value (the shader hashes it to stagger lights switching on at dusk).
+const _lc = new THREE.Color(), _lc2 = new THREE.Color();
+const COOL = new THREE.Color(0xcfe6ff), WARM = new THREE.Color(0xffc77a);
+export function litVariant(lit, r) {
+  _lc.setHex(lit);
+  const k = (r * 7.31) % 1;
+  if (k < 0.18) _lc.lerp(COOL, 0.55); else if (k > 0.8) _lc.lerp(WARM, 0.5);
+  _lc.multiplyScalar(0.62 + ((r * 13.7) % 1) * 0.45);
+  return _lc2.copy(_lc).getHex();
+}
+
+// Shared material for all city geometry: vertex colors + emissive attribute modulated by night,
+// per-vertex surface type (glass / metal / gloss / LED) decoded from emissive.a.
+// Works with or without scene.environment: without an env map, glass & metal get a cheap analytic
+// sky reflection (fog colour at the horizon → zenith blue), so towers still read as glass.
 export function makeCityMaterial(uniforms) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uTime = uniforms.uTime;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 emissive;\nvarying vec4 vEm;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = emissive;');
+      .replace('#include <common>', `#include <common>
+attribute vec4 emissive;
+varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vEm = emissive;
+vSurf = floor(emissive.a * 0.5 + 0.001);
+vAlw = clamp(emissive.a - vSurf * 2.0, 0.0, 1.0);
+vWY = (modelMatrix * vec4(transformed, 1.0)).y;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vEm;\nuniform float uNight;\nuniform float uTime;')
+      .replace('#include <common>', `#include <common>
+varying vec4 vEm; varying float vSurf; varying float vAlw; varying float vWY;
+uniform float uNight;
+uniform float uTime;`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+if (vSurf > 0.5) {
+  if (vSurf < 1.5) { roughnessFactor = 0.1; metalnessFactor = 0.35; }        // glass
+  else if (vSurf < 2.5) { roughnessFactor = 0.3; metalnessFactor = 0.8; }    // metal
+  else if (vSurf < 3.5) { roughnessFactor = 0.28; metalnessFactor = 0.0; }   // glossy paint / tiles / water
+  else { roughnessFactor = 0.4; metalnessFactor = 0.0; }                     // LED
+}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float onF = max(uNight, vEm.a);
-        totalEmissiveRadiance += vEm.rgb * onF * (0.75 + vEm.a * 0.55);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, uNight * (1.0 - step(0.01, vEm.r + vEm.g + vEm.b)) * 0.0);`);
+{
+  float th = fract(sin(dot(vEm.rgb, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  float onF = max(vAlw, smoothstep(th * 0.55, th * 0.55 + 0.18, uNight));
+  float led = 1.0;
+  if (vSurf > 3.5) led = 0.55 + 0.45 * sin(uTime * 2.2 - vWY * 5.0);
+  totalEmissiveRadiance += vEm.rgb * onF * (0.85 + vAlw * 0.45) * led;
+#ifndef USE_ENVMAP
+  if (vSurf > 0.5 && vSurf < 3.5) {
+    vec3 vdir = normalize(vViewPosition);
+    vec3 rr = inverseTransformDirection(reflect(-vdir, normal), viewMatrix);
+    vec3 hor = vec3(0.78, 0.86, 0.95);
+  #ifdef USE_FOG
+    hor = fogColor;
+  #endif
+    vec3 zen = mix(vec3(0.20, 0.42, 0.78), vec3(0.015, 0.025, 0.07), uNight);
+    vec3 sky = mix(hor, zen, smoothstep(0.02, 0.65, rr.y));
+    sky = mix(sky, hor * 0.3 + vec3(0.03), smoothstep(0.0, -0.25, rr.y));
+    float fres = pow(1.0 - clamp(dot(normal, vdir), 0.0, 1.0), 3.0);
+    float k = vSurf < 1.5 ? 0.5 : (vSurf < 2.5 ? 0.3 : 0.18);
+    totalEmissiveRadiance += sky * k * (0.25 + 0.75 * fres) * (1.0 - 0.75 * uNight);
+  }
+#endif
+}`);
   };
   return mat;
 }

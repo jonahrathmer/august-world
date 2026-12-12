@@ -187,12 +187,15 @@ export function planeGeo() {
 
 export function gullGeo() {
   const g = new GB();
-  g.box(0, 0, 0, 0.06, 0.016, 0.018, 0xffffff);
-  const l = g.box(0, 0, 0.05, 0.035, 0.004, 0.09, 0xf2f2f2); l.rotateX(-0.45);
-  const r = g.box(0, 0, -0.05, 0.035, 0.004, 0.09, 0xf2f2f2); r.rotateX(0.45);
-  g.box(-0.006, 0, 0.088, 0.03, 0.005, 0.02, 0x333333).rotateX(-0.45);
-  g.box(-0.006, 0, -0.088, 0.03, 0.005, 0.02, 0x333333).rotateX(0.45);
-  g.box(0.034, 0, 0, 0.012, 0.006, 0.006, 0xf1b40f);
+  const wing = (sx, sy, sz, x, z, tilt, color) => {
+    const b = new THREE.BoxGeometry(sx, sy, sz); b.translate(x, 0, z); b.rotateX(tilt); g._add(b, color); b.dispose();
+  };
+  g.box(0, -0.008, 0, 0.06, 0.016, 0.018, 0xffffff);
+  wing(0.035, 0.004, 0.09, 0, 0.05, -0.45, 0xf2f2f2);
+  wing(0.035, 0.004, 0.09, 0, -0.05, 0.45, 0xf2f2f2);
+  wing(0.03, 0.005, 0.02, -0.006, 0.098, -0.45, 0x333333);
+  wing(0.03, 0.005, 0.02, -0.006, -0.098, 0.45, 0x333333);
+  g.box(0.036, -0.003, 0, 0.012, 0.006, 0.006, 0xf1b40f);
   return g.build();
 }
 

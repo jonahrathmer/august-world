@@ -268,7 +268,7 @@ function makeKit(game) {
       const gr = l < 0.5 ? 90 + l * 2 * (230 - 90) : 230 + (l - 0.5) * 2 * 25;
       const gG = l < 0.5 ? 55 + l * 2 * (170 - 55) : 170 + (l - 0.5) * 2 * 70;
       const gB = l < 0.5 ? 15 + l * 2 * (60 - 15) : 60 + (l - 0.5) * 2 * 120;
-      const keep = 0.22;
+      const keep = 0.16;
       p[i] = gr * (1 - keep) + r * keep; p[i + 1] = gG * (1 - keep) + gg * keep; p[i + 2] = gB * (1 - keep) + b * keep;
       const px = (i / 4) % W, py = Math.floor(i / 4 / W);
       const e = Math.hypot((px - cx) / rx, (py - cy) / ry);
@@ -326,7 +326,7 @@ function makeKit(game) {
     const t = canvasTex(c, { repeat: true }); t.repeat.set(3, 1); return t;
   })();
   k.goldShirt = k.makeGold({ color: 0xffd27a, roughness: 0.3, map: k.shirtTex, gleam: 0.5 });
-  k.goldPants = k.makeGold({ color: 0xf6d9a0, roughness: 0.34, gleam: 0.45 });
+  k.goldPants = k.makeGold({ color: 0xdcb76e, roughness: 0.38, gleam: 0.4 });
 
   // ---------------------------------------------------------- ₿ coin face
   k.coinTex = (() => {

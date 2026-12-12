@@ -188,7 +188,7 @@ class IntroUI {
     this.root.classList.remove('cinema');
     this.clearLayer(); this.clearPinLabel();
     const g = this.globe;
-    g.hidePin(); g.freeSpin(0.06, 0.28, 0.35); g.setView({ dist: 3.4, off: 0.2, fov: 34 }, 1.2);
+    g.hidePin(); g.freeSpin(0.06, 0.28, 0.35); g.setView({ dist: 4.15, off: 0.2, fov: 34 }, 1.2);
     const s = this.save?.state;
     let cont = '';
     if (s) {
@@ -247,7 +247,7 @@ class IntroUI {
     g.setPin(loc.lat, loc.lon);
     g.setView({ dist: 2.4, off: 0, fov: 30 }, 2.2);
     await sleep(1300);
-    g.setView({ dist: 1.12, fov: 16 }, 2.6);
+    g.setView({ dist: 1.2, fov: 18 }, 2.6);
     await sleep(900);
     await this.flash('white');
     this.resolve({ mode: 'continue' });
@@ -261,14 +261,15 @@ class IntroUI {
     this.layer.querySelectorAll('.title-wrap,.foot,.seal-mini').forEach((e) => e.classList.add('hide'));
     this.root.classList.add('cinema');
     const g = this.globe;
-    g.setView({ dist: 2.9, off: 0, fov: 32 }, 0.9);
+    g.setView({ dist: 3.3, off: 0, fov: 32 }, 0.9);
     g.setRates({ ry: 1.1, rx: 1.1, az: 1.1 });
     await this.wait(700);
     this.clearLayer();
+    const shade = this.el(`<div class="cine-shade fadein"></div>`);
     const cine = this.el(`<div class="cine"></div>`);
     const skipBtn = this.el(`<button class="skip">Skip intro <kbd>Esc</kbd></button>`);
     skipBtn.onclick = () => { this.sfx('click'); this.skip(); };
-    this.layer.append(cine, skipBtn);
+    this.layer.append(shade, cine, skipBtn);
 
     for (const beat of SCRIPT) {
       if (this.skipped) break;
@@ -281,10 +282,10 @@ class IntroUI {
         g.lookAt(beat.look[0], beat.look[1]);
         if (beat.pin != null) { g.setPin(beat.look[0], beat.look[1], beat.pin); this.setPinLabel(beat.label[0], beat.label[1]); }
         else { g.hidePin(); this.clearPinLabel(); }
-        if (beat.zoomOut) g.setView({ dist: 3.6, fov: 32 }, 0.5);
-        else g.setView({ dist: 2.25 }, 0.9);
+        if (beat.zoomOut) g.setView({ dist: 3.9, fov: 32 }, 0.5);
+        else g.setView({ dist: 2.6 }, 0.9);
       }
-      if (beat.big) { g.hidePin(); this.clearPinLabel(); g.freeSpin(0.09, 0.3, 0.35); g.setView({ dist: 3.1, fov: 34 }, 0.8); }
+      if (beat.big) { g.hidePin(); this.clearPinLabel(); g.freeSpin(0.09, 0.3, 0.35); g.setView({ dist: 3.5, fov: 34 }, 0.8); }
       for (const text of beat.lines) {
         if (this.skipped) break;
         cine.querySelectorAll('.line').forEach((l) => l.classList.add('dim'));
@@ -352,7 +353,7 @@ class IntroUI {
     const o = this.opts;
     const g = this.globe;
     g.setRates({ ry: 1.6, rx: 1.6, az: 1.4 });
-    g.setView({ dist: 2.75, off: 0.24, fov: 32 }, 1.1);
+    g.setView({ dist: 3.0, off: 0.22, fov: 32 }, 1.1);
     const flagsHtml = FLAGS.map((f) => `<button class="flagopt${f.id === this.flagId ? ' sel' : ''}" data-flag="${f.id}" title="${esc(f.label)}"><span class="fl" style="background:${flagCss(f.colors)}"></span>${esc(f.label.split(' ')[0])}</button>`).join('')
       + `<button class="flagopt${this.flagId === 'custom' ? ' sel' : ''}" data-flag="custom" title="Design your own"><span class="fl custom" style="background:${flagCss(this.customColors || FLAGS[0].colors)}"></span>Custom</button>`;
     const found = this.el(`
@@ -483,7 +484,7 @@ class IntroUI {
     g.setView({ dist: 2.1, off: 0, fov: 30 }, 1.8);
     await sleep(1200);
     this.clearPinLabel();
-    g.setView({ dist: 1.1, fov: 14 }, 2.4);
+    g.setView({ dist: 1.2, fov: 18 }, 2.4);
     await sleep(1000);
     await this.flash('white');
     this.resolve({ mode: 'new', opts: { name: o.name, motto: o.motto, location: o.location, climate: o.climate, colors: o.colors.slice(), seed: o.seed } });
@@ -523,8 +524,8 @@ function fadeFlash(delayMs = 0) {
 // install / afterStart
 // ------------------------------------------------------------------------------------------------
 export function install(game) {
-  game.on('gameStarted', () => { const m = ensureState(game); if (m) { m.foundedAt = Date.now(); m.visits = 1; m.location = game.state.nation?.location || m.location; } });
-  game.on('stateLoaded', () => { const m = ensureState(game); if (m) m.visits = (m.visits || 0) + 1; });
+  game.on('gameStarted', () => ensureState(game));
+  game.on('stateLoaded', () => ensureState(game));
   return { run, afterStart, theName };
 }
 
@@ -542,6 +543,11 @@ function timeline(game, events) {
 
 export async function afterStart(game, choice = {}) {
   const m = ensureState(game);
+  if (m) {
+    if (choice.mode === 'new') { m.foundedAt = Date.now(); m.visits = 1; m.location = game.state.nation?.location || m.location; m.climate = choice.opts?.climate || m.climate; m.seed = game.state.seed; }
+    else m.visits = (m.visits || 0) + 1;
+    m.lastPlayed = Date.now();
+  }
   if (choice.skip || SKIP) { document.getElementById('intro-flash')?.remove(); return; }
   const gfx = game.gfx; if (!gfx) { fadeFlash(0); return; }
   const tools = game.tools;
@@ -551,7 +557,7 @@ export async function afterStart(game, choice = {}) {
 
   if (choice.mode === 'new') {
     Object.assign(gfx.rig, { tx: cap.x, tz: cap.y, dist: 160, pitch: 1.35, yaw: yaw0 - 1.1, goal: null });
-    gfx.setTimeOfDay(0.3);
+    gfx.setTimeOfDay(0.275); // golden hour
     gfx.flyTo({ tx: cap.x, tz: cap.y, dist: 34, pitch: 0.9, yaw: yaw0 }, 4.6);
     if (tools) tools.enabled = false;
     fadeFlash(120);
@@ -566,7 +572,6 @@ export async function afterStart(game, choice = {}) {
       { at: 8.2, fn: fw },
       { at: 11.5, fn: () => { game.emit('fx', { type: 'confetti', x: cap.x, y: cap.y }); } },
     ]);
-    if (m) m.location = nation.location || m.location;
   } else {
     // continue: a shorter swoop down to wherever the capital is
     const goal = { tx: cap.x, tz: cap.y, dist: 46, pitch: 0.92, yaw: yaw0 };

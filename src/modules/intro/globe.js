@@ -152,11 +152,15 @@ export class Globe {
           vec3 lit = base * (0.32 + 1.05*max(ndl, 0.0));
           // ocean glint
           vec3 H = normalize(uSun + V);
-          float spec = pow(max(dot(N, H), 0.0), 70.0) * (1.0 - land);
-          lit += vec3(1.0, 0.88, 0.65) * spec * 0.9;
+          float spec = pow(max(dot(N, H), 0.0), 120.0) * (1.0 - land);
+          float sheen = pow(max(dot(N, H), 0.0), 14.0) * (1.0 - land);
+          lit += vec3(1.0, 0.86, 0.6) * (spec * 0.55 + sheen * 0.08);
           // night side: dim map + golden city lights on land
-          vec2 cell = floor(vUv * vec2(1400.0, 700.0));
-          float c = step(0.86, h21(cell)) * smoothstep(0.35, 0.75, h21(floor(vUv*vec2(90.0,45.0))));
+          vec2 g = vUv * vec2(1600.0, 800.0);
+          vec2 cell = floor(g); vec2 fc = fract(g) - 0.5;
+          float r = h21(cell);
+          float dotm = smoothstep(0.5, 0.05, length(fc - (vec2(h21(cell+7.1), h21(cell+3.3)) - 0.5) * 0.5));
+          float c = step(0.82, r) * dotm * (0.5 + 0.5*r) * smoothstep(0.35, 0.75, h21(floor(vUv*vec2(90.0,45.0))));
           float lat = abs(vUv.y - 0.5);
           vec3 night = base * 0.10 + vec3(1.0, 0.72, 0.32) * c * land * smoothstep(0.42, 0.25, lat) * 0.85;
           vec3 col = mix(night, lit, day);
@@ -201,7 +205,9 @@ export class Globe {
     // atmosphere rim
     const atmoMat = new THREE.ShaderMaterial({
       uniforms: { uSun: this.uniforms.uSun },
-      side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      side: THREE.BackSide, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */`
         varying vec3 vN; varying vec3 vW;
         void main(){ vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
@@ -215,7 +221,8 @@ export class Globe {
           float glow = pow(rim, 3.2) * smoothstep(1.0, 0.86, -d);
           float s = dot(N, uSun);
           vec3 col = mix(vec3(0.25,0.55,1.0), vec3(1.0,0.78,0.42), smoothstep(0.1, 0.9, s)*0.55);
-          gl_FragColor = vec4(col * glow * (0.35 + 1.1*smoothstep(-0.5, 0.6, s)), 1.0);
+          vec3 c = col * glow * (0.35 + 1.1*smoothstep(-0.5, 0.6, s));
+          gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
         }`,
     });
     this.atmo = new THREE.Mesh(new THREE.SphereGeometry(1.17, 96, 72), atmoMat);
@@ -242,7 +249,9 @@ export class Globe {
     sg.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
     this.starUniforms = { uTime: this.uniforms.uTime, uPR: { value: 1 } };
     const starMat = new THREE.ShaderMaterial({
-      uniforms: this.starUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: this.starUniforms, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */`
         attribute float aSize; attribute float aPhase; attribute vec3 aColor; uniform float uTime; uniform float uPR;
         varying vec3 vC; varying float vA;
@@ -251,7 +260,7 @@ export class Globe {
       fragmentShader: /* glsl */`
         varying vec3 vC; varying float vA;
         void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); float a = smoothstep(0.5, 0.0, r); a *= a;
-          gl_FragColor = vec4(vC * a * vA, 1.0); }`,
+          float k = a * vA; gl_FragColor = vec4(vC * k, k); }`,
     });
     this.stars = new THREE.Points(sg, starMat);
     this.scene.add(this.stars);
@@ -264,7 +273,7 @@ export class Globe {
     this.pinRing = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.026, 48), pinMat.clone());
     this.pinRing2 = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.023, 48), pinMat.clone());
     const beamGeo = new THREE.CylinderGeometry(0.0025, 0.0025, 0.14, 8, 1, true); beamGeo.translate(0, 0.07, 0); beamGeo.rotateX(Math.PI / 2);
-    this.pinBeam = new THREE.Mesh(beamGeo, pinMat.clone()); this.pinBeam.material.opacity = 0.55;
+    this.pinBeam = new THREE.Mesh(beamGeo, pinMat.clone()); this.pinBeam.material.opacity = 0.55; this.pinBeam.visible = false;
     this.pin.add(this.pinDot, this.pinRing, this.pinRing2, this.pinBeam);
     this.earth.add(this.pin);
     this.pinWorld = new THREE.Vector3();

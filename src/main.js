@@ -18,8 +18,9 @@ import * as tutorial from './modules/tutorial.js';
 import * as cheats from './modules/cheats.js';
 import * as districts from './modules/districts.js';
 import * as migration from './modules/migration.js';
+import * as cult from './modules/cult.js';
 
-const MODULES = { landmarks, districts, migration, life, audio, geopolitics, events, family, tutorial, cheats };
+const MODULES = { landmarks, districts, migration, cult, life, audio, geopolitics, events, family, tutorial, cheats };
 
 async function boot() {
   const game = new Game();
