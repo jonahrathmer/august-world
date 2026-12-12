@@ -91,7 +91,7 @@ export class Sim {
     let cost = def.cost || 0;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (this.w.terrain[idx(xx, yy)] === T.FOREST) cost += FOREST_CLEAR_COST;
     if (!opts.free && !this.spend(cost)) return { ok: false, why: 'Not enough ₳' };
-    const b = this._create(type, x, y, { level: 1 });
+    const b = this._create(type, x, y, { level: 1, rot: (opts.rot | 0) & 3 });
     return { ok: true, building: b, cost };
   }
 

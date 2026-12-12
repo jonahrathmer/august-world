@@ -196,7 +196,7 @@ export class CityMesh {
       if (!o) return;
       o.position.x += b.x; o.position.y += LAND_H; o.position.z += b.y;
       o.userData.building = b;
-      o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      o.traverse(c => { if (c.isMesh && !c.userData.noShadow && !o.userData.noShadow) { c.castShadow = true; c.receiveShadow = true; } });
       this.extraGroup.add(o); this.extras.set(b.id, o);
     } catch (e) { console.error('extra failed', def.model, e); }
   }

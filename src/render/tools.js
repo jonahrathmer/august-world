@@ -250,7 +250,7 @@ export class Tools {
     else if (tool.startsWith('build:')) {
       const def = BUILDINGS[tool.slice(6)]; const [bw, bh] = def.size;
       const x0 = b.x - Math.floor((bw - 1) / 2), y0 = b.y - Math.floor((bh - 1) / 2);
-      res = sim.placeBuilding(def.id, x0, y0);
+      res = sim.placeBuilding(def.id, x0, y0, { rot: this.rot });
       if (res.ok) {
         res.building.rot = this.rot; this.game.city.markRect(x0, y0, bw, bh);
         this.game.emit('sfx', 'build'); this.game.emit('fx', { type: 'build', x: x0, y: y0, w: bw, h: bh });

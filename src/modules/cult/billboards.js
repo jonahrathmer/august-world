@@ -43,7 +43,10 @@ export class Billboards {
 
     // --- billboard: poster panel + frame/legs
     const W = 1, H = 0.625;
-    const panel = new THREE.PlaneGeometry(W, H); panel.translate(0, H / 2 + 0.14, 0.021);
+    // double-sided: the same poster on front and back (a dark back looked like a hole in the skyline)
+    const pf = new THREE.PlaneGeometry(W, H).translate(0, H / 2 + 0.14, 0.021);
+    const pb = new THREE.PlaneGeometry(W, H).rotateY(Math.PI).translate(0, H / 2 + 0.14, -0.021);
+    const panel = mergeGeometries([pf, pb]);
     panel.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(MAX_BB * 4), 4));
     this.bbMat = cellMaterial(posterTex(), this.glow);
     this.bb = new THREE.InstancedMesh(panel, this.bbMat, MAX_BB);
