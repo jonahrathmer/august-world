@@ -157,13 +157,13 @@ export function residentSection(M, b) {
   };
   const dc = M.districtCultureAt(b.x, b.y);
   const entries = b.level === 1 ? 1 : b.level === 2 ? 2 : 3;
-  const out = [];
+  const out = []; const used = new Set();
   for (let k = 0; k < entries; k++) {
     const cid = dc && rand() < 0.75 ? dc : pickShare();
     const R = RESIDENTS[cid] || RESIDENTS.founders; const cu = M.BY_ID[cid] || M.BY_ID.founders;
     const job = R.jobs[(rand() * R.jobs.length) | 0];
     if (rand() < 0.25) out.push(`<li><span>${cu.flag}</span><div><b>${R.single[(rand() * R.single.length) | 0]}</b> — ${job.replace(/^(run|have|are|own|cook|build|teach|sell|make|tend|deliver|enforce|sort|reserve|brew|drive|tip|fly|cycle|light|eat|play|judge|argue|grow|guard|pickle|think|insist|fix|organise|ask|remember|collect|campaign|import|lead|drink|clean|bow|apologise|practise|host|operate|added|built|turned|filed|air-condition|park|coach|are)\b/, (w) => singular(w))}</div></li>`);
-    else { const size = 2 + ((rand() * 5) | 0); out.push(`<li><span>${cu.flag}</span><div><b>The ${R.fam[(rand() * R.fam.length) | 0]} family</b> (${size}) — ${job}</div></li>`); }
+    else { const size = 2 + ((rand() * 5) | 0); let fam = R.fam[(rand() * R.fam.length) | 0]; for (let t = 0; t < 5 && used.has(fam); t++) fam = R.fam[(rand() * R.fam.length) | 0]; used.add(fam); out.push(`<li><span>${cu.flag}</span><div><b>The ${fam} family</b> (${size}) — ${job}</div></li>`); }
   }
   const more = b.level === 3 ? `<li class="more">…and ${20 + ((rand() * 40) | 0)} more households arguing about the lift</li>` : b.level === 2 ? `<li class="more">…plus ${3 + ((rand() * 6) | 0)} more flats</li>` : '';
   return `<div class="mig-res"><h4>🏠 Who lives here</h4><ul>${out.join('')}${more}</ul></div>`;

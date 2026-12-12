@@ -18,7 +18,8 @@ const nm = (str) => String(str || '').replace(/\{(\w+)\}/g, (m, k) => BUILDINGS[
 const FACE = `<img class="tut-face-ico" src="${faceUrl}" alt="August"/>`;
 const HINT_GAP = 40000;           // ms between any two hints
 let CELEBRATE_MS = 2700;          // card celebration duration
-let COMPLETE_GAP = 3400;        // min ms between two goal completions (so rewards don't pile up)
+let COMPLETE_GAP = 3400;
+let MILESTONE_GAP = 6800;         // let the HUD's milestone banner breathe before our own celebration        // min ms between two goal completions (so rewards don't pile up)
 
 function ensureState(game) {
   const s = game.state; if (!s) return null;
@@ -464,7 +465,7 @@ export function install(game) {
 
   // ---------------------------------------------------------------- event wiring
   let lastMilestoneAt = -1e9, nextCompleteAt = 0, acc = 0, ready = false;
-  game.on('milestone', () => { lastMilestoneAt = now(); nextCompleteAt = Math.max(nextCompleteAt, now() + 6800); });
+  game.on('milestone', () => { lastMilestoneAt = now(); nextCompleteAt = Math.max(nextCompleteAt, now() + MILESTONE_GAP); });
   game.on('modal', (open) => {
     if (!open) return;
     const kind = String((ui && ui.modalKind) || '');
@@ -596,7 +597,7 @@ export function install(game) {
     showHowto: () => showHowto(true),
     // QA helpers
     _ctx: ctx, _complete: () => complete(current()), _eval: () => { pass(); return evaluate(current()); },
-    _fast: (on) => { CELEBRATE_MS = on ? 1 : 2700; COMPLETE_GAP = on ? 0 : 3400; },
+    _fast: (on) => { CELEBRATE_MS = on ? 1 : 2700; COMPLETE_GAP = on ? 0 : 3400; MILESTONE_GAP = on ? 0 : 6800; },
     _zoneSpot: (z) => { pass(); return findZoneSpot(z); },
     _buildSpot: (type, opts) => { pass(); return BUILDINGS[type] ? findBuildSpot(BUILDINGS[type], opts || {}) : null; },
   };

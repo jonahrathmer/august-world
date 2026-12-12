@@ -66,7 +66,7 @@ export const CHAIN = [
   },
   popGoal('pop100', 100, '🏘️', 'A village of 100',
     'Grow to 100 citizens. Watch the R/C/I demand bars in the top bar — they tell you exactly what people want more of.',
-    { money: 2000, perk: { id: 'word_of_mouth', icon: '📣', name: 'Word of Mouth', desc: '+10 residential demand for a year', mod: { rDemand: 10 }, days: 360 } },
+    { money: 2000, perk: { id: 'word_of_mouth', icon: '📣', name: 'Word of Mouth', desc: '+5 residential demand for 6 months', mod: { rDemand: 5 }, days: 180 } },
     { chapter: 'found', big: true, cheer: 'Word is spreading in expat Facebook groups from Bali to Lisbon.' }),
   {
     id: 'leisure', chapter: 'found', icon: '🌴', title: 'Hygge meets sanuk',
@@ -108,7 +108,7 @@ export const CHAIN = [
     activate: (c) => { c.flags.geoBase = c.geoScore(); c.flags.modBase = c.diploMods(); },
     skip: (c) => !c.hasWorld(),
     show: (c) => c.showWorld(),
-    reward: { money: 2500, perk: { id: 'passport', icon: '🛂', name: 'Strong Passport', desc: '+5 residential & commercial demand', mod: { rDemand: 5, cDemand: 5 } } },
+    reward: { money: 2500, perk: { id: 'passport', icon: '🛂', name: 'Strong Passport', desc: '+3 residential & commercial demand', mod: { rDemand: 3, cDemand: 3 } } },
     cheer: 'Diplomatic relations established. The embassy wifi password is “freedom123”.',
   },
   {
@@ -124,7 +124,7 @@ export const CHAIN = [
   },
   popGoal('pop500', 500, '🏛️', 'Mayor August',
     'Reach 500 citizens. Keep power, water and jobs ahead of growth — the card below always tells you what’s holding the city back.',
-    { money: 3000, perk: { id: 'nomad_visa', icon: '💻', name: 'Digital Nomad Visa', desc: '+6 residential demand, forever', mod: { rDemand: 6 } } },
+    { money: 3000, perk: { id: 'nomad_visa', icon: '💻', name: 'Digital Nomad Visa', desc: '+4 residential demand, forever', mod: { rDemand: 4 } } },
     { chapter: 'found', big: true, cheer: 'Mayor! Still no city council. Meetings are optional and end at 4pm.' }),
   buildGoal('economy', ['btcmine', 'coworking'], '₿', 'Hard money',
     'Build a {btcmine} (hungry: 150 MW!) or a {coworking} (Economy). Laptops, lasers, and zero capital-gains tax.',
