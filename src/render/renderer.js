@@ -132,17 +132,17 @@ export class Gfx {
     const sunCol = new THREE.Color(0xfff4e6).lerp(new THREE.Color(0xff9a4a), golden * 0.85);
     this.sun.color.copy(sunCol);
     this.sun.intensity = 2.3 * day;
-    this.hemi.intensity = 0.25 + 0.6 * day;
+    this.hemi.intensity = 0.32 + 0.53 * day;
     this.hemi.color.set(0xcfe8ff).lerp(new THREE.Color(0x3a4a8a), night * 0.8);
     this.hemi.groundColor.set(0x6a7a4a).lerp(new THREE.Color(0x1a1a2e), night);
-    this.moonLight.intensity = 0.35 * night;
+    this.moonLight.intensity = 0.55 * night;
     this.stars.material.opacity = night * 0.9;
     this.renderer.toneMappingExposure = 0.85 + 0.15 * day - 0.1 * night;
     // fog/background
     const fogDay = new THREE.Color(0xbcd8ef), fogGold = new THREE.Color(0xf2b48a), fogNight = new THREE.Color(0x0b1226);
     const fc = fogDay.clone().lerp(fogGold, golden * 0.6).lerp(fogNight, night);
     this.scene.fog.color.copy(fc);
-    if (this.bloom) { this.bloom.strength = 0.22 + night * 0.75; this.bloom.threshold = 0.9 - night * 0.25; }
+    if (this.bloom) { this.bloom.strength = 0.2 + night * 0.45; this.bloom.threshold = 0.9 - night * 0.12; }
     u.rayleigh.value = 1.2 + night * 2;
     // position sun light & shadow frustum around camera target
     const { tx, tz, dist } = this.rig;

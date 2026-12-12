@@ -263,7 +263,8 @@ export class Sim {
       if (fx.pollution && r) splat(w.pollution, cx, cy, r, fx.pollution, 'add');
       if (fx.waterCap && (active || def.capital)) { waterCap += fx.waterCap; splat(w.water, cx, cy, fx.radius || 6, 1, 'max'); }
     }
-    s.stats.waterCap = waterCap;
+    s.stats.waterCap = s.cheats ? Math.max(waterCap, s.stats.pop * 2 + 1000) : waterCap;
+    if (s.cheats) w.water.fill(1);
     // land value
     for (let i = 0; i < N * N; i++) {
       const t = w.terrain[i]; if (t === T.WATER) { w.landValue[i] = 0; continue; }

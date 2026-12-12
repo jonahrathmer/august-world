@@ -293,7 +293,7 @@ export class HUD {
 
   milestone(m) {
     if (m.index === 0) return;
-    if (this.bannerBusy) { (this.bannerQueue ||= []).push(m); return; }
+    if (this.bannerBusy) { this.bannerQueue = [m]; return; }
     this.bannerBusy = true;
     const g = this.game;
     const unlocked = BUILDING_LIST.filter(d => d.unlockPop && d.unlockPop <= m.pop && d.unlockPop > (MILESTONES[m.index - 1]?.pop ?? 0));

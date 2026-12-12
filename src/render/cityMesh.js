@@ -1,6 +1,5 @@
 // Builds merged chunk meshes for buildings + roads; manages per-building "extras" (animated/special objects)
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { N, T, CHUNK, LAND_H, idx, inBounds } from '../core/constants.js';
 import { BUILDINGS } from '../core/catalog.js';
 import { GB, makeCityMaterial } from './geo.js';
@@ -132,7 +131,7 @@ export class CityMesh {
   rebuildChunk(k) {
     const cx = k % 1000, cy = Math.floor(k / 1000);
     const w = this.game.world, S = this.game.state;
-    const parts = [];
+    const parts = []; // [geometry, ox, oy, oz]
     const x0 = cx * CHUNK, y0 = cy * CHUNK;
     const seen = new Set();
     for (let y = y0; y < y0 + CHUNK; y++) for (let x = x0; x < x0 + CHUNK; x++) {
@@ -141,8 +140,7 @@ export class CityMesh {
         const mask = (w.isRoad(x, y - 1) ? 1 : 0) | (w.isRoad(x + 1, y) ? 2 : 0) | (w.isRoad(x, y + 1) ? 4 : 0) | (w.isRoad(x - 1, y) ? 8 : 0);
         const bridge = w.terrain[i] === T.WATER;
         const lights = ((x * 7 + y * 13) % 3 === 0);
-        const g = this.roadGeo(mask, bridge, lights).clone();
-        g.translate(x, LAND_H, y); parts.push(g);
+        parts.push([this.roadGeo(mask, bridge, lights), x, LAND_H, y]);
       }
       const id = w.bld[i];
       if (id && !seen.has(id)) {
@@ -150,15 +148,32 @@ export class CityMesh {
         const b = S.buildings[id];
         if (b && b.x === x && b.y === y) {
           const g0 = this.buildingGeo(b); if (!g0 || !g0.attributes.position) continue;
-          const g = g0.clone(); g.translate(x, LAND_H, y); parts.push(g);
+          parts.push([g0, x, LAND_H, y]);
         }
       }
     }
     const old = this.chunks.get(k);
     if (old) { this.group.remove(old); old.geometry.dispose(); this.chunks.delete(k); }
     if (!parts.length) return;
-    const merged = mergeGeometries(parts, false);
-    for (const p of parts) p.dispose();
+    // fast merge: preallocate and copy with translation
+    let n = 0; for (const [g] of parts) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), em = new Float32Array(n * 4);
+    let o = 0;
+    for (const [g, ox, oy, oz] of parts) {
+      const c = g.attributes.position.count;
+      const p = g.attributes.position.array;
+      for (let j = 0; j < c; j++) { const a = j * 3, b = (o + j) * 3; pos[b] = p[a] + ox; pos[b + 1] = p[a + 1] + oy; pos[b + 2] = p[a + 2] + oz; }
+      nor.set(g.attributes.normal.array, o * 3);
+      col.set(g.attributes.color.array, o * 3);
+      em.set(g.attributes.emissive.array, o * 4);
+      o += c;
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    merged.setAttribute('emissive', new THREE.BufferAttribute(em, 4));
+    merged.computeBoundingSphere(); merged.computeBoundingBox();
     const mesh = new THREE.Mesh(merged, this.mat);
     mesh.castShadow = true; mesh.receiveShadow = true;
     this.group.add(mesh); this.chunks.set(k, mesh);
@@ -189,7 +204,8 @@ export class CityMesh {
   update(dt, t) {
     // rebuild a few dirty chunks per frame
     let n = 0;
-    for (const k of this.dirty) { this.rebuildChunk(k); this.dirty.delete(k); if (++n >= 6) break; }
+    const t0 = performance.now();
+    for (const k of this.dirty) { this.rebuildChunk(k); this.dirty.delete(k); if (++n >= 8 || performance.now() - t0 > 8) break; }
     for (const o of this.extras.values()) if (o.userData.update) o.userData.update(dt, t, o.userData.building);
   }
 }

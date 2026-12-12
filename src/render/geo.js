@@ -141,7 +141,7 @@ export function makeCityMaterial(uniforms) {
       .replace('#include <common>', '#include <common>\nvarying vec4 vEm;\nuniform float uNight;\nuniform float uTime;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float onF = max(uNight, vEm.a);
-        totalEmissiveRadiance += vEm.rgb * onF * (1.6 + vEm.a * 0.8);
+        totalEmissiveRadiance += vEm.rgb * onF * (0.75 + vEm.a * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, uNight * (1.0 - step(0.01, vEm.r + vEm.g + vEm.b)) * 0.0);`);
   };
   return mat;
