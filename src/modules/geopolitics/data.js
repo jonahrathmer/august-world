@@ -3,7 +3,7 @@
 
 // Where the player's nation sits on the world map (state.nation.location)
 export const LOCATIONS = {
-  thailand: { lat: 7.6, lon: 96.4, label: 'Andaman Sea' },
+  thailand: { lat: 8.2, lon: 92.2, label: 'Andaman Sea' },
   brazil: { lat: -4.2, lon: -31.5, label: 'South Atlantic' },
   mediterranean: { lat: 35.2, lon: 18.6, label: 'Ionian Sea' },
   caribbean: { lat: 15.2, lon: -68.5, label: 'Caribbean Sea' },

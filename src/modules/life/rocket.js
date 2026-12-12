@@ -90,7 +90,7 @@ export class Rockets {
   update(dt, mul) {
     if (this.state === 'none' || this.state === 'ready') return;
     const life = this.life, gl = life.glow, sp = life.smoke, m = this.mesh;
-    const step = Math.min(dt, 0.05) * (mul > 0 ? 1 : 0);   // launches play in real time, freeze on pause
+    const step = dt * (mul > 0 ? 1 : 0);   // launches play in real time, freeze on pause
     if (step <= 0 && this.state !== 'gone') { this.exhaust(0); return; }
     this.t += step;
     if (this.state === 'ignition') {

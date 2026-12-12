@@ -56,7 +56,7 @@ class Life {
       if (PEOPLE_TYPES.has(b.type)) this.dirty.people = true;
       if (VEHICLE_SITES.has(b.type)) this.dirty.sites = true;
       if (kind === 'built' && def && def.grown && g.started) this.fx.growPuff(b);
-      if (kind === 'upgraded' && def && def.grown && g.started && Math.random() < 0.5) this.fx.growPuff(b);
+      if (kind === 'upgraded' && def && def.grown && g.started && Math.random() < 0.5) this.fx.growPuff(b, true);
     };
     g.on('built', (e) => onB(e, 'built'));
     g.on('demolished', (e) => onB(e, 'demolished'));

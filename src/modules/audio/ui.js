@@ -1,7 +1,7 @@
 // Audio settings popover ("Ministry of Vibes") + the tiny title-screen sound toggle.
 
 const CSS = `
-.aud-pop { position: fixed; z-index: 60; width: 300px; padding: 14px 16px 14px; pointer-events: auto;
+.aud-pop { position: fixed; z-index: 60; width: 300px; padding: 14px 16px 14px; pointer-events: auto; background: rgba(14, 20, 38, 0.93);
   transform-origin: top right; animation: audPop .18s ease-out; color: var(--txt, #eef2f8); font-family: var(--sans, Inter, sans-serif); }
 @keyframes audPop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
 .aud-pop .aud-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

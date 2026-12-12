@@ -16,9 +16,9 @@ function tri(gb, a, b, c, color, emissive = null) {
 
 export function carGeo() {
   const g = new GB();
-  g.box(0, 0.014, 0, 0.26, 0.045, 0.13, W);                       // body (instance-tinted)
-  g.box(-0.012, 0.059, 0, 0.145, 0.04, 0.118, 0x1c2430);          // glass house
-  g.box(-0.016, 0.098, 0, 0.12, 0.01, 0.11, W);                   // roof
+  g.box(0, 0.014, 0, 0.26, 0.045, 0.13, W, null, 0, 0, 3);        // body (instance-tinted, glossy paint)
+  g.box(-0.012, 0.059, 0, 0.145, 0.04, 0.118, 0x1c2430, null, 0, 0, 1); // glass house
+  g.box(-0.016, 0.098, 0, 0.12, 0.01, 0.11, W, null, 0, 0, 3);    // roof
   for (const sx of [-0.08, 0.08]) for (const sz of [-0.062, 0.062]) g.box(sx, 0, sz, 0.05, 0.03, 0.016, 0x151515);
   for (const sz of [-0.042, 0.042]) {
     g.box(0.131, 0.03, sz, 0.006, 0.014, 0.03, 0xfff6dd, 0xfff2c0);
@@ -56,7 +56,7 @@ export function scooterGeo() {
 
 export function busGeo() {
   const g = new GB();
-  g.box(0, 0.016, 0, 0.44, 0.1, 0.14, W);
+  g.box(0, 0.016, 0, 0.44, 0.1, 0.14, W, null, 0, 0, 3);
   g.box(0, 0.06, 0.0705, 0.4, 0.035, 0.002, 0x1d2a38, 0xffe8b0);
   g.box(0, 0.06, -0.0705, 0.4, 0.035, 0.002, 0x1d2a38, 0xffe8b0);
   g.box(0.221, 0.05, 0, 0.002, 0.05, 0.12, 0x1d2a38);
@@ -100,7 +100,7 @@ export function sailboatGeo() {
 
 export function yachtGeo() {
   const g = new GB();
-  g.box(-0.02, -0.05, 0, 0.6, 0.1, 0.18, W);
+  g.box(-0.02, -0.05, 0, 0.6, 0.1, 0.18, W, null, 0, 0, 3);
   g.box(0.32, -0.05, 0, 0.13, 0.1, 0.13, W, null, Math.PI / 4);
   g.box(-0.04, 0.05, 0, 0.36, 0.07, 0.15, 0xfafafa);
   g.box(-0.04, 0.07, 0, 0.365, 0.025, 0.155, 0x1d2a38, 0xfff0c0);

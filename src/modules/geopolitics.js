@@ -25,7 +25,7 @@ export const ACTIONS = [
   { id: 'embassy', icon: '🏛️', label: 'Open Embassy', hint: '+10 relation, then +1/mo · ₳60/mo upkeep', cost: (c) => 1500 + c.econ * 25 },
   { id: 'gift', icon: '🎁', label: 'Send Gift', hint: '+6–10 relation', cost: (c) => 500 + c.econ * 12, cd: 20 },
   { id: 'trade', icon: '🤝', label: 'Sign Trade Deal', hint: 'Monthly trade income + industry demand · needs relation ≥ 20', cost: () => 2500 },
-  { id: 'recog', icon: '🇺🇳', label: 'Request Recognition', hint: 'Counts toward your UN seat', cost: () => 1500, cd: 45 },
+  { id: 'recog', icon: '🌐', label: 'Request Recognition', hint: 'Counts toward your UN seat', cost: () => 1500, cd: 45 },
   { id: 'tweet', icon: '🐦', label: 'Tweet an Insult', hint: '−12 relation · +freedom & approval meme boost', cost: () => 0, cd: 30 },
   { id: 'pact', icon: '🛡️', label: 'Defense Pact', hint: 'Their navy defends you · needs relation ≥ 50 + embassy', cost: () => 5000 },
   { id: 'tariff', icon: '🧱', label: 'Impose Tariffs', hint: '+₳ revenue, −15 relation, −commercial demand', cost: () => 0, cd: 30 },
@@ -136,7 +136,7 @@ class Geo {
     const cd = this.cdLeft(id, aid);
     const invFromThem = g.inv && g.inv.from === id;
     switch (aid) {
-      case 'embassy': if (g.emb[id]) { done = true; ok = false; why = 'Embassy open'; label = 'Embassy Open'; } else if (war) { ok = false; why = 'Not during a war'; } break;
+      case 'embassy': if (g.emb[id]) { done = true; ok = false; why = 'Embassy open'; label = 'Embassy Open'; hint = '+1 relation/mo · ₳60/mo'; } else if (war) { ok = false; why = 'Not during a war'; } break;
       case 'trade': if (g.trade[id]) { done = true; ok = false; why = 'Deal active'; label = 'Trade Deal Active'; hint = `${money(this.tradeIncome(id))}/mo`; } else if (war) { ok = false; why = 'Not during a war'; } else if (r < 20) { ok = false; why = 'Needs relation ≥ 20'; } break;
       case 'recog': if (g.recog[id]) { done = true; ok = false; why = 'Already recognises you'; label = 'Recognises You'; } else if (war) { ok = false; why = 'Not during a war'; } break;
       case 'pact': if (g.pact[id]) { done = true; ok = false; why = 'Pact active'; label = 'Pact Active'; hint = `+${this.pactDefense(id)} defense`; } else if (war) { ok = false; why = 'Not during a war'; } else if (r < 50) { ok = false; why = 'Needs relation ≥ 50'; } else if (!g.emb[id]) { ok = false; why = 'Needs an embassy first'; } break;
@@ -235,8 +235,8 @@ class Geo {
       this.grantRecognition(id, `${c.capital} officially recognises ${this.nationName()}!`);
     } else {
       const lines = { eu: 'Brussels has scheduled 14 committee meetings to discuss it.', cn: 'Beijing will “study the matter” for 5,000 years.', us: 'Washington says it is “monitoring the situation”.', ch: 'Switzerland will hold a referendum. Eventually.' };
-      const m = `🇺🇳 ${c.name} declined to recognise you — for now. ${lines[id] || `Try improving relations (need ~${c.recog}).`}`;
-      this.toast(id, m, 'bad'); this.log('🇺🇳', m.slice(3), id); this.game.emit('sfx', 'error');
+      const m = `🌐 ${c.name} declined to recognise you — for now. ${lines[id] || `Try improving relations (need ~${c.recog}).`}`;
+      this.toast(id, m, 'bad'); this.log('🌐', m.slice(3), id); this.game.emit('sfx', 'error');
     }
     this.afterAction(id); return true;
   }
@@ -244,8 +244,8 @@ class Geo {
     const g = this.g; if (g.recog[id]) return;
     g.recog[id] = true; this.addRel(id, 3);
     const n = this.recognisedCount();
-    this.toast(id, `🇺🇳 ${text} UN recognition: <b>${n}/${UN_GOAL}</b>`, 'good', { duration: 7000 });
-    this.log('🇺🇳', `${text} (${n}/${UN_GOAL})`, id);
+    this.toast(id, `🌐 ${text} UN recognition: <b>${n}/${UN_GOAL}</b>`, 'good', { duration: 7000 });
+    this.log('🌐', `${text} (${n}/${UN_GOAL})`, id);
     this.game.emit('sfx', 'diplomacy');
     this.ui.pulseWorld();
     if (n >= UN_GOAL && !g.un) this.unMilestone();
@@ -365,7 +365,7 @@ class Geo {
         else this.applyTradeMod(c.id);
       }
       if (g.pact[c.id] && this.rel(c.id) < 25) { g.pact[c.id] = false; game.sim.removeModifier('pact_' + c.id); this.toast(c.id, `🛡️ ${c.name} quietly dissolved your defense pact.`, 'bad'); this.log('🛡️', `${c.name} dissolved the defense pact.`, c.id); }
-      if (g.recog[c.id] && this.rel(c.id) < -20 && c.id !== 'sv') { g.recog[c.id] = false; this.toast(c.id, `🇺🇳 ${c.name} withdrew its recognition of your nation. Rude.`, 'bad'); this.log('🇺🇳', `${c.name} withdrew recognition.`, c.id); this.ui.refreshPills(); }
+      if (g.recog[c.id] && this.rel(c.id) < -20 && c.id !== 'sv') { g.recog[c.id] = false; this.toast(c.id, `🌐 ${c.name} withdrew its recognition of your nation. Rude.`, 'bad'); this.log('🌐', `${c.name} withdrew recognition.`, c.id); this.ui.refreshPills(); }
     }
     // brain drain: high-tax countries lose taxpayers to you
     if (month >= 2 && s.freedom > 62 && pop > 60) {

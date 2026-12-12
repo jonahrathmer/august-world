@@ -148,7 +148,7 @@ export class Traffic {
     this.retargetT -= dt;
     if (this.retargetT <= 0) { this.retargetT = 1.5; this.computeTarget(); }
     // grow / shrink gradually
-    if (this.total < this.target) { const n = Math.min(4, this.target - this.total); for (let k = 0; k < n; k++) this.spawn(); }
+    if (this.total < this.target) { const n = Math.min(Math.max(2, Math.ceil(dt * 90)), this.target - this.total); for (let k = 0; k < n; k++) this.spawn(); }
     else if (this.total > this.target + 2) {
       for (let k = this.lists.length - 1; k >= 0; k--) if (this.lists[k].length) { this.remove(k, this.lists[k].length - 1); break; }
     }

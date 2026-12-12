@@ -92,7 +92,7 @@ export class Ambience {
     const title = !!env.title;
     const zoom = env.zoom ?? 0.7;
     const popK = Math.min(1, Math.log10(1 + (env.pop || 0)) / 4.6);
-    this._set(this.ocean, 'ocean', title ? 0.12 : (0.42 + 0.18 * (1 - zoom)) * (1 - 0.25 * night));
+    this._set(this.ocean, 'ocean', title ? 0.15 : (0.62 + 0.25 * (1 - zoom)) * (1 - 0.2 * night));
     this._set(this.city, 'city', title ? 0 : popK * (0.25 + 0.75 * zoom) * (1 - 0.45 * night) * 0.9);
     this._set(this.crickets, 'crickets', title ? 0 : Math.max(0, night - 0.35) / 0.65 * 0.05 * (0.6 + 0.4 * zoom), 2.5);
     if (title) return;

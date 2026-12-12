@@ -275,7 +275,7 @@ class IntroUI {
       if (this.skipped) break;
       if (beat.clear) {
         cine.querySelectorAll('.line').forEach((l) => l.classList.add('gone'));
-        await this.wait(800);
+        await this.wait(650);
         cine.innerHTML = '';
       }
       if (beat.look) {
@@ -291,8 +291,8 @@ class IntroUI {
         cine.querySelectorAll('.line').forEach((l) => l.classList.add('dim'));
         const line = this.el(`<div class="line${beat.big ? ' big' : ''}"></div>`);
         cine.appendChild(line);
-        await this.type(line, text, beat.big ? 70 : 46);
-        await this.wait(beat.big ? 1900 : 1300);
+        await this.type(line, text, beat.big ? 60 : 40);
+        await this.wait(beat.big ? 1700 : 1000);
       }
     }
     if (!this.skipped) {
@@ -305,13 +305,19 @@ class IntroUI {
     this.showFounding();
   }
 
+  // typewriter driven by wall-clock time, so it keeps its pace even when frames are slow
   async type(el, text, cps) {
     const caret = '<span class="caret"></span>';
-    for (let i = 1; i <= text.length; i++) {
+    const at = []; let t = 0;
+    for (let i = 0; i < text.length; i++) { const ch = text[i]; t += (ch === '.' || ch === '—' || ch === ',') ? 260 : 1000 / cps * (0.7 + Math.random() * 0.6); at.push(t); }
+    const t0 = performance.now(); let shown = -1;
+    for (;;) {
       if (this.skipped) break;
-      el.innerHTML = esc(text.slice(0, i)) + caret;
-      const ch = text[i - 1];
-      await this.wait(ch === '.' || ch === '—' || ch === ',' ? 260 : 1000 / cps * (0.7 + Math.random() * 0.6));
+      const el2 = performance.now() - t0;
+      let n = 0; while (n < at.length && at[n] <= el2) n++;
+      if (n !== shown) { shown = n; el.innerHTML = esc(text.slice(0, n)) + caret; }
+      if (n >= at.length) break;
+      await this.wait(Math.max(16, Math.min(60, at[n] - el2)));
     }
     el.innerHTML = esc(text);
   }
@@ -333,12 +339,12 @@ class IntroUI {
     try { if (!img.complete) await Promise.race([img.decode(), sleep(1500)]); } catch {}
     void rv.offsetWidth;
     rv.classList.add('on');
-    await this.wait(2600);
+    await this.wait(1900);
     const stamp = rv.querySelector('.stamp');
     if (!this.skipped) { stamp.classList.add('slam'); this.sfx('build'); await this.wait(180); rv.querySelector('.frame').classList.add('shake'); }
     const lis = rv.querySelectorAll('li');
-    for (const li of lis) { if (this.skipped) break; await this.wait(650); li.classList.add('on'); }
-    await this.wait(2600);
+    for (const li of lis) { if (this.skipped) break; await this.wait(480); li.classList.add('on'); }
+    await this.wait(2400);
     rv.classList.remove('on');
     await this.wait(900);
     rv.remove();

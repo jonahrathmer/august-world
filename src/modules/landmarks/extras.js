@@ -39,7 +39,7 @@ reg('statue', (b, game) => {
     // shoes
     for (const s of [-1, 1]) mb.add(bronze, new THREE.CapsuleGeometry(0.1, 0.2, 4, 8), cx + s * 0.17, yP + 0.08, cz + 0.07, PI / 2, 0, 0, 1, 1, 0.75);
     // loose linen trousers
-    for (const s of [-1, 1]) mb.add(pants, new THREE.CylinderGeometry(0.168, 0.175, 1.66, 14), cx + s * 0.168, yP + 0.1 + 0.83, cz, 0, 0, s * 0.015, 1, 1, 0.92);
+    for (const s of [-1, 1]) mb.add(pants, new THREE.CylinderGeometry(0.158, 0.17, 1.66, 14), cx + s * 0.178, yP + 0.1 + 0.83, cz, 0, 0, s * 0.015, 1, 1, 0.92);
     mb.add(pants, new THREE.CylinderGeometry(0.35, 0.34, 0.34, 18), cx, yP + 1.78, cz, 0, 0, 0, 1, 1, 0.6);
     // striped shirt (untucked), shoulders, collar, pocket, buttons
     mb.add(shirt, new THREE.CylinderGeometry(0.4, 0.4, 1.3, 22), cx, yP + 2.48, cz, 0, 0, 0, 1, 1, 0.6);
@@ -52,13 +52,12 @@ reg('statue', (b, game) => {
     // neck + head
     mb.add(skin, new THREE.CylinderGeometry(0.12, 0.13, 0.26, 12), cx, yP + 3.24, cz);
     const hy = yP + 3.64;
-    mb.sphere(skin, cx, hy, cz, 0.36, 0.9, 1.08, 0.95, 22, 16);
+    mb.sphere(skin, cx, hy, cz, 0.36, 0.95, 1.08, 0.97, 22, 16);
     mb.sphere(skin, cx, hy - 0.17, cz + 0.06, 0.24, 1.05, 0.7, 1.0, 14, 10);            // jaw
     for (const s of [-1, 1]) mb.sphere(skin, cx + s * 0.315, hy - 0.01, cz - 0.01, 0.075, 0.45, 1, 0.8, 8, 6);  // ears
     // swept hair (side parting + quiff)
     mb.add(hair, new THREE.SphereGeometry(0.37, 22, 12, 0, PI * 2, 0, PI * 0.52), cx, hy + 0.05, cz - 0.03, -0.12, 0, 0, 0.97, 0.9, 1.03);
-    mb.sphere(hair, cx + 0.06, hy + 0.3, cz + 0.13, 0.2, 1.35, 0.55, 0.95, 14, 8);
-    mb.sphere(hair, cx - 0.16, hy + 0.24, cz + 0.12, 0.13, 1.2, 0.6, 1.0, 10, 6);
+    mb.add(hair, new THREE.SphereGeometry(0.2, 16, 8), cx + 0.03, hy + 0.3, cz + 0.12, 0.25, 0, -0.18, 1.45, 0.5, 1.0);
     // arms crossed: upper arms down the sides, forearms folded across the chest
     const ShL = [cx - 0.47, yP + 3.0, cz], ShR = [cx + 0.47, yP + 3.0, cz];
     const ElL = [cx - 0.52, yP + 2.42, cz + 0.2], ElR = [cx + 0.52, yP + 2.38, cz + 0.16];

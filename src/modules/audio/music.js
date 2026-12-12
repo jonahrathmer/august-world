@@ -171,12 +171,14 @@ export class Music {
     let guard = 0;
     while (this.nextTime < tEnd && guard++ < 64) {
       if (this.s === 0) this._barStart(this.nextTime);
-      if (this.enabled && this.mood) {
+      if (this.enabled && this.mood && E.voices < E.musicCap) {
         const swing = (this.s & 1) ? this.swing * this.spb : 0;
         const t = this.nextTime + swing;
-        if (this.mood === 'day') this._dayStep(this.s, t);
-        else if (this.mood === 'night') this._nightStep(this.s, t);
-        else if (this.mood === 'title') this._titleStep(this.s, t);
+        try {
+          if (this.mood === 'day') this._dayStep(this.s, t);
+          else if (this.mood === 'night') this._nightStep(this.s, t);
+          else if (this.mood === 'title') this._titleStep(this.s, t);
+        } catch (e) { if (!this._warned) { this._warned = true; console.warn('[audio] step', e); } }
       }
       this.nextTime += this.spb;
       this.s = (this.s + 1) & 15;
@@ -329,7 +331,7 @@ export class Music {
   // ---------------- DAY ----------------
   _dayStep(s, t) {
     const E = this.E, ch = this.ch, sec = this.sec, spb = this.spb;
-    const hz = () => t + rnd(-0.004, 0.006);
+    const hz = () => t + rnd(0, 0.009);
     const dl = this.drumLevel;
     // electric piano comping
     if (sec.ep) {
@@ -377,7 +379,7 @@ export class Music {
       I.noiseHit(E, ch.shaker.input, t, acc * rnd(0.75, 1.1) * sec.shaker * dl, { attack: 0.006, tau: 0.028, dur: 0.12 });
     }
     if (sec.brush && (s === 4 || s === 12)) {
-      I.noiseHit(E, ch.brush.input, t - 0.02, 0.55 * dl, { attack: 0.035, tau: 0.09, dur: 0.4, kind: 'pink' });
+      I.noiseHit(E, ch.brush.input, Math.max(0, t - 0.02), 0.55 * dl, { attack: 0.035, tau: 0.09, dur: 0.4, kind: 'pink' });
     }
     // melody
     if (this.melBar) {

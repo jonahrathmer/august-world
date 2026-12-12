@@ -126,7 +126,7 @@ export class GeoUI {
     const t = this.root?.querySelector('.gp-tip'); if (!t) return;
     if (!id) { t.classList.add('hidden'); return; }
     const gp = this.gp, g = gp.g, c = COUNTRY[id], r = gp.rel(id);
-    const st = [g.emb[id] && '🏛️ Embassy', g.trade[id] && '🤝 Trade', g.pact[id] && '🛡️ Pact', g.recog[id] && '🇺🇳 Recognises you', g.tariff[id] && '🧱 Tariffs', g.war[id] && '⚔️ AT WAR'].filter(Boolean);
+    const st = [g.emb[id] && '🏛️ Embassy', g.trade[id] && '🤝 Trade', g.pact[id] && '🛡️ Pact', g.recog[id] && '🌐 Recognises you', g.tariff[id] && '🧱 Tariffs', g.war[id] && '⚔️ AT WAR'].filter(Boolean);
     t.innerHTML = `<div class="gp-tip-h">${flagHtml(id)}<div><b>${c.name}</b><small>${c.capital}</small></div></div>
       <div class="gp-tip-r" style="color:${relColor(r)}">${relLabel(r, g.war[id])} · ${sign(r)}</div>
       ${st.length ? `<div class="gp-tip-s">${st.join(' · ')}</div>` : ''}<div class="gp-tip-c">Click for dossier</div>`;
@@ -143,7 +143,7 @@ export class GeoUI {
       side.innerHTML = `<div class="gp-side-h"><h3>Nations of the World</h3><small>Click a country on the map or below.</small></div>
         <div class="gp-list">${list.map(c => {
           const r = gp.rel(c.id);
-          const icons = [g.emb[c.id] && '🏛️', g.trade[c.id] && '🤝', g.pact[c.id] && '🛡️', g.recog[c.id] && '🇺🇳', g.tariff[c.id] && '🧱', g.war[c.id] && '⚔️'].filter(Boolean).join('');
+          const icons = [g.emb[c.id] && '🏛️', g.trade[c.id] && '🤝', g.pact[c.id] && '🛡️', g.recog[c.id] && '🌐', g.tariff[c.id] && '🧱', g.war[c.id] && '⚔️'].filter(Boolean).join('');
           return `<button class="gp-row" data-sel="${c.id}">${flagHtml(c.id)}<div class="gp-row-n"><b>${c.name}</b><small>${icons || c.capital}</small></div>
             <div class="gp-row-r"><span style="color:${g.war[c.id] ? '#ff5555' : relColor(r)}">${sign(r)}</span><div class="gp-minibar"><i style="left:${50 + r / 2}%;background:${relColor(r)}"></i></div></div></button>`;
         }).join('')}</div>`;
@@ -155,7 +155,7 @@ export class GeoUI {
     const bars = (v) => `<div class="gp-meter"><i style="width:${v}%"></i></div>`;
     const status = [
       g.emb[id] && '<span class="gp-tag ok">🏛️ Embassy</span>', g.trade[id] && `<span class="gp-tag gold">🤝 Trade +${money(gp.tradeIncome(id))}/mo</span>`,
-      g.pact[id] && '<span class="gp-tag ok">🛡️ Defense pact</span>', g.recog[id] && '<span class="gp-tag un">🇺🇳 Recognises you</span>',
+      g.pact[id] && '<span class="gp-tag ok">🛡️ Defense pact</span>', g.recog[id] && '<span class="gp-tag un">🌐 Recognises you</span>',
       g.tariff[id] && '<span class="gp-tag bad">🧱 Tariffs</span>', war && '<span class="gp-tag bad">⚔️ AT WAR</span>',
       g.inv?.from === id && `<span class="gp-tag bad">🚢 Fleet ETA ${Math.max(0, g.inv.arrive - gp.s.day)}d</span>`,
     ].filter(Boolean).join('');
@@ -165,18 +165,18 @@ export class GeoUI {
       <div class="gp-dhead">${flagHtml(id, 'gp-bigflag')}<div><h3>${c.name}</h3><small>${c.long} · capital <b>${c.capital}</b></small>
         <div class="gp-stance" style="--c:${war ? '#ff4d4d' : relColor(r)}">${relLabel(r, war)} · <b>${sign(r)}</b></div></div></div>
       <div class="gp-relbar"><i style="left:${50 + r / 2}%"></i><span>−100</span><span>0</span><span>+100</span></div>
+      ${status ? `<div class="gp-tags">${status}</div>` : ''}
+      <div class="gp-acts">${acts.map(a => `<button class="gp-act ${a.done ? 'done' : ''} ${a.id === 'war' ? 'warbtn' : ''} ${a.id === 'peace' ? 'peacebtn' : ''}" data-act="${a.id}" ${a.ok ? '' : 'disabled'} title="${esc(a.hint)}${a.why ? ' — ' + esc(a.why) : ''}">
+          <span class="i">${a.done ? '✓' : a.icon}</span><span class="l">${a.label}</span>
+          <small>${a.done ? esc(a.hint || a.why) : a.ok ? (a.cost ? money(a.cost) : 'Free') + (a.id === 'recog' ? ` · ${Math.round(this.recogChance(id) * 100)}%` : '') : esc(a.why)}</small></button>`).join('')}</div>
       <p class="gp-quote">${quote}</p>
       <div class="gp-facts">
         <div><small>Military</small>${bars(c.power)}</div>
         <div><small>Economy</small>${bars(c.econ)}</div>
         <div><small>Top tax rate</small><b class="${c.tax >= 45 ? 'neg' : c.tax <= 20 ? 'pos' : ''}">${c.tax}%${c.tax >= 50 ? ' 😱' : c.tax === 0 ? ' 😎' : ''}</b></div>
-        <div><small>Recognition at</small><b>${sign(c.recog)}</b></div>
+        <div><small>Recognises you at</small><b>${sign(c.recog)}</b></div>
       </div>
       <div class="gp-stance-line"><i>${c.stance}</i></div>
-      ${status ? `<div class="gp-tags">${status}</div>` : ''}
-      <div class="gp-acts">${acts.map(a => `<button class="gp-act ${a.done ? 'done' : ''} ${a.id === 'war' ? 'warbtn' : ''} ${a.id === 'peace' ? 'peacebtn' : ''}" data-act="${a.id}" ${a.ok ? '' : 'disabled'} title="${esc(a.hint)}${a.why ? ' — ' + esc(a.why) : ''}">
-          <span class="i">${a.done ? '✓' : a.icon}</span><span class="l">${a.label}</span>
-          <small>${a.done ? esc(a.hint || a.why) : a.ok ? (a.cost ? money(a.cost) : 'Free') + (a.id === 'recog' ? ` · ${Math.round(this.recogChance(id) * 100)}%` : '') : esc(a.why)}</small></button>`).join('')}</div>
       <p class="gp-bio">${c.bio}</p>
     </div>`;
   }
@@ -238,9 +238,12 @@ export class GeoUI {
       const x = cv.getContext('2d');
       const grd = x.createLinearGradient(0, 0, 0, cv.height); grd.addColorStop(0, '#103461'); grd.addColorStop(1, '#0a2142');
       x.fillStyle = grd; x.fillRect(0, 0, cv.width, cv.height);
-      x.fillStyle = r.owned ? '#e8b931' : '#8fa3bf';
-      x.shadowColor = r.owned ? 'rgba(232,185,49,0.7)' : 'rgba(80,200,230,0.6)'; x.shadowBlur = 6;
-      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (w.region[yy * N + xx] === rid) x.fillRect(ox + (xx - x0) * k, oy + (yy - y0) * k, Math.ceil(k), Math.ceil(k));
+      const m = document.createElement('canvas'); m.width = bw + 2; m.height = bh + 2; const mx = m.getContext('2d');
+      mx.fillStyle = r.owned ? '#ffd76a' : '#a9bdd6';
+      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (w.region[yy * N + xx] === rid) mx.fillRect(xx - x0 + 1, yy - y0 + 1, 1, 1);
+      x.imageSmoothingEnabled = true;
+      x.save(); x.filter = 'blur(3px)'; x.globalAlpha = 0.6; x.drawImage(m, ox - k, oy - k, (bw + 2) * k, (bh + 2) * k); x.restore();
+      x.save(); x.filter = 'blur(0.8px)'; x.drawImage(m, ox - k, oy - k, (bw + 2) * k, (bh + 2) * k); x.restore();
     });
   }
 
@@ -398,7 +401,7 @@ export class GeoUI {
       <p>${esc(gp.nationName())} is now officially recognised by ${UN_GOAL} nations and takes its seat in the General Assembly. August's speech — “Taxation is theft, but the coffee here is great” — receives a standing ovation from at least four delegations.</p></div></div>
       <div class="gp-bstats"><div><small>Investment inflows</small><b class="pos">+₳15,000</b></div><div><small>Freedom · Tourism</small><b class="pos">+3 · +40</b></div><div><small>Commercial demand</small><b class="pos">+10</b></div></div>
       <div class="gp-done"><button class="btn gold" data-x>To the next chapter →</button></div>`;
-    game.ui.openModal({ title: '🇺🇳 A Seat at the Table', el, width: 620, kind: 'gp-result' });
+    game.ui.openModal({ title: '🌐 A Seat at the Table', el, width: 620, kind: 'gp-result' });
     el.querySelector('[data-x]').onclick = () => game.ui.closeModal();
   }
 

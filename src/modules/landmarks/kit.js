@@ -93,7 +93,7 @@ function makeKit(game) {
 
   // ---------------------------------------------------------- gold (metal + env + slow gleam + night floodlight)
   k.goldMats = [];
-  k.makeGold = ({ color = 0xf3c35b, roughness = 0.25, map = null, gleam = 0.55, nightGlow = 0.38 } = {}) => {
+  k.makeGold = ({ color = 0xf3c35b, roughness = 0.25, map = null, gleam = 0.55, nightGlow = 0.06 } = {}) => {
     const m = new THREE.MeshStandardMaterial({ color, metalness: 1, roughness, map, envMap: k.env, envMapIntensity: 1.25 });
     const uG = { value: gleam }, uNG = { value: nightGlow };
     m.onBeforeCompile = (sh) => {
@@ -106,7 +106,7 @@ function makeKit(game) {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float lmS = sin(vLmW.y * 0.85 + (vLmW.x + vLmW.z) * 0.3 - uTime * 0.7);
           float lmG = pow(max(0.0, lmS), 70.0) * (0.6 + 0.4 * sin(uTime * 0.37));
-          totalEmissiveRadiance += vec3(1.0, 0.84, 0.5) * lmG * uGleam * (1.0 + uNight);
+          totalEmissiveRadiance += vec3(1.0, 0.84, 0.5) * lmG * uGleam * (1.0 + uNight * 0.3);
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.5) * uNight * uNGlow;`);
     };
     m.customProgramCacheKey = () => 'lm-gold';
@@ -115,7 +115,7 @@ function makeKit(game) {
     return m;
   };
   k.gold = k.makeGold();
-  k.goldSoft = k.makeGold({ color: 0xe9b949, roughness: 0.38, gleam: 0.35, nightGlow: 0.3 });
+  k.goldSoft = k.makeGold({ color: 0xe0ad45, roughness: 0.4, gleam: 0.35, nightGlow: 0.05 });
 
   // ---------------------------------------------------------- glow points (lamps, LEDs, aircraft lights, bulbs)
   k.glowMat = new THREE.ShaderMaterial({
@@ -259,7 +259,7 @@ function makeKit(game) {
     x.drawImage(im, 0, 0, W, H);
     const d = x.getImageData(0, 0, W, H), p = d.data;
     // gilded duotone: luminance -> bronze..gold..highlight, keep a hint of the real warmth
-    const cx = W * 0.5, cy = H * 0.53, rx = W * 0.47, ry = H * 0.52;
+    const cx = W * 0.5, cy = H * 0.5, rx = W * 0.43, ry = H * 0.5;
     for (let i = 0; i < p.length; i += 4) {
       const r = p[i], gg = p[i + 1], b = p[i + 2];
       let l = (0.3 * r + 0.59 * gg + 0.11 * b) / 255;
@@ -272,7 +272,7 @@ function makeKit(game) {
       p[i] = gr * (1 - keep) + r * keep; p[i + 1] = gG * (1 - keep) + gg * keep; p[i + 2] = gB * (1 - keep) + b * keep;
       const px = (i / 4) % W, py = Math.floor(i / 4 / W);
       const e = Math.hypot((px - cx) / rx, (py - cy) / ry);
-      p[i + 3] = 255 * Math.min(1, Math.max(0, (1 - e) / 0.16));
+      p[i + 3] = 255 * Math.min(1, Math.max(0, (1 - e) / 0.12));
     }
     x.putImageData(d, 0, 0);
     k.faceTex.needsUpdate = true;
@@ -454,7 +454,7 @@ function makeKit(game) {
     const night = gfx.night || 0;
     const cam = gfx.camera; const h = gfx.renderer.domElement.height || 900;
     k.uScale.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360));
-    for (const m of k.goldMats) m.envMapIntensity = m.userData.baseEnv * (1 - 0.55 * night);
+    for (const m of k.goldMats) m.envMapIntensity = m.userData.baseEnv * (1 - 0.7 * night);
     for (const m of k.beamMats) { m.uniforms.uOpacity.value = night * m.userData.strength; m.visible = night > 0.04; }
     k.tickerTex.offset.x = (k.tickerTex.offset.x + dt * 0.045) % 1;
     k.poolTex.offset.x = (k.poolTex.offset.x + dt * 0.02) % 1; k.poolTex.offset.y = (k.poolTex.offset.y + dt * 0.013) % 1;

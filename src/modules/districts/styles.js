@@ -10,26 +10,26 @@ const FZ = 0.006; // facade offset
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- shared little pieces ----------
-function frontQuad(g, B, x, y, w, h, color, em = null, always = 0, z = B.z1) { g.quad(x, y, z + FZ, w, h, 0, 1, color, em, always); }
+export function frontQuad(g, B, x, y, w, h, color, em = null, always = 0, z = B.z1) { g.quad(x, y, z + FZ, w, h, 0, 1, color, em, always); }
 // sign sticking out of the facade (perpendicular), glowing letters on both faces
-function blade(g, x, y, z, h, bg, glow, always = 1, d = 0.075) {
+export function blade(g, x, y, z, h, bg, glow, always = 1, d = 0.075) {
   g.box(x, y, z + d / 2, 0.014, h, d, bg);
   g.quad(x + 0.008, y + h / 2, z + d / 2, d * 0.7, h * 0.86, 1, 0, glow, glow, always);
   g.quad(x - 0.008, y + h / 2, z + d / 2, d * 0.7, h * 0.86, -1, 0, glow, glow, always);
   seg(g, x, y + h, z, x, y + h, z + d, 0.006, 0x333333);
 }
 // flat fascia sign on facade
-function fascia(g, B, y, w, h, bg, glow, always = 0, z) {
+export function fascia(g, B, y, w, h, bg, glow, always = 0, z) {
   const zz = (z ?? B.z1) + 0.012;
   g.box(B.cx, y, zz, w, h, 0.02, bg);
   if (glow) g.quad(B.cx, y + h / 2, zz + 0.011, w * 0.86, h * 0.62, 0, 1, glow, glow, always);
 }
-function lanternC(g, x, y, z, col = 0xd0021b, glow = 0xff5a2a, r = 0.026, h = 0.045) {
+export function lanternC(g, x, y, z, col = 0xd0021b, glow = 0xff5a2a, r = 0.026, h = 0.045) {
   g.cyl(x, y - h, z, r * 0.8, r * 0.8, h, 6, col, glow);
   g.box(x, y - 0.006, z, r * 0.9, 0.008, r * 0.9, 0xf5c518);
 }
 // flared Chinese/Korean eave skirt with upturned corner tips
-function eave(g, cx, y, cz, sx, sz, color, tipCol, ext = 0.07, h = 0.06) {
+export function eave(g, cx, y, cz, sx, sz, color, tipCol, ext = 0.07, h = 0.06) {
   g.pyramid(cx, y, cz, sx + ext * 2, sz + ext * 2, h, color);
   const hx = sx / 2 + ext, hz = sz / 2 + ext;
   for (const [ax, az] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
@@ -38,7 +38,7 @@ function eave(g, cx, y, cz, sx, sz, color, tipCol, ext = 0.07, h = 0.06) {
   }
 }
 // two-tier steep Thai temple-ish roof with gold trims & finials
-function thaiRoof(g, cx, y, cz, sx, sz, c1, c2, gold = 0xd4a017, h = 0.15) {
+export function thaiRoof(g, cx, y, cz, sx, sz, c1, c2, gold = 0xd4a017, h = 0.15) {
   const a = sx + 0.1, b = sz + 0.1;
   g.pyramid(cx, y, cz, a, b, h, c1);
   g.pyramid(cx, y + h * 0.55, cz, a * 0.62, b * 0.62, h, c2);
@@ -47,7 +47,7 @@ function thaiRoof(g, cx, y, cz, sx, sz, c1, c2, gold = 0xd4a017, h = 0.15) {
   for (const [ax, az] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) seg(g, cx + ax * a * 0.47, y - 0.01, cz + az * b * 0.47, cx + ax * a * 0.56, y + 0.07, cz + az * b * 0.56, 0.012, gold);
   g.cyl(cx, y + h * 1.4, cz, 0.003, 0.014, 0.14, 4, gold);
 }
-function spiritHouse(g, x, z, s = 1) {
+export function spiritHouse(g, x, z, s = 1) {
   sub(g, () => {
     g.cyl(0, 0, 0, 0.012, 0.016, 0.12, 5, 0xf3eee2);
     g.box(0, 0.12, 0, 0.09, 0.012, 0.09, 0xd4a017);
@@ -58,7 +58,7 @@ function spiritHouse(g, x, z, s = 1) {
     g.box(0.03, 0.132, 0.035, 0.012, 0.018, 0.012, 0xff6b9d); // garland offering
   }, x, 0, z, 0, s);
 }
-function speakerStack(g, x, z, s = 1, ry = 0) {
+export function speakerStack(g, x, z, s = 1, ry = 0) {
   sub(g, () => {
     for (let k = 0; k < 3; k++) {
       g.box(0, k * 0.07, 0, 0.1, 0.068, 0.07, 0x161616);
@@ -68,7 +68,7 @@ function speakerStack(g, x, z, s = 1, ry = 0) {
     g.box(0, 0.212, 0.036, 0.08, 0.01, 0.004, 0x009b3a, 0x00ff66, 0);
   }, x, 0, z, ry, s);
 }
-function generator(g, x, y, z, s = 1) {
+export function generator(g, x, y, z, s = 1) {
   sub(g, () => {
     g.box(0, 0, 0, 0.1, 0.065, 0.065, pick([0xf2c500, 0xd7263d, 0x2e8b57], x * 31 + z * 7));
     g.quad(0, 0.033, 0.034, 0.07, 0.04, 0, 1, 0x222222);
@@ -76,29 +76,29 @@ function generator(g, x, y, z, s = 1) {
     g.box(-0.02, 0.065, 0, 0.03, 0.01, 0.04, 0x333333);
   }, x, y, z, 0, s);
 }
-function waterTank(g, x, y, z, col = 0x1b1b1b, r = 0.05, h = 0.08) {
+export function waterTank(g, x, y, z, col = 0x1b1b1b, r = 0.05, h = 0.08) {
   g.box(x, y, z, r * 1.8, 0.03, r * 1.8, 0x666666);
   g.cyl(x, y + 0.03, z, r, r, h, 7, col);
   g.cyl(x, y + 0.03 + h, z, r * 0.4, r * 0.95, 0.018, 7, col);
 }
-function usFlag(g, x, y, z, w, h, dir = 'z') {
+export function usFlag(g, x, y, z, w, h, dir = 'z') {
   const st = []; for (let k = 0; k < 7; k++) st.push(k % 2 ? 0xffffff : 0xb22234);
   flag(g, x, y, z, w, h, st, dir, { color: 0x3c3b6e, w: 0.42, h: 0.57 });
 }
-function flagPole(g, x, z, h, drawFlag) { pole(g, x, 0, z, h, 0xe5e5e5); g.sphere(x, h + 0.008, z, 0.009, 0xe8c14a, null, 0, 5, 3); drawFlag(x + 0.004, h - 0.01, z); }
-function onggi(g, x, z, n, v) {
+export function flagPole(g, x, z, h, drawFlag) { pole(g, x, 0, z, h, 0xe5e5e5); g.sphere(x, h + 0.008, z, 0.009, 0xe8c14a, null, 0, 5, 3); drawFlag(x + 0.004, h - 0.01, z); }
+export function onggi(g, x, z, n, v) {
   for (let k = 0; k < n; k++) {
     const r = 0.018 + R(v, k) * 0.012, px = x + (k % 3) * 0.05, pz = z - Math.floor(k / 3) * 0.05;
     lathe(g, [[r * 0.6, 0], [r, r * 0.9], [r * 0.9, r * 1.7], [r * 0.55, r * 2]], px, 0, pz, 6, 0x6b3a22);
   }
 }
-function vending(g, x, z, col, glow, ry = 0) {
+export function vending(g, x, z, col, glow, ry = 0) {
   sub(g, () => { g.box(0, 0, 0, 0.06, 0.13, 0.045, col); g.quad(0, 0.08, 0.0235, 0.045, 0.07, 0, 1, glow, glow, 1); g.quad(0, 0.025, 0.0235, 0.04, 0.012, 0, 1, 0x222222); }, x, 0, z, ry);
 }
-function recycleBins(g, x, z) {
+export function recycleBins(g, x, z) {
   [0xf2c500, 0x2a6fdb, 0x7a4a24, 0x6d6d6d].forEach((c, k) => { g.box(x + k * 0.034, 0, z, 0.03, 0.05, 0.03, c); g.box(x + k * 0.034, 0.05, z, 0.032, 0.006, 0.032, 0x333333); });
 }
-function fachwerk(g, B, x0, x1, y0, y1, floors, beam = 0x4a2c17, z = B.z1) {
+export function fachwerk(g, B, x0, x1, y0, y1, floors, beam = 0x4a2c17, z = B.z1) {
   const zz = z + 0.004, t = 0.014;
   const fh = (y1 - y0) / floors;
   for (let f = 0; f <= floors; f++) g.box((x0 + x1) / 2, y0 + f * fh - t / 2, zz, x1 - x0 + 0.01, t, 0.01, beam);
@@ -117,17 +117,17 @@ function fachwerkSide(g, B, y0, y1, floors, beam = 0x4a2c17) {
     seg(g, sx, y0, B.z0, sx, y0 + fh, B.cz, 0.011, beam);
   }
 }
-function shutters(g, B, x, y, w, h, col, glass = 0x35586e, lit = 0xffcf80) {
+export function shutters(g, B, x, y, w, h, col, glass = 0x35586e, lit = 0xffcf80) {
   frontQuad(g, B, x, y, w, h, glass, lit);
   frontQuad(g, B, x - w * 0.78, y, w * 0.5, h * 1.05, col, null, 0, B.z1 + 0.001);
   frontQuad(g, B, x + w * 0.78, y, w * 0.5, h * 1.05, col, null, 0, B.z1 + 0.001);
 }
-function flowerBox(g, x, y, z, w, cols = [0xd7263d, 0xff6fb5, 0xf2c500]) {
+export function flowerBox(g, x, y, z, w, cols = [0xd7263d, 0xff6fb5, 0xf2c500]) {
   g.box(x, y, z, w, 0.018, 0.025, 0x7a4a24);
   g.box(x, y + 0.018, z, w * 0.9, 0.014, 0.02, 0x3f8f35);
   for (let k = 0; k < 3; k++) g.box(x - w * 0.3 + k * w * 0.3, y + 0.026, z, 0.018, 0.014, 0.018, cols[k % cols.length]);
 }
-function laundry(g, x0, y0, z0, x1, y1, z1, v) {
+export function laundry(g, x0, y0, z0, x1, y1, z1, v) {
   const cols = [0xffffff, 0xe63946, 0x2a6fdb, 0xf2c500, 0xff6fb5, 0x2a9d8f];
   wire(g, x0, y0, z0, x1, y1, z1, 0.02, 2, 0.003, 0xdddddd, (x, y, z, k) => {
     if (k % 2) return;
@@ -136,10 +136,10 @@ function laundry(g, x0, y0, z0, x1, y1, z1, v) {
     g.quad(x, y - 0.022, z, 0.03, 0.04, alongX ? 0 : -1, alongX ? -1 : 0, pick(cols, v, k));
   });
 }
-function garland(g, x0, y0, z0, x1, y1, z1, sag = 0.03) {
+export function garland(g, x0, y0, z0, x1, y1, z1, sag = 0.03) {
   wire(g, x0, y0, z0, x1, y1, z1, sag, 3, 0.012, 0xff9f1a, (x, y, z, k) => { if (k % 2 === 0) g.box(x, y - 0.01, z, 0.016, 0.02, 0.016, k % 4 ? 0xffc61a : 0xff7a1a); });
 }
-function arches(g, B, n, y0, h, col, z = B.z1) {
+export function arches(g, B, n, y0, h, col, z = B.z1) {
   const w = B.sx * 0.8 / n;
   for (let k = 0; k < n; k++) {
     const x = B.cx - B.sx * 0.4 + w * (k + 0.5);
@@ -150,7 +150,7 @@ function arches(g, B, n, y0, h, col, z = B.z1) {
     seg(g, x + w * 0.42, y0 + h, zz, x, y0 + h + w * 0.42, zz, 0.016, col);
   }
 }
-function billboard(g, x, y, z, w, h, cols, ry = 0) {
+export function billboard(g, x, y, z, w, h, cols, ry = 0) {
   sub(g, () => {
     pole(g, -w * 0.3, 0, 0, h * 0.6, 0x555555, 0.01); pole(g, w * 0.3, 0, 0, h * 0.6, 0x555555, 0.01);
     g.box(0, h * 0.6, 0, w, h, 0.02, 0x333333);
@@ -158,12 +158,12 @@ function billboard(g, x, y, z, w, h, cols, ry = 0) {
     for (let k = 0; k < n; k++) g.quad(-w / 2 + w * (k + 0.5) / n, h * 1.1, 0.011, w / n * 0.98, h * 0.9, 0, 1, cols[k], cols[k], 0);
   }, x, y, z, ry);
 }
-function satDish(g, x, y, z) { g.cyl(x, y, z, 0.003, 0.003, 0.04, 3, 0x999999); lathe(g, [[0.004, 0], [0.025, 0.008], [0.032, 0.016]], x, y + 0.04, z + 0.004, 6, 0xdddddd); }
-function solarPanels(g, cx, y, cz, sx, sz, n = 2) {
+export function satDish(g, x, y, z) { g.cyl(x, y, z, 0.003, 0.003, 0.04, 3, 0x999999); lathe(g, [[0.004, 0], [0.025, 0.008], [0.032, 0.016]], x, y + 0.04, z + 0.004, 6, 0xdddddd); }
+export function solarPanels(g, cx, y, cz, sx, sz, n = 2) {
   for (let k = 0; k < n; k++) seg(g, cx - sx / 2 + sx * (k + 0.5) / n, y + 0.02, cz - sz * 0.35, cx - sx / 2 + sx * (k + 0.5) / n, y + 0.06, cz + sz * 0.2, 0.004, 0x1a3a6b);
   for (let k = 0; k < n; k++) g.box(cx - sx / 2 + sx * (k + 0.5) / n, y + 0.035, cz - 0.07, sx / n * 0.85, 0.008, sz * 0.5, 0x1a3a6b, null);
 }
-function pumpjack(g, x, z, ry = 0) {
+export function pumpjack(g, x, z, ry = 0) {
   sub(g, () => {
     g.box(0, 0, 0, 0.2, 0.02, 0.07, 0x6b6b6b);
     seg(g, -0.02, 0.02, -0.025, 0, 0.13, 0, 0.012, 0x333333); seg(g, -0.02, 0.02, 0.025, 0, 0.13, 0, 0.012, 0x333333);
@@ -172,7 +172,7 @@ function pumpjack(g, x, z, ry = 0) {
     g.box(-0.08, 0.02, 0, 0.05, 0.05, 0.05, 0xc0392b);
   }, x, 0, z, ry);
 }
-function miniTurbine(g, x, y, z) {
+export function miniTurbine(g, x, y, z) {
   g.cyl(x, y, z, 0.006, 0.01, 0.3, 4, 0xf4f4f4);
   for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + 0.4; seg(g, x, y + 0.3, z + 0.012, x + Math.cos(a) * 0.12, y + 0.3 + Math.sin(a) * 0.12, z + 0.012, 0.012, 0xf4f4f4); }
 }
@@ -182,8 +182,8 @@ function gableFront(g, B, y, h, col, trim = 0xffffff, z = B.z1) {
   seg(g, B.x1, y, z + 0.003, B.cx, y + h, z + 0.003, 0.014, trim);
   g.quad(B.cx, y + h * 0.38, z + 0.004, 0.05, 0.06, 0, 1, 0x35586e, 0xffd28a);
 }
-function steepRoof(g, B, y, h, col) { g.gable(B.cx, y, B.cz, B.sz + 0.06, B.sx + 0.04, h, col, Math.PI / 2); }
-function stackedSigns(g, B, x, y0, n, cols, w = 0.12, h = 0.05, z = B.z1) {
+export function steepRoof(g, B, y, h, col) { g.gable(B.cx, y, B.cz, B.sz + 0.06, B.sx + 0.04, h, col, Math.PI / 2); }
+export function stackedSigns(g, B, x, y0, n, cols, w = 0.12, h = 0.05, z = B.z1) {
   for (let k = 0; k < n; k++) { const c = cols[k % cols.length]; g.box(x, y0 + k * (h + 0.01), z + 0.008, w, h, 0.012, 0x222222); g.quad(x, y0 + k * (h + 0.01) + h / 2, z + 0.0145, w * 0.9, h * 0.75, 0, 1, c, c, 1); }
 }
 

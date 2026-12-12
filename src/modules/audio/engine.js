@@ -10,7 +10,8 @@ export class AudioEngine {
     const c = ctx;
     this.sr = c.sampleRate;
     this.voices = 0;          // active transient voices (for polyphony caps)
-    this.maxVoices = 72;
+    this.maxVoices = 110;   // hard cap for everything
+    this.musicCap = 64;     // music stops adding notes above this so SFX always have headroom
 
     // ---- master chain ----
     this.sum = c.createGain(); this.sum.gain.value = 0.9;
