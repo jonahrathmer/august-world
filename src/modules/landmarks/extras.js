@@ -268,7 +268,7 @@ let steamMat = null;
 const STEAM_VS = `attribute float aA; attribute float aS; varying float vA; uniform float uScale;
 void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vA = aA; gl_PointSize = clamp(aS * uScale / max(0.1,-mv.z), 1.0, 300.0); gl_Position = projectionMatrix * mv; }`;
 const STEAM_FS = `uniform sampler2D uTex; uniform float uNight; varying float vA;
-void main(){ vec4 c = texture2D(uTex, gl_PointCoord); vec3 col = mix(vec3(0.96,0.97,1.0), vec3(0.55,0.58,0.7), uNight); gl_FragColor = vec4(col, c.a * vA); }`;
+void main(){ vec4 c = texture2D(uTex, gl_PointCoord); vec3 col = mix(vec3(0.96,0.97,1.0), vec3(0.24,0.26,0.32), uNight); gl_FragColor = vec4(col, c.a * vA * (1.0 - 0.3 * uNight)); }`;
 reg('spaceport', (b, game) => {
   const k = kit(game);
   return mount(b, (g) => {
