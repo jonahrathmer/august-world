@@ -92,6 +92,7 @@ export class CultUI {
   // ---------------------------------------------------------------- Hall of August
   openHall() {
     const g = this.game, c = this.cult;
+    const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const A = Math.round(c.level());
     const rank = RANKS.slice().reverse().find(r => A >= r.at) || RANKS[0];
     const st = c.stats();
@@ -103,10 +104,10 @@ export class CultUI {
         <img class="ch-body" src="${URL_BODY}" alt=""/>
         <div class="ch-txt">
           <small>THE OFFICIAL</small><h1>Hall of August</h1>
-          <div class="ch-meter"><div class="lbl"><span>Augustism</span><b>${A}%</b></div><div class="bar"><i style="width:${Math.min(100, A)}%"></i></div></div>
+          <div class="ch-meter"><div class="ch-lbl"><span>Augustism</span><b>${A}%</b></div><div class="ch-bar"><i style="width:${Math.min(100, A)}%"></i></div></div>
           <div class="ch-rank"><b>${esc(rank.name)}</b> — ${esc(rank.desc)}</div>
           <div class="ch-stats">
-            <span>📢 ${st.billboards} billboards</span><span>🎌 ${st.banners} banners</span><span>🗿 ${st.busts} busts</span><span>🎈 ${st.blimps} blimps</span><span>🍔 ${st.burgers} McAugust’s</span>
+            <span>📢 ${pl(st.billboards, 'billboard')}</span><span>🎌 ${pl(st.banners, 'banner')}</span><span>🗿 ${pl(st.busts, 'bust')}</span><span>🎈 ${pl(st.blimps, 'blimp')}</span><span>🍔 ${st.burgers} McAugust’s</span>
           </div>
         </div>
       </div>

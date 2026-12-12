@@ -600,7 +600,7 @@ export class Disasters {
     this.add({
       update(dt) {
         t += dt;
-        const sp = 10.5;
+        const sp = hitLand < 0 ? 10.5 : 7;
         s += sp * dt;
         const fx = start.x + dir.x * s, fz = start.y + dir.y * s;
         wave.position.x = fx; wave.position.z = fz;
@@ -613,12 +613,12 @@ export class Disasters {
         }
         const landFrac = landN / Math.max(1, tot);
         if (landFrac > 0.08 && hitLand < 0) { hitLand = t; self.shake(0.6); g.emit('sfx', 'explosion'); }
-        if (hitLand >= 0 && t - hitLand > 1.6) dying += dt;
+        if (hitLand >= 0 && t - hitLand > 2.8) dying += dt;
         const grow = clamp(t / 2.2, 0.15, 1);
-        const hS = Math.max(0, grow * (1.25 - landFrac * 0.5) * (1 - clamp(dying / 1.6, 0, 1)));
+        const hS = Math.max(0, grow * (1.25 - landFrac * 0.5) * (1 - clamp(dying / 2.4, 0, 1)));
         wave.scale.set(1, hS, 1);
         if (dying > 0 && !mat.transparent) { mat.transparent = true; mat.depthWrite = false; mat.needsUpdate = true; }
-        mat.opacity = clamp(1 - dying / 1.8, 0, 1);
+        mat.opacity = clamp(1 - dying / 2.4, 0, 1);
         // spray along the crest
         if (hS > 0.15) for (let q = 0; q < 4; q++) {
           const o = (Math.random() - 0.5) * WIDTH * 0.95, bend = (o / (WIDTH / 2)) ** 2 * 7;
@@ -645,7 +645,7 @@ export class Disasters {
             }
           }
         }
-        if (dying > 2) {
+        if (dying > 2.6) {
           g.notify(`🌊 The wave has passed. ${smashed ? `${smashed} beachfront building${smashed > 1 ? 's' : ''} rinsed away.` : 'Nothing destroyed — just very, very wet.'} Insurance claims: 0 (no insurance bureaucracy). Rebuilding: immediate.`, 'news', { duration: 8000 });
           g.emit('disaster', { type: 'tsunami', destroyed: smashed });
           return false;

@@ -77,15 +77,17 @@
 .cult-hall .ch-txt { flex: 1; padding-bottom: 16px; }
 .cult-hall .ch-txt small { font: 800 10px var(--sans); letter-spacing: 3px; color: #ffd34d; }
 .cult-hall h1 { margin: 2px 0 10px; font: 900 40px/1 var(--serif); background: linear-gradient(180deg, #fff6d6, #e8b931); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.cult-hall .ch-meter .lbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #f3e7c4; margin-bottom: 4px; }
-.cult-hall .ch-meter .lbl b { color: #ffd34d; font-size: 15px; }
-.cult-hall .ch-meter .bar { height: 12px; border-radius: 8px; background: rgba(0,0,0,0.4); overflow: hidden; border: 1px solid rgba(232,185,49,0.5); }
-.cult-hall .ch-meter .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff8a3d, #ffd34d, #fff6c8); box-shadow: 0 0 12px rgba(255,211,77,0.7); }
+.cult-hall .ch-meter { width: 100%; }
+.cult-hall .ch-meter .ch-lbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #f3e7c4; margin-bottom: 4px; }
+.cult-hall .ch-meter .ch-lbl b { color: #ffd34d; font-size: 15px; }
+.cult-hall .ch-meter .ch-bar { width: 100%; height: 12px; border-radius: 8px; background: rgba(0,0,0,0.4); overflow: hidden; border: 1px solid rgba(232,185,49,0.5); }
+.cult-hall .ch-meter .ch-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff8a3d, #ffd34d, #fff6c8); box-shadow: 0 0 12px rgba(255,211,77,0.7); }
 .cult-hall .ch-rank { margin-top: 8px; font-size: 13px; color: #fff0d0; }
 .cult-hall .ch-rank b { color: #ffd34d; }
 .cult-hall .ch-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .cult-hall .ch-stats span { font-size: 11.5px; padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,0.35); color: #f3e7c4; }
-.cult-hall .ch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+.cult-hall .ch-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 4px; }
+.cult-hall .ch-actions .btn { width: auto; margin: 0; padding: 10px 8px; font-size: 13px; }
 .cult-hall h3 { font: 700 18px var(--serif); color: #ffe7a0; margin: 16px 0 8px; }
 .cult-hall h3 small { font: 500 12px var(--sans); color: var(--mut, #9aa6bd); }
 .cult-hall .ch-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
