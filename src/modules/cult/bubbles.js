@@ -77,7 +77,7 @@ export class Bubbles {
       _v.set(b.x + b.w / 2, LAND_H + 0.8, b.y + b.h / 2).project(cam);
       if (_v.z > 1) continue;
       const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
-      if (x > 400 && x < W - 340 && y > 170 && y < H - 190) return b; // clear of cards (left), agenda (right), bars
+      if (x > 400 && x < W - 560 && y > 170 && y < H - 190) return b; // clear of cards (left), agenda (right), bars
     }
     return null;
   }

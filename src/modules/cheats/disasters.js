@@ -64,7 +64,7 @@ function craterTex() {
 // ------------------------------------------------------------------ fire trail (Points ring buffer, no per-frame allocs)
 class Trail {
   constructor(scene, n = 90, size = 3.2) {
-    this.n = n; this.head = 0;
+    this.n = n; this.head = 0; this.foam = false;
     this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3);
     this.vel = new Float32Array(n * 3); this.age = new Float32Array(n).fill(99); this.life = new Float32Array(n).fill(1);
     const geo = new THREE.BufferGeometry();
@@ -85,12 +85,13 @@ class Trail {
     for (let i = 0; i < this.n; i++) {
       const a = (this.age[i] += dt) / this.life[i];
       const j = i * 3;
-      if (a >= 1) { this.col[j] = this.col[j + 1] = this.col[j + 2] = 0; continue; }
+      if (a >= 1) { this.col[j] = this.col[j + 1] = this.col[j + 2] = 0; this.pos[j + 1] = -999; continue; }
       alive++;
       this.pos[j] += this.vel[j] * dt; this.pos[j + 1] += this.vel[j + 1] * dt; this.pos[j + 2] += this.vel[j + 2] * dt;
       const f = 1 - a;
-      // white-hot -> orange -> deep red (HDR so it blooms)
-      this.col[j] = 2.2 * f + 0.2; this.col[j + 1] = 1.6 * f * f + 0.05; this.col[j + 2] = 0.9 * f * f * f;
+      if (this.foam) { const k = 0.75 * f; this.col[j] = k * 0.85; this.col[j + 1] = k * 0.95; this.col[j + 2] = k; continue; }
+      // white-hot -> orange -> deep red (mildly HDR so it blooms without blowing out)
+      this.col[j] = 1.35 * f + 0.15; this.col[j + 1] = 0.95 * f * f + 0.04; this.col[j + 2] = 0.5 * f * f * f;
     }
     this.pts.geometry.attributes.position.needsUpdate = true; this.pts.geometry.attributes.color.needsUpdate = true;
     return alive;
@@ -203,11 +204,11 @@ export class Disasters {
     gb.ico(-0.4, -0.2, 0.25, 0.55, 0x4a3226, 1, 0xff5010, 1);
     const rock = new THREE.Mesh(gb.build(), this.mat);
     const grp = new THREE.Group(); grp.add(rock);
-    const halo = glowSprite(0xffa040, 9, 0.95), core = glowSprite(0xfff2c0, 3.6, 1);
+    const halo = glowSprite(0xff8a30, 6.5, 0.55), core = glowSprite(0xffe0a0, 2.6, 0.8);
     grp.add(halo); grp.add(core);
     grp.position.copy(start);
     this.scene.add(grp);
-    const trail = new Trail(this.scene, 140, 4.2);
+    const trail = new Trail(this.scene, 140, 3.2);
     const dur = 2.6;
     let t = 0, impact = false, after = 0, crater = null, emb = null;
     const self = this;
@@ -223,7 +224,7 @@ export class Disasters {
           _v.lerpVectors(start, end, kk);
           grp.position.copy(_v);
           rock.rotation.x += dt * 3.1; rock.rotation.y += dt * 2.3;
-          halo.material.opacity = 0.8 + Math.sin(t * 40) * 0.15;
+          halo.material.opacity = 0.5 + Math.sin(t * 40) * 0.08;
           const sp = (start.distanceTo(end) / dur) * 1.7 * Math.pow(k, 0.7);
           const dx = (end.x - start.x), dy = (end.y - start.y), dz = (end.z - start.z), L = Math.hypot(dx, dy, dz);
           for (let q = 0; q < 3; q++) trail.emit(_v.x + (Math.random() - 0.5) * 0.8, _v.y + (Math.random() - 0.5) * 0.8, _v.z + (Math.random() - 0.5) * 0.8,
@@ -577,13 +578,13 @@ export class Disasters {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.9, emissive: 0x0a2a3a, emissiveIntensity: 0.6 });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.92, emissive: 0x0a2a3a, emissiveIntensity: 0.6, side: THREE.DoubleSide });
     const wave = new THREE.Mesh(geo, mat); wave.castShadow = false; wave.renderOrder = 3;
     // the mesh's +x is "forward": rotate so +x points along dir
     wave.rotation.y = -Math.atan2(dir.y, dir.x);
     wave.position.set(start.x, -0.2, start.y);
     this.scene.add(wave);
-    const spray = new Trail(this.scene, 160, 2.2); spray.mat.color = new THREE.Color(0.55, 0.75, 0.85); spray.mat.blending = THREE.NormalBlending; spray.mat.opacity = 0.7;
+    const spray = new Trail(this.scene, 160, 2.4); spray.foam = true;
     const perp = new THREE.Vector2(-dir.y, dir.x);
     // first landfall point along the axis through the capital (camera target)
     let landS = 30;
