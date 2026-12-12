@@ -569,13 +569,15 @@ export function install(game) {
     if (flyinAt && now() - flyinAt < (isNew ? 9000 : 2800)) return true;
     return false;
   }
+  let beginPoll = 0;
   function begin() {
     t = ensureState(game); if (!t) return;
     syncLayout(); settle(); render(true);
     startedAt = now();
-    const poll = setInterval(() => {
+    if (beginPoll) clearInterval(beginPoll);
+    const poll = beginPoll = setInterval(() => {
       if (introBusy() && now() - startedAt < 30000) return;
-      clearInterval(poll);
+      clearInterval(poll); beginPoll = 0;
       ready = true; revealed = true; el.classList.add('in');
       if (!t.howto) setTimeout(() => showHowto(false), 450);
     }, 400);

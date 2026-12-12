@@ -516,7 +516,7 @@ export const SHOPS = [
   { id: 'de_amt', culture: 'german', name: 'Bürgeramt', icon: '📋', size: [1, 1], cost: 1500, upkeep: 60,
     fx: { jobs: 25, freedom: -2, attract: 1 },
     desc: 'Appointments available in 2031. Bring form A38, three passport photos and a stamped confirmation that you own a stamp. Reduces Freedom (−2). Very orderly though.',
-    sign: [{ t: 'BÜRGERAMT', s: 'Termine ab 2031 · Wartenummer 4.711', bg: '#f4f4f4', fg: '#1b1b1b', x: 0.5, y: 0.58, z: 0.785, w: 0.6, h: 0.1, border: '#000000' }],
+    sign: [{ t: 'BÜRGERAMT', s: 'Termine ab 2031 · Wartenummer 4.711', bg: '#f4f4f4', fg: '#1b1b1b', x: 0.5, y: 0.58, z: 0.8, w: 0.6, h: 0.1, border: '#000000' }],
     model(g) {
       g.box(0.5, 0, 0.5, 0.8, 0.66, 0.56, 0xd6cfc4);
       g.windows(0.5, 0, 0.5, 0.8, 0.56, 3, 0.2, { cols: 5, colsZ: 3, glass: 0x35586e, lit: 0xf0f8ff, litProb: 0.95, seed: 4 });
@@ -584,7 +584,7 @@ export const SHOPS = [
   { id: 'ae_souk', culture: 'emirati', name: 'Gold Souk', icon: '💰', size: [2, 2], cost: 6000, upkeep: 30, unlockPop: 600,
     fx: { income: 900, tourism: 30, landValue: 15, radius: 8, jobs: 20, attract: 4 },
     desc: 'Necklaces heavier than toddlers, bargaining in five currencies, and even the shopping bags are 18-carat.',
-    sign: [{ t: 'GOLD SOUK', s: 'سوق الذهب · 24 carat or nothing', bg: '#1b1b1b', fg: '#ffd34d', x: 1, y: 0.86, z: 1.82, w: 0.9, h: 0.15, border: '#d4af37' }],
+    sign: [{ t: 'GOLD SOUK', s: '24 carat or nothing · haggling encouraged', bg: '#1b1b1b', fg: '#ffd34d', x: 1, y: 0.86, z: 1.82, w: 0.9, h: 0.15, border: '#d4af37' }],
     model(g) {
       g.box(1, 0, 1, 1.8, 0.62, 1.6, 0xf3e5c8);
       g.box(1, 0.62, 1, 1.86, 0.05, 1.66, 0xd4af37);
@@ -609,14 +609,17 @@ export const SHOPS = [
   { id: 'ae_supercar', culture: 'emirati', name: 'Supercar Showroom', icon: '🏎️', size: [2, 1], cost: 5000, upkeep: 20, unlockPop: 800,
     fx: { income: 600, landValue: 10, radius: 6, freedom: 1, tourism: 10, attract: 3 },
     desc: 'Gold-wrapped Italian supercars on a turntable. The police cars here are faster than yours. Financing available in camels.',
-    sign: [{ t: 'HYPERCARS', s: 'gold wrap included', bg: '#111111', fg: '#d4af37', x: 1, y: 0.5, z: 0.84, w: 0.9, h: 0.12 }],
+    sign: [{ t: 'HYPERCARS', s: 'gold wrap included', bg: '#111111', fg: '#d4af37', x: 1, y: 0.4, z: 0.54, w: 0.9, h: 0.1 }],
     anim: 'turntable',
     model(g) {
-      g.box(1, 0, 0.5, 1.84, 0.46, 0.66, 0x23313f);
-      g.quad(1, 0.21, 0.835, 1.76, 0.38, 0, 1, 0x9fc4d8, 0xf0f8ff);
-      g.box(1, 0.46, 0.5, 1.9, 0.03, 0.72, 0xd4af37);
-      g.cyl(1, 0, 0.5, 0.3, 0.3, 0.02, 16, 0xdddddd, 0xffffff, 0);
-      car(g, 0.4, 0, 0.94, 0.26, 0xff7a00, {}); car(g, 1.6, 0, 0.94, 0.26, 0x9be22d, {});
+      g.box(1, 0, 0.33, 1.84, 0.46, 0.4, 0x23313f);
+      g.quad(1, 0.21, 0.535, 1.76, 0.38, 0, 1, 0x9fc4d8, 0xf0f8ff);
+      for (let k = 0; k < 5; k++) g.box(0.2 + k * 0.4, 0, 0.535, 0.02, 0.44, 0.02, 0xd4af37);
+      g.box(1, 0.46, 0.4, 1.9, 0.03, 0.62, 0xd4af37);
+      for (const x of [0.1, 1.9]) g.cyl(x, 0, 0.68, 0.012, 0.012, 0.46, 5, 0xd4af37);
+      g.box(1, 0, 0.78, 1.84, 0.012, 0.36, 0xeeeeee);
+      g.cyl(1, 0.012, 0.76, 0.26, 0.27, 0.025, 16, 0x1b1b1b, 0xd4af37, 0);
+      car(g, 0.35, 0.012, 0.8, 0.26, 0xff7a00, {}); car(g, 1.65, 0.012, 0.8, 0.26, 0x9be22d, {});
     } },
 
   // ================= HYGGE QUARTER =================
@@ -777,7 +780,7 @@ function makeExtra(s, b, game) {
     for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(geo, mat); m.position.set(0.42 + k * 0.129, 1.03, 1.68); m.castShadow = false; inner.add(m); bs.push(m); }
     upd.push((dt, t) => { const on = Math.floor(t * 6) % 3; for (let k = 0; k < bs.length; k++) bs[k].visible = (k % 3) !== on; });
   } else if (A === 'turntable') {
-    const tt = new THREE.Group(); tt.position.set(1, 0.02, 0.5); inner.add(tt);
+    const tt = new THREE.Group(); tt.position.set(1, 0.037, 0.76); inner.add(tt);
     const gold = sharedMat('goldCar', () => new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.25 }));
     const glass = sharedMat('carGlass', () => new THREE.MeshStandardMaterial({ color: 0x1a2533, metalness: 0.5, roughness: 0.1 }));
     const bodyG = sharedMat('carBody', () => { const s2 = new THREE.Shape(); s2.moveTo(-0.17, 0); s2.lineTo(0.17, 0); s2.lineTo(0.18, 0.035); s2.lineTo(0.06, 0.05); s2.lineTo(-0.02, 0.085); s2.lineTo(-0.12, 0.08); s2.lineTo(-0.18, 0.045); s2.lineTo(-0.17, 0); const gg = new THREE.ExtrudeGeometry(s2, { depth: 0.12, bevelEnabled: false }); gg.translate(0, 0.012, -0.06); return gg; });

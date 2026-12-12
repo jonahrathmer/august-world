@@ -11,6 +11,7 @@
   text-shadow: 0 1px 0 rgba(255,255,255,0.45);
 }
 .ch-badge.hidden { display: none; }
+.ch-badge.under { opacity: 0; pointer-events: none; transition: opacity .2s; }
 .ch-badge .cr { font-size: 15px; letter-spacing: 0; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); animation: chCrownBob 2.2s ease-in-out infinite; }
 .ch-badge small { font: 700 10px/1 'Inter', sans-serif; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 999px; background: rgba(29,20,4,0.82); color: #ffd76a; text-shadow: none; }
 .ch-badge small:empty { display: none; }
@@ -57,7 +58,7 @@
 .ch-cine .cap span { display: block; margin-top: 10px; font: 500 15px 'Inter', sans-serif; color: #f3ead2; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
 .ch-cine .prog { position: absolute; left: 50%; top: calc(9vh + 20px); transform: translateX(-50%); font: 800 12px 'Inter', sans-serif; letter-spacing: 0.3em; color: #ffd76a; text-shadow: 0 2px 10px rgba(0,0,0,0.9); opacity: 0; transition: opacity .5s; text-transform: uppercase; white-space: nowrap; }
 .ch-cine .prog.show { opacity: 1; }
-body.ch-cinematic .toolbar, body.ch-cinematic .overlays, body.ch-cinematic .flyout, body.ch-cinematic .inspector, body.ch-cinematic .ch-badge { opacity: 0; pointer-events: none !important; transition: opacity .6s; }
+body.ch-cinematic #ui > *:not(.toasts):not(.modal-wrap), body.ch-cinematic .ch-badge, body.ch-cinematic .dist-labels { opacity: 0 !important; pointer-events: none !important; transition: opacity .6s; }
 body.ch-cinematic .pause-banner, body.ch-cinematic .pause-veil { display: none !important; }
 
 /* ===================== God Panel ===================== */

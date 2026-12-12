@@ -306,7 +306,13 @@ class Migration {
   findDock() {
     const w = this.game.world, s = this.game.state;
     const port = Object.values(s.buildings).find(b => b.type === 'seaport') || Object.values(s.buildings).find(b => b.type === 'marina');
-    const ax = port ? port.x + port.w / 2 : N / 2, ay = port ? port.y + port.h / 2 : N / 2;
+    let ax = N / 2, ay = N / 2;
+    if (port) { ax = port.x + port.w / 2; ay = port.y + port.h / 2; }
+    else { // no port: aim for the coast nearest the city's centre of mass
+      let sx = 0, sy = 0, n = 0;
+      for (const b of Object.values(s.buildings)) { sx += b.x + (b.w || 1) / 2; sy += b.y + (b.h || 1) / 2; n++; }
+      if (n) { ax = sx / n; ay = sy / n; }
+    }
     const cands = [];
     for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
       const i = idx(x, y); if (w.terrain[i] === T.WATER || w.terrain[i] === T.MOUNTAIN || w.owned[i] !== 1 || w.coastDist[i] !== 1) continue;

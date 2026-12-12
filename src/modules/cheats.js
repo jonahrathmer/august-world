@@ -88,7 +88,7 @@ class Cheats {
     g.on('tick', (dt) => this.tick(dt));
     g.on('day', () => this.onDay());
     g.on('speed', () => this.syncBadge());
-    g.on('modal', (open) => { if (!open) this.panel = null; });
+    g.on('modal', (open) => { if (!open) this.panel = null; this.badge?.classList.toggle('under', !!open); });
     window.addEventListener('resize', () => this.placeBadge());
     // inspector: rebuild disaster rubble (only if no other module already offers it)
     if (!g.geopolitics) {
