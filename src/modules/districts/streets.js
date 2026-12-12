@@ -30,13 +30,15 @@ function bunting(cols, size = 0.032) {
   });
 }
 
+// hard cap of instances per decoration type (keeps a fully painted 128x128 city cheap)
+const MAX_PER_TYPE = 1024;
 export const DECOR = {
   // ---------------- Chinatown ----------------
   lanterns: (g) => stringAcross(g, 0.44, 0.08, 4, 0x2b2b2b, (x, y, z, k) => {
     if (k % 2) return;
     g.box(x, y - 0.012, z, 0.006, 0.012, 0.006, 0x2b2b2b);
-    g.cyl(x, y - 0.06, z, 0.026, 0.026, 0.046, 7, 0xd0021b, 0xff4a1a);
-    g.cyl(x, y - 0.066, z, 0.02, 0.02, 0.006, 7, 0xf5c518); g.cyl(x, y - 0.014, z, 0.02, 0.02, 0.006, 7, 0xf5c518);
+    g.cyl(x, y - 0.06, z, 0.026, 0.026, 0.046, 6, 0xd0021b, 0xff4a1a);
+    g.box(x, y - 0.066, z, 0.03, 0.006, 0.03, 0xf5c518); g.box(x, y - 0.014, z, 0.03, 0.006, 0.03, 0xf5c518);
     g.box(x, y - 0.09, z, 0.004, 0.026, 0.004, 0xf5c518);
   }),
   chinaPost: (g) => { for (const x of [PL, PR]) { g.cyl(x, 0, 0.5, 0.012, 0.014, 0.36, 6, 0xc8102e); g.box(x, 0.36, 0.5, 0.05, 0.012, 0.05, 0xf5c518); g.cyl(x, 0.32, 0.5, 0.03, 0.03, 0.05, 7, 0xd0021b, 0xff5a2a); } },
@@ -198,8 +200,8 @@ export const DECOR = {
   // ---------------- Hygge Quarter ----------------
   bikes: (g) => {
     const cols = [0x2a6fdb, 0x1b1b1b, 0xc8102e, 0x2a9d8f, 0xf2c14e, 0x7d8597];
-    for (let k = 0; k < 4; k++) bike(g, 0.07, 0, 0.28 + k * 0.11, cols[k], Math.PI / 2 + 0.25);
-    for (let k = 0; k < 2; k++) bike(g, 0.93, 0, 0.4 + k * 0.12, cols[k + 3], -Math.PI / 2 - 0.2);
+    for (let k = 0; k < 2; k++) bike(g, 0.07, 0, 0.32 + k * 0.12, cols[k], Math.PI / 2 + 0.25);
+    bike(g, 0.93, 0, 0.55, cols[3], -Math.PI / 2 - 0.2);
   },
   dkBunting: (g) => stringAcross(g, 0.42, 0.07, 4, 0xf4f4f4, (x, y, z, k) => {
     const s = 0.03;
@@ -251,7 +253,7 @@ export class StreetDecor {
   mesh(id, need) {
     let m = this.meshes.get(id);
     if (m && m.instanceMatrix.count >= need) return m;
-    const cap = Math.min(4096, Math.max(32, 1 << Math.ceil(Math.log2(Math.max(need, 1) * 1.3))));
+    const cap = Math.min(MAX_PER_TYPE, Math.max(32, 1 << Math.ceil(Math.log2(Math.max(need, 1) * 1.3))));
     if (m) { this.group.remove(m); m.dispose(); }
     m = new THREE.InstancedMesh(this.geo(id), this.game.city.mat, cap);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
@@ -292,9 +294,10 @@ export class StreetDecor {
     for (const [id, m] of this.meshes) if (!lists.has(id)) m.count = 0;
     const M = this._m, Q = this._q, Pp = this._p;
     for (const [id, L] of lists) {
-      const n = L.length / 3, m = this.mesh(id, n);
+      const total = L.length / 3, n = Math.min(total, MAX_PER_TYPE), m = this.mesh(id, n), step = total / n;
       for (let k = 0; k < n; k++) {
-        const x = L[k * 3], y = L[k * 3 + 1], ew = L[k * 3 + 2];
+        const j = Math.floor(k * step) * 3; // evenly thin out when a huge city exceeds the per-type cap
+        const x = L[j], y = L[j + 1], ew = L[j + 2];
         // rotate around the tile centre: local (0..1) -> world
         const ang = ew ? Math.PI / 2 : 0;
         Q.setFromAxisAngle(this._up, ang);
