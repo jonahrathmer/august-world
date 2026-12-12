@@ -235,7 +235,7 @@ small.mut, .mut { color: var(--mut); font-weight: 500; }
 .tax input { accent-color: var(--gold); }
 .hint { color: var(--mut); font-size: 12px; }
 .ledger table { width: 100%; border-collapse: collapse; margin: 8px 0; }
-.ledger td { padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.ledger td { padding: 4px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); }
 .ledger td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ledger tr.tot td { border-top: 2px solid var(--line); font-size: 15px; }
 #hist { width: 100%; background: rgba(0,0,0,0.2); border-radius: 10px; display: block; }

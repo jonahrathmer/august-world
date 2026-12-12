@@ -485,12 +485,12 @@ export class HUD {
     if (this._lastMoney != null && s.money - this._lastMoney > 400 && !s.cheats) this.pulse($('tb-coin'), 'spin', 900);
     this._lastMoney = s.money;
     this.updateMood();
+    if (!this.bubble.classList.contains('hidden')) this.placeBubble();
     if (g.started && (st.pop || 0) > 0) {
       const v = this.vs; const k = v.popQ || 0;
       if (k < POP_QUIPS.length && st.pop >= POP_QUIPS[k][0]) {
         let j = k; while (j + 1 < POP_QUIPS.length && st.pop >= POP_QUIPS[j + 1][0]) j++;
-        v.popQ = j + 1;
-        if (performance.now() > this.sayBusyUntil) this.say(POP_QUIPS[j][1]);
+        if (this.say(POP_QUIPS[j][1])) v.popQ = j + 1;
       }
     }
     if (this.inspected) this.renderInspector();
@@ -530,30 +530,39 @@ export class HUD {
   pulseAvatar(cls, ms) { this.pulse(this.av, cls, ms); }
 
   say(text, { ms, force, now: immediate } = {}) {
-    if (!text || !this.bubble) return;
+    if (!text || !this.bubble) return false;
     const now = performance.now();
-    if (!force && this.modalKind) return;            // don't talk over modals
+    const span = this.bubble.querySelector('span');
+    if (!force && this.modalKind) return false;      // don't talk over modals
     // still talking? queue it (max 3 pending lines) — August finishes his sentences
     if (!immediate && now < this.sayBusyUntil - 1200 && !this.bubble.classList.contains('hidden')) {
-      if (this.sayQueue.length < 3 && !this.sayQueue.some(q => q[0] === text)) this.sayQueue.push([text, { ms, force, now: true }]);
-      return;
+      if (this.sayQueue.some(q => q[0] === text) || span.textContent === text) return true;
+      if (this.sayQueue.length < 3) { this.sayQueue.push([text, { ms, force, now: true }]); return true; }
+      return false;
     }
-    const span = this.bubble.querySelector('span');
     span.innerHTML = esc(text);
     this.bubble.classList.remove('hidden', 'out');
-    // align the tail with the portrait
-    const r = this.av.getBoundingClientRect();
-    // keep left of the centred toast column: start up to 250px left of the portrait centre
-    const cx = r.left + r.width / 2;
-    const left = Math.max(10, Math.min(window.innerWidth - 300, cx - 250));
-    this.bubble.style.left = left + 'px';
-    this.bubble.style.top = (r.bottom + 14) + 'px';
-    this.bubble.querySelector('.tail').style.left = Math.max(14, r.left + r.width / 2 - left - 7) + 'px';
+    this.placeBubble();
     this.pulse(this.bubble, 'pop', 400);
     this.pulseAvatar('talk', 1600);
     this.sayBusyUntil = now + (ms || Math.min(9000, 3600 + text.length * 45));
     clearTimeout(this.bubbleT);
     this.bubbleT = setTimeout(() => this.hideBubble(), this.sayBusyUntil - now);
+    return true;
+  }
+  // under the portrait, left of the centred toast column; drops below other modules' top-left cards (e.g. cult)
+  placeBubble() {
+    const r = this.av.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const left = Math.max(10, Math.min(window.innerWidth - 300, cx - 250));
+    let top = r.bottom + 14, tail = true;
+    const cards = this._cards && this._cards.isConnected ? this._cards : (this._cards = document.querySelector('.cult-cards'));
+    if (cards && cards.childElementCount) { const cr = cards.getBoundingClientRect(); if (cr.height > 4 && cr.bottom + 10 > top) { top = cr.bottom + 10; tail = false; } }
+    const st = this.bubble.style;
+    if (st.left !== left + 'px') st.left = left + 'px';
+    if (st.top !== top + 'px') st.top = top + 'px';
+    const t = this.bubble.querySelector('.tail');
+    t.style.left = Math.max(14, cx - left - 7) + 'px'; t.style.display = tail ? '' : 'none';
   }
   hideBubble() {
     clearTimeout(this.bubbleT);
@@ -564,7 +573,7 @@ export class HUD {
   firstTime(key, text) {
     if (!text || !this.game.started) return;
     const seen = this.vs.seen; if (seen[key]) return;
-    seen[key] = 1; this.say(text);
+    if (this.say(text)) seen[key] = 1;
   }
   onPlaced(b) {
     if (!b) return; const d = BUILDINGS[b.type]; if (!d || d.grown) return;
@@ -797,7 +806,7 @@ export class HUD {
     const draw = (key, color) => {
       const vals = h.map(o => o[key] || 0); const mx = Math.max(...vals, 1), mn = Math.min(...vals, 0);
       ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
-      vals.forEach((v, i) => { const x = i / (vals.length - 1) * (cv.width - 10) + 5, y = cv.height - 8 - (v - mn) / (mx - mn || 1) * (cv.height - 16); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      vals.forEach((v, i) => { const x = i / (vals.length - 1) * (cv.width - 10) + 5, y = cv.height - 8 - (v - mn) / (mx - mn || 1) * (cv.height - 30); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke();
     };
     draw('pop', '#7dd3fc'); draw('money', '#e8b931');

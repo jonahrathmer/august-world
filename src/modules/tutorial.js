@@ -216,31 +216,34 @@ export function install(game) {
   // Suggest a strip along a road (10x2 for homes, 4x2 for jobs) with as many free tiles as possible, near an anchor.
   function findZoneSpot(z) {
     const w = W(); const anchor = z === 3 ? industryAnchor() : { x: 64, y: 64 };
-    const L = z === 1 ? 10 : 4;
     const okTile = (x, y) => {
       if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
       const i = tileIdx(x, y);
       if (w.owned[i] !== 1 || w.road[i] || w.bld[i] || w.zone[i] || w.roadDist[i] > 3) return false;
       const tt = w.terrain[i]; return tt !== T.WATER && tt !== T.MOUNTAIN;
     };
-    let best = null, bs = -1e9;
-    for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
-      const i = tileIdx(x, y); if (w.roadDist[i] !== 1 || !okTile(x, y)) continue;
-      const d = Math.hypot(x - anchor.x, y - anchor.y); if (d > 40) continue;
-      // road above/below -> horizontal strip; left/right -> vertical strip
-      const horiz = w.road[tileIdx(x, y - 1)] || w.road[tileIdx(x, y + 1)];
-      const away = horiz ? (w.road[tileIdx(x, y - 1)] ? 1 : -1) : (w.road[tileIdx(x - 1, y)] ? 1 : -1);
-      for (const off of [0, -(L - 1)]) {
-        let n = 0, forest = 0;
-        const rx = horiz ? x + off : (away > 0 ? x : x - 1), ry = horiz ? (away > 0 ? y : y - 1) : y + off;
-        const rw = horiz ? L : 2, rh = horiz ? 2 : L;
-        for (let yy = ry; yy < ry + rh; yy++) for (let xx = rx; xx < rx + rw; xx++) if (okTile(xx, yy)) { n++; if (w.terrain[tileIdx(xx, yy)] === T.FOREST) forest++; }
-        let score = n * 3 - d - forest * 0.4;
-        if (z === 3 && Math.hypot(x - 64, y - 64) < 8) score -= 40;
-        if (score > bs) { bs = score; best = { x: rx, y: ry, w: rw, h: rh, n }; }
+    // every tile of the suggested rectangle must be free, so dragging it never overwrites existing zones
+    for (const L of (z === 1 ? [10, 8, 6, 4, 3] : [4, 3, 2])) {
+      let best = null, bs = -1e9;
+      for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
+        const i = tileIdx(x, y); if (w.roadDist[i] !== 1 || !okTile(x, y)) continue;
+        const d = Math.hypot(x - anchor.x, y - anchor.y); if (d > 46) continue;
+        const horiz = w.road[tileIdx(x, y - 1)] || w.road[tileIdx(x, y + 1)];
+        const away = horiz ? (w.road[tileIdx(x, y - 1)] ? 1 : -1) : (w.road[tileIdx(x - 1, y)] ? 1 : -1);
+        for (const off of [0, -(L - 1)]) {
+          const rx = horiz ? x + off : (away > 0 ? x : x - 1), ry = horiz ? (away > 0 ? y : y - 1) : y + off;
+          const rw = horiz ? L : 2, rh = horiz ? 2 : L;
+          let ok = true, forest = 0;
+          for (let yy = ry; ok && yy < ry + rh; yy++) for (let xx = rx; xx < rx + rw; xx++) { if (!okTile(xx, yy)) { ok = false; break; } if (w.terrain[tileIdx(xx, yy)] === T.FOREST) forest++; }
+          if (!ok) continue;
+          let score = -d - forest * 0.4;
+          if (z === 3 && Math.hypot(x - 64, y - 64) < 8) score -= 40;
+          if (score > bs) { bs = score; best = { x: rx, y: ry, w: rw, h: rh, n: rw * rh }; }
+        }
       }
+      if (best) return best;
     }
-    return best && best.n >= 2 ? best : null;
+    return null;
   }
   function industryAnchor() {
     // away from homes: opposite side of the capital from the residential centroid
