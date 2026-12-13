@@ -1,0 +1,15 @@
+# Every push to the game branch is mirrored to `main`, which Vercel deploys to production.
+name: Sync main (production)
+on:
+  push:
+    branches: [claude/bold-goodall-tgl16z]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git push --force origin HEAD:refs/heads/main
