@@ -92,3 +92,11 @@ community requests...) call `game.director.tryStory(id, priority)`; if it return
 Priorities: 1 flavour (gap 75 s of play), 2 important (gap 35 s), 3 critical (no gap). During `director.earlyGame`
 (first 150 s of play while pop < 60) only priority ≥ 2 is allowed. Recurring toasts: `game.director.toastOk(key, gapSec)`.
 `game.director.busy()` tells whether any modal/banner/intro/welcome card is up; `addBusy(fn)` registers extra blockers.
+
+## Cloud worlds & deployment
+- `src/core/cloud.js` stores every nation in the Supabase table `public.august_worlds` (project "whyland"), gzip+base64 in `data`.
+  Anyone can list/open/update/rename/archive (`hidden`) any world; there is no delete permission.
+- Boot (`src/main.js`): `?world=ID` > `localStorage['august-world-id']` > no world (full intro). Newer of cloud/local wins.
+  `?skipintro=1` (QA) never touches the cloud.
+- `game.save(silent, {cloud:'auto'|'force'|false})`, `game.leaveWorld(id|null)`; UI in `src/modules/worlds.js` (⚙️ Menu → Worlds & Profiles, title screen "Open a Saved Nation").
+- `.github/workflows/sync-production.yml` mirrors the game branch to `main`; Vercel deploys `main` to production.
