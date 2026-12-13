@@ -2,7 +2,7 @@
 // Welcome Parties, tiny walking citizens, cultural festivals (dragon parade!), community requests,
 // and resident blurbs in the building inspector. State lives in game.state.mods.migration.
 import * as THREE from 'three';
-import { N, T, LAND_H, idx, inBounds, DAYS_PER_MONTH } from '../core/constants.js';
+import { N, T, LAND_H, idx, inBounds, DAYS_PER_MONTH, MONTHS } from '../core/constants.js';
 import { BUILDINGS, BUILDING_LIST } from '../core/catalog.js';
 import { dateOf } from '../core/sim.js';
 import { CULTURES, CULTURE_BY_ID } from './cultures.js';
@@ -18,6 +18,10 @@ const IDS = ALL.map(c => c.id);
 const rnd = (a) => a[(Math.random() * a.length) | 0];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+const stripTags = (s) => String(s ?? '').replace(/<[^>]*>/g, '');
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Recurring-toast gaps (real play seconds, via game.director.toastOk); when refused, the news goes to the August Times ticker.
+const GAP = { wave: 75, fest: 45, req: 40, party: 60 };
 
 export function install(game) {
   const M = new Migration(game);
@@ -75,11 +79,15 @@ class Migration {
       m = s.mods.migration = {
         v: 1, started: true, comm: {}, pending: {}, mood: {}, visas: {}, campaigns: {}, boosts: {},
         firstWaveDone: false, firstWaveAt: 140 + Math.random() * 60, nextWaveDay: 0, queued: [],
-        festival: null, celebrated: {}, request: null, nextRequestDay: 200,
+        festival: null, celebrated: {}, festSeen: {}, request: null, nextRequestDay: 200,
         yearArrivals: 0, totalArrivals: 0, monthArrivals: 0, waves: 0, invites: 0, playTime: 0, yearMark: 0,
       };
     }
     for (const id of IDS) { if (m.comm[id] == null) m.comm[id] = 0; if (m.mood[id] == null) m.mood[id] = 0; }
+    if (!m.festSeen || typeof m.festSeen !== 'object') {   // older saves: festivals already shown count as seen
+      m.festSeen = {};
+      if (m.firstFestDone) for (const f of FESTIVALS) if (m.celebrated?.[f.culture]) m.festSeen[f.id] = 1;
+    }
     const pop = s.stats?.pop || 0;
     const tot = IDS.reduce((a, id) => a + m.comm[id], 0);
     if (tot === 0 && pop > 0) m.comm.founders = pop;
@@ -219,8 +227,12 @@ class Migration {
     if (!m.festival && pop >= 60 && day % 4 === 0) {
       for (const c of CULTURES) {
         if (m.celebrated[c.id] || m.comm[c.id] < 40) continue;
-        const f = FESTIVALS.find(x => x.culture === c.id); if (!f) continue;
-        m.celebrated[c.id] = true; this.startFestival(f.id, { first: true }); break;
+        // the community's own festival only in its calendar month; earlier, they throw a welcome party instead
+        const fs = FESTIVALS.filter(x => x.culture === c.id); if (!fs.length) continue;
+        const f = fs.find(x => x.month === date.month);
+        m.celebrated[c.id] = true;
+        if (f) this.startFestival(f.id, { first: true }); else this.welcomeParty(c, fs[0]);
+        break;
       }
     }
     if (m.festival && day > m.festival.until) { m.festival = null; this.updateBadge(); }
@@ -294,9 +306,15 @@ class Migration {
     const head = fill(rnd(useAir && airport ? lines.plane : lines.ship), { n: n.toLocaleString(), m: Math.max(1, Math.round(n * 0.93)).toLocaleString() });
     const first = opts.first;
     const ok = useAir && airport ? this.startPlane(c, n, airport) : this.startShip(c, n);
-    g.notify(first ? `🎊 Your first immigrants have arrived! ${head}` : head, 'news', { duration: 7000 });
-    g.emit('sfx', first ? 'fanfare' : 'notify');
-    if (ok && this.arrival) this.maybeNudge(this.arrival.focus, first);
+    const focus = ok && this.arrival ? this.arrival.focus : null;
+    const msg = first ? `🎊 Your first immigrants have arrived! ${head}` : head;
+    if (first || opts.campaign || this.toastOk('mig-wave', GAP.wave)) {
+      this.announce(msg, 'news', 7000, focus, first, '👀 Watch the arrival');
+      g.emit('sfx', first ? 'fanfare' : 'notify');
+    } else {
+      this.headline(`${cu.flag || ''} ${stripTags(head)}`, '🚢', 'people');
+      if (focus) this.maybeNudge(focus, false, { offer: false });
+    }
     this.updateBadge();
     if (g.ui.modalKind === 'migration') renderPanel(this);
     return { culture: c, n };
@@ -451,27 +469,61 @@ class Migration {
     g.emit('sfx', 'cash');
   }
 
-  // fly the camera to an event if the player is idle; offer a button otherwise
-  maybeNudge(focus, important) {
-    const g = this.game; if (!focus) return;
+  // ------------------------------------------------------------------ pacing helpers
+  toastOk(key, gap) { const d = this.game.director; return !d || d.toastOk(key, gap); }
+  headline(text, icon, cat = 'people') { this.game.emit('headline', { text: stripTags(text).trim(), icon, cat }); }
+  // A toast that may carry a "watch" action: the camera flies there by itself when the player is idle,
+  // otherwise the button lives INSIDE the toast (never over the toast stack). Fallback: a pill above the toolbar.
+  announce(msg, type, duration, focus, important, label) {
+    const g = this.game;
+    const mode = focus ? this.nudgeMode(important) : 'none';
+    g.notify(msg, type, { duration: mode === 'offer' ? Math.max(duration, 12000) : duration });
+    if (mode === 'fly') this.flyNudge(focus);
+    else if (mode === 'offer') this.offerWatch(focus, label, msg);
+  }
+  nudgeMode(important) {
+    const g = this.game;
     const idle = performance.now() - this.lastInput > 6000;
     const tools = g.tools;
     const busy = (tools && (tools.dragging || (tools.tool && tools.tool !== 'select'))) || g.ui.modalKind || g.tutorialActive || g.cinematic;
     const cool = performance.now() - (this.lastNudge || -1e9) > (important ? 0 : 240000);
-    if (idle && !busy && cool) {
-      this.lastNudge = performance.now();
-      const r = g.gfx.rig; const back = { tx: r.tx, tz: r.tz, dist: r.dist, yaw: r.yaw, pitch: r.pitch };
-      g.gfx.flyTo({ tx: focus.x, tz: focus.z, dist: Math.min(r.dist, 26), pitch: 0.78 }, 2.6);
-      const mark = this.lastInput;
-      setTimeout(() => { if (this.lastInput === mark) g.gfx.flyTo(back, 2.5); }, 22000);
-    } else this.offerWatch(focus);
+    if (idle && !busy && cool) return 'fly';
+    return important || cool ? 'offer' : 'none';
   }
-  offerWatch(focus) {
-    if (this.watchBtn) this.watchBtn.remove();
-    const b = document.createElement('button'); b.className = 'mig-watch glass'; b.innerHTML = '👀 Watch the arrival';
-    b.onclick = () => { this.game.gfx.flyTo({ tx: focus.x, tz: focus.z, dist: 24, pitch: 0.78 }, 2); b.remove(); this.game.emit('sfx', 'click'); };
+  // fly the camera to an event if the player is idle; offer a button otherwise
+  maybeNudge(focus, important, opts = {}) {
+    if (!focus) return;
+    const mode = this.nudgeMode(important);
+    if (mode === 'fly') this.flyNudge(focus);
+    else if (mode === 'offer' && opts.offer !== false) this.offerWatch(focus);
+  }
+  flyNudge(focus) {
+    const g = this.game;
+    this.lastNudge = performance.now();
+    const r = g.gfx.rig; const back = { tx: r.tx, tz: r.tz, dist: r.dist, yaw: r.yaw, pitch: r.pitch };
+    g.gfx.flyTo({ tx: focus.x, tz: focus.z, dist: Math.min(r.dist, 26), pitch: 0.78 }, 2.6);
+    const mark = this.lastInput;
+    setTimeout(() => { if (this.lastInput === mark) g.gfx.flyTo(back, 2.5); }, 22000);
+  }
+  offerWatch(focus, label = '👀 Watch the arrival', msg = null) {
+    if (this.watchBtn) { this.watchBtn.remove(); this.watchBtn = null; }
+    const go = (b) => { this.game.gfx.flyTo({ tx: focus.x, tz: focus.z, dist: 24, pitch: 0.78 }, 2); b.remove(); if (this.watchBtn === b) this.watchBtn = null; this.game.emit('sfx', 'click'); };
+    // preferred: inside the toast we just posted
+    const toasts = this.game.ui && this.game.ui.toasts;
+    const t = toasts && toasts.lastElementChild;
+    const tm = t && t.querySelector && t.querySelector('.tm');
+    const want = msg ? stripTags(msg).replace(/\s+/g, ' ').trim().slice(0, 24) : null;
+    if (tm && want && tm.textContent.replace(/\s+/g, ' ').includes(want)) {
+      const b = document.createElement('button'); b.className = 'mig-watch-in'; b.type = 'button'; b.textContent = label;
+      b.onclick = (e) => { e.stopPropagation(); go(b); };
+      tm.appendChild(b); this.watchBtn = b;
+      return;
+    }
+    // fallback: its own slot, bottom-centre above the toolbar (clear of the toast column)
+    const b = document.createElement('button'); b.className = 'mig-watch glass'; b.type = 'button'; b.textContent = label;
+    b.onclick = () => go(b);
     (document.getElementById('ui') || document.body).appendChild(b);
-    this.watchBtn = b; setTimeout(() => b.remove(), 15000);
+    this.watchBtn = b; setTimeout(() => { b.remove(); if (this.watchBtn === b) this.watchBtn = null; }, 15000);
   }
 
   // ------------------------------------------------------------------ Welcome Party tool
@@ -522,6 +574,24 @@ class Migration {
   }
 
   // ------------------------------------------------------------------ festivals
+  // A community's first big moment outside its festival month: a welcome party (the real festival waits for its month)
+  welcomeParty(c, f) {
+    const g = this.game, m = this.st;
+    m.mood[c.id] = (m.mood[c.id] || 0) + 8;
+    const center = this.festivalCenter(c.id);
+    const acc = c.palette?.accent || f.colors || [0xe8b931, 0xffffff, 0xff5d8f];
+    this.burst(center.x, LAND_H + 0.3, center.z, acc, 90);
+    this.crowd.spawnParty(c.id, 20, center.x, center.z, 1.2, 24, f.colors || null);
+    g.emit('fx', { type: 'confetti', x: Math.floor(center.x), y: Math.floor(center.z) });
+    const n = Math.round(m.comm[c.id] || 40).toLocaleString();
+    const extra = c.id === 'russian' ? ' Angelina brought the Olivier salad. Of course she did.'
+      : c.id === 'danish' ? ' They brought their own candles and complained about the tax rate back home.'
+      : c.id === 'thai' ? ' August is already in the queue for the mango sticky rice.'
+      : c.id === 'brazilian' ? ' Somebody brought a drum. Nobody is going home early.' : '';
+    const msg = `🎉 ${c.flag || ''} ${n} ${c.demonym} threw themselves a welcome party!${extra} Their ${f.icon} ${f.name} comes in ${MONTH_NAMES[f.month]} — they are already rehearsing.`;
+    if (this.toastOk('mig-party', GAP.party)) { this.announce(msg, 'good', 7500, center, false, '🎉 Join the party'); g.emit('sfx', 'cash'); }
+    else this.headline(`${c.demonym} community throws itself a welcome party, ${f.name} rehearsals under way`, '🎉', 'culture');
+  }
   monthlyFestival(month) {
     const m = this.st, s = this.game.state; if ((s.stats.pop || 0) < 60) return;
     const pop = s.stats.pop;
@@ -559,13 +629,19 @@ class Migration {
     g.sim.addModifier('mig_fest', { ...f.mod, until: s.day + days });
     const center = this.festivalCenter(f.culture);
     this.startFestVisual(f, center);
-    const pre = opts.first ? `First ${f.name} in the republic! ` : '';
-    g.notify(pre + f.text, 'news', { duration: 8000 });
-    g.emit('sfx', 'fanfare');
     if (f.fx === 'fireworks' || f.fx === 'dragon') g.emit('fx', { type: 'fireworks', x: Math.floor(center.x), y: Math.floor(center.z) });
     if (f.fx === 'confetti' || f.fx === 'samba' || f.fx === 'gold') g.emit('fx', { type: 'confetti', x: Math.floor(center.x), y: Math.floor(center.z) });
-    this.maybeNudge(center, opts.first && !m.firstFestDone);
-    m.firstFestDone = true;
+    // full volume only the first time each festival is celebrated; later years go to the ticker
+    if (!m.festSeen[f.id] && this.toastOk('mig-fest', GAP.fest)) {
+      m.festSeen[f.id] = s.day;
+      const pre = `First ${f.name} in the republic! `;
+      this.announce(pre + f.text, 'news', 8000, center, !m.firstFestDone, f.fx === 'dragon' ? '🐉 Watch the dragon' : f.fx === 'samba' ? '💃 Watch the parade' : `${f.icon} Join the party`);
+      g.emit('sfx', 'fanfare');
+      m.firstFestDone = true;
+    } else {
+      this.headline(f.text, f.icon, 'culture');
+      this.maybeNudge(center, false, { offer: false });
+    }
     this.updateBadge();
     return true;
   }
@@ -663,20 +739,25 @@ class Migration {
         m.mood[r.culture] = (m.mood[r.culture] || 0) + 15;
         g.sim.addModifier('mig_req_ok', { happiness: 2, until: day + 60 });
         if (!s.cheats) s.money += r.reward;
-        g.notify(`${cu.flag} ${fill(rnd(THANKS), { d: cu.demonym })} +₳${r.reward.toLocaleString()}`, 'good', { duration: 6500 });
-        g.emit('sfx', 'cash');
+        const thx = `${cu.flag} ${fill(rnd(THANKS), { d: cu.demonym })} +₳${r.reward.toLocaleString()}`;
+        if (this.toastOk('mig-req', GAP.req)) { g.notify(thx, 'good', { duration: 6500 }); g.emit('sfx', 'cash'); }
+        else this.headline(thx, '🤝', 'people');
         this.updateBadge();
       } else if (day > r.until) {
         const cu = BY_ID[r.culture];
         m.request = null; m.nextRequestDay = day + 90 + ((Math.random() * 60) | 0);
         m.mood[r.culture] = (m.mood[r.culture] || 0) - 12;
         g.sim.addModifier('mig_req_fail', { happiness: -1, until: day + 30 });
-        g.notify(`${cu.flag} ${fill(rnd(GRUMBLE), { d: cu.demonym })}`, 'bad', { duration: 5000 });
+        const gr = `${cu.flag} ${fill(rnd(GRUMBLE), { d: cu.demonym })}`;
+        if (this.toastOk('mig-req', GAP.req)) g.notify(gr, 'bad', { duration: 5000 }); else this.headline(gr, '😤', 'people');
         this.updateBadge();
       }
       return;
     }
     if (day < m.nextRequestDay || (s.stats.pop || 0) < 80) return;
+    // a new request is news worth reading: wait for a quiet moment rather than burying it in the toast stack
+    const dir = g.director;
+    if (dir && (dir.busy() || !dir.toastOk('mig-req', GAP.req))) { m.nextRequestDay = day + 5; return; }
     // pick a community big enough to have opinions
     const cands = IDS.filter(id => (m.comm[id] || 0) >= 20 && REQUESTS[id]);
     if (!cands.length) { m.nextRequestDay = day + 30; return; }
@@ -704,7 +785,8 @@ class Migration {
     if (!g.paused) { this.playTime += dt; m.playTime = this.playTime; }
     if (!m.firstWaveDone && !g.paused) {
       const pop = g.state.stats.pop || 0;
-      if (this.playTime > m.firstWaveAt || (pop >= 150 && this.playTime > 75)) {
+      if ((this.playTime > m.firstWaveAt || (pop >= 150 && this.playTime > 75)) && !this.arrival
+        && (!g.director || g.director.tryStory('mig-first-wave', 2))) {
         m.firstWaveDone = true;
         const home = LOCATION_CULTURE[g.state.nation?.location];
         this.wave(home && Math.random() < 0.5 ? home : null, { first: true, n: Math.max(16, this.waveSize()) });

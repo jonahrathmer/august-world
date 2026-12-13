@@ -47,6 +47,10 @@ export class Game {
   }
 
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } }
+  // Keep a copy of a save that failed to load, so a bad build never destroys progress for good.
+  backupSave(reason = '') {
+    try { const raw = localStorage.getItem(SAVE_KEY); if (raw) localStorage.setItem(SAVE_KEY + '-backup', raw); console.warn('save backed up:', reason); } catch {}
+  }
   save(silent = false) {
     try {
       const data = { state: this.state, world: this.world.serialize(), t: Date.now() };
@@ -54,17 +58,44 @@ export class Game {
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
       if (!silent) this.notify('Game saved 💾', 'good');
       return true;
-    } catch (e) { console.error(e); if (!silent) this.notify('Save failed: ' + e.message, 'bad'); return false; }
+    } catch (e) {
+      console.error(e);
+      if (!silent || !this._saveWarned) { this._saveWarned = true; this.notify('Save failed — the browser refused storage (private mode or disk full). Progress may not persist.', 'bad'); }
+      return false;
+    }
   }
   loadSaveData() {
     try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
   }
+  // Backfill root fields an older or partial save may lack (one level deep for plain objects).
+  static repairState(st) {
+    const def = newState();
+    if (!st || typeof st !== 'object') return def;
+    for (const [k, v] of Object.entries(def)) {
+      const cur = st[k];
+      if (cur === undefined || cur === null || (typeof v === 'object' && !Array.isArray(v) && (typeof cur !== 'object' || Array.isArray(cur)))) st[k] = v;
+      else if (Array.isArray(v) && !Array.isArray(cur)) st[k] = v;
+      else if (typeof v === 'number' && !Number.isFinite(cur)) st[k] = v;
+      else if (v && typeof v === 'object' && !Array.isArray(v)) { for (const [kk, vv] of Object.entries(v)) if (cur[kk] === undefined) cur[kk] = vv; }
+    }
+    for (const [name, slice] of Object.entries(st.mods)) if (slice !== undefined && (slice === null || typeof slice !== 'object')) delete st.mods[name];
+    for (const [id, b] of Object.entries(st.buildings)) {
+      if (!b || typeof b !== 'object' || !Number.isFinite(b.x) || !Number.isFinite(b.y)) { delete st.buildings[id]; continue; }
+      if (!Number.isFinite(b.w)) b.w = BUILDINGS[b.type]?.w || 1;
+      if (!Number.isFinite(b.h)) b.h = BUILDINGS[b.type]?.h || 1;
+      if (b.id === undefined) b.id = +id;
+    }
+    if (!Number.isFinite(st.nextId) || st.nextId <= Math.max(0, ...Object.keys(st.buildings).map(Number).filter(Number.isFinite))) st.nextId = Math.max(0, ...Object.keys(st.buildings).map(Number).filter(Number.isFinite)) + 1;
+    return st;
+  }
   loadFrom(data) {
-    this.state = data.state;
+    if (!data || !data.state || !data.world) throw new Error('save is missing its state or world');
+    this.state = Game.repairState(data.state);
     this.world = World.deserialize(data.world);
     // restore building tile occupancy
     for (const b of Object.values(this.state.buildings)) {
       if (!BUILDINGS[b.type]) { delete this.state.buildings[b.id]; continue; }
+      if (b.x < 0 || b.y < 0 || b.x + b.w > N || b.y + b.h > N) { delete this.state.buildings[b.id]; continue; }
       for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) this.world.bld[yy * N + xx] = b.id;
     }
     this.sim = new Sim(this);

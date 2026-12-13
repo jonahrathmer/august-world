@@ -103,6 +103,9 @@
 .mig-res li > span { font-size: 15px; flex: none; }
 .mig-res li.more { color: var(--mut); font-style: italic; padding-left: 22px; }
 
-/* watch button */
-.mig-watch { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px !important; font-weight: 700; font-size: 13px; border: 1px solid var(--gold) !important; animation: migpulse 1.4s ease-in-out infinite; z-index: 30; pointer-events: auto; }
+/* watch button (fallback slot: bottom-centre above the toolbar, clear of the toast column) */
+.mig-watch { position: absolute; bottom: 122px; left: 50%; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px !important; font-weight: 700; font-size: 13px; border: 1px solid var(--gold) !important; animation: migpulse 1.4s ease-in-out infinite; z-index: 30; pointer-events: auto; }
 @keyframes migpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,185,49,0.6); } 50% { box-shadow: 0 0 0 10px rgba(232,185,49,0); } }
+/* "Watch" action: preferably inside the arrival / festival toast; fallback pill bottom-centre above the toolbar */
+.toast .mig-watch-in { pointer-events: auto !important; display: inline-flex; align-items: center; margin: 4px 0 0 8px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--gold, #e8b931); background: rgba(232,185,49,0.16); color: #ffe7a3; font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; cursor: pointer; white-space: nowrap; vertical-align: middle; animation: migpulse 1.4s ease-in-out infinite; }
+.toast .mig-watch-in:hover { background: rgba(232,185,49,0.32); color: #fff; }

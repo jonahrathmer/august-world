@@ -347,6 +347,9 @@ export const coinTex = () => tex('coin', () => C.coin || (C.coin = placeholder(2
 export const plaqueTex = () => tex('plaque', () => C.plaque || (C.plaque = placeholder(256, 128, '#e8b931')));
 export const logoTex = () => tex('logo', () => C.logo || (C.logo = placeholder(256, 256, '#d6001c')));
 export const altarTex = () => tex('altar', () => C.altar || (C.altar = placeholder(256, 320, '#e8b931')));
+// the Residence's giant founder portrait: 3 cells of 512x640 (0 front: real photo in a gold frame, 1 back, 2 unveiling curtain)
+export const FW = 512, FH = 640;
+export const founderTex = () => tex('founder', () => C.founder || (C.founder = placeholder(FW * 3, FH, '#8a0f1a')));
 
 export function posterCellUV(i) { const c = i % PCOLS, r = Math.floor(i / PCOLS); return { u: c * PW / (PW * PCOLS), v: 1 - (r + 1) * PH / 1024, su: 1 / PCOLS, sv: PH / 1024 }; }
 export function bannerCellUV(i) { return { u: i / BCOLS, v: 0, su: 1 / BCOLS, sv: 1 }; }
@@ -481,6 +484,68 @@ function drawAltar(I) {
   txt(x, 'AUGUST', W / 2, 284, 220, 40, '#ffd34d', {});
 }
 
+// ---------------------------------------------------------------- the Residence portrait (gold frame, real photo)
+function goldFrame(x, X, Y, W, H, t) {
+  const g = x.createLinearGradient(X, Y, X + W, Y + H); g.addColorStop(0, '#fff1b0'); g.addColorStop(0.3, '#d9a520'); g.addColorStop(0.55, '#fff6c8'); g.addColorStop(0.8, '#a8740c'); g.addColorStop(1, '#f2cf5a');
+  x.fillStyle = g; x.fillRect(X, Y, W, H);
+  x.fillStyle = 'rgba(80,45,0,0.55)'; x.fillRect(X + t - 4, Y + t - 4, W - 2 * t + 8, H - 2 * t + 8);
+  // beads along the frame
+  x.fillStyle = 'rgba(255,250,215,0.9)';
+  for (let k = 0; k < 2 * (W + H) / 22; k++) {
+    const d = k * 22; let px, py;
+    if (d < W) { px = X + d; py = Y + t / 2; } else if (d < W + H) { px = X + W - t / 2; py = Y + d - W; } else if (d < 2 * W + H) { px = X + W - (d - W - H); py = Y + H - t / 2; } else { px = X + t / 2; py = Y + H - (d - 2 * W - H); }
+    x.beginPath(); x.arc(px, py, 3.2, 0, 7); x.fill();
+  }
+  // corner rosettes
+  for (const [cx, cy] of [[X + t / 2, Y + t / 2], [X + W - t / 2, Y + t / 2], [X + t / 2, Y + H - t / 2], [X + W - t / 2, Y + H - t / 2]]) { star(x, cx, cy, t * 0.55, '#fff3b8'); x.fillStyle = '#b8860b'; x.beginPath(); x.arc(cx, cy, t * 0.16, 0, 7); x.fill(); }
+}
+function drawFounder(I) {
+  const W = FW, H = FH, c = C.founder || (C.founder = cv(W * 3, H)), x = c.getContext('2d');
+  // --- cell 0: the real photo in an ornate gold frame, red velvet plaque
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+  goldFrame(x, 0, 0, W, H, 34);
+  const PX = 40, PY = 40, PWd = W - 80, PHt = H - 200;
+  x.save(); x.beginPath(); x.rect(PX, PY, PWd, PHt); x.clip();
+  const bg = x.createRadialGradient(W / 2, PY + PHt * 0.45, 20, W / 2, PY + PHt * 0.45, PHt * 0.8); bg.addColorStop(0, '#fff3c4'); bg.addColorStop(1, '#c98a12');
+  x.fillStyle = bg; x.fillRect(PX, PY, PWd, PHt);
+  rays(x, W / 2, PY + PHt * 0.42, 26, 520, 'rgba(255,255,255,0.22)', 'rgba(0,0,0,0)');
+  cover(x, I.portrait, PX, PY, PWd, PHt, 0.5, 0.25);
+  const vg = x.createLinearGradient(0, PY + PHt * 0.75, 0, PY + PHt); vg.addColorStop(0, 'rgba(60,20,0,0)'); vg.addColorStop(1, 'rgba(60,20,0,0.45)');
+  x.fillStyle = vg; x.fillRect(PX, PY, PWd, PHt);
+  x.restore();
+  x.strokeStyle = '#5a3400'; x.lineWidth = 4; x.strokeRect(PX, PY, PWd, PHt);
+  // plaque
+  const py = PY + PHt + 14;
+  const rg = x.createLinearGradient(0, py, 0, py + 112); rg.addColorStop(0, '#c4161c'); rg.addColorStop(1, '#6e0a10');
+  x.fillStyle = rg; x.beginPath(); x.roundRect(PX + 6, py, PWd - 12, 112, 12); x.fill();
+  x.strokeStyle = '#ffd34d'; x.lineWidth = 3; x.beginPath(); x.roundRect(PX + 14, py + 8, PWd - 28, 96, 9); x.stroke();
+  txt(x, 'AUGUST', W / 2, py + 44, PWd - 60, 62, '#ffd34d', { stroke: '#3a0005', sw: 5 });
+  txt(x, 'OUR FOUNDER · ZERO TAXES · ZERO VISAS', W / 2, py + 86, PWd - 60, 19, '#fff3d0', { fam: SANS, weight: 800 });
+  x.restore();
+  // --- cell 1 (back): gold head on red rays, "GLORY TO AUGUST"
+  x.save(); x.translate(W, 0); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+  goldFrame(x, 0, 0, W, H, 34);
+  x.save(); x.beginPath(); x.rect(40, 40, W - 80, H - 80); x.clip();
+  x.fillStyle = '#b3121f'; x.fillRect(40, 40, W - 80, H - 80);
+  rays(x, W / 2, 250, 28, 560, 'rgba(255,210,90,0.16)', 'rgba(0,0,0,0)', 0.1);
+  x.drawImage(I.headGold, 40, 40, W - 80, W - 80);
+  txt(x, 'GLORY', W / 2, H - 150, W - 120, 74, '#ffd34d', { stroke: '#4a0006', sw: 6 });
+  txt(x, 'TO AUGUST', W / 2, H - 88, W - 120, 46, '#fff', { fam: SANS, weight: 800, stroke: '#4a0006', sw: 4 });
+  x.restore(); x.restore();
+  // --- cell 2: red velvet unveiling curtain with gold fringe + monogram
+  x.save(); x.translate(W * 2, 0); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+  for (let k = 0; k < W; k += 2) { const f = 0.5 + 0.5 * Math.sin(k / W * Math.PI * 9); x.fillStyle = `rgb(${110 + f * 70 | 0},${8 + f * 14 | 0},${18 + f * 16 | 0})`; x.fillRect(k, 0, 2, H); }
+  const sh = x.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,0.35)'); sh.addColorStop(0.3, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.25)');
+  x.fillStyle = sh; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#e8b931'; x.fillRect(0, 0, W, 22); x.fillRect(0, H - 46, W, 10);
+  for (let k = 0; k < W; k += 16) { x.fillStyle = k % 32 ? '#ffd34d' : '#b8860b'; x.fillRect(k + 3, H - 36, 9, 36); }
+  x.fillStyle = 'rgba(255,211,77,0.95)'; x.beginPath(); x.arc(W / 2, H * 0.42, 92, 0, 7); x.fill();
+  x.fillStyle = '#7a0a12'; x.beginPath(); x.arc(W / 2, H * 0.42, 80, 0, 7); x.fill();
+  txt(x, 'A', W / 2, H * 0.42 + 6, 120, 120, '#ffd34d', {});
+  txt(x, 'UNVEILING…', W / 2, H * 0.68, W - 80, 44, '#ffd34d', { fam: SANS, weight: 800, stroke: '#3a0005', sw: 4 });
+  x.restore();
+}
+
 let _redraws = [];
 // called by textures users to refresh after redraw
 export function onRedraw(fn) { _redraws.push(fn); }
@@ -500,7 +565,7 @@ function drawAll() {
     try { BN[i](bx, BW, BH, I); } catch (e) { console.warn('cult banner', i, e); }
     bx.restore();
   }
-  for (const f of [drawCoin, drawNote, drawStamp, drawStone, drawBlimp, drawSignal, drawPlaque, drawLogo, drawAltar]) { try { f(I); } catch (e) { console.warn('cult art', f.name, e); } }
+  for (const f of [drawCoin, drawNote, drawStamp, drawStone, drawBlimp, drawSignal, drawPlaque, drawLogo, drawAltar, drawFounder]) { try { f(I); } catch (e) { console.warn('cult art', f.name, e); } }
   for (const k in T) T[k].needsUpdate = true;
   for (const k in URLS) delete URLS[k];
   for (const f of _redraws) { try { f(); } catch (e) { console.warn(e); } }

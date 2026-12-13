@@ -78,6 +78,10 @@ export const GENERIC_TIPS = [
 export const LOVE_LOW = [
   'You\'ve been staring at zoning maps all week. I could be a zoning map. Just saying.',
   'Date night? You remember those? Candles, food, no talk of tariffs?',
+  'You named a road after yourself. And a bridge. And a holiday. Still waiting for the "Angelina Boulevard", darling.',
+  'I made pelmeni. You were in a cabinet meeting. The cat ate the pelmeni. The cat is now Minister of Romance.',
+  'My mother asked if you are still alive. I said "technically, he is building a nation".',
+  'Even the Danish tax office writes to you more often than you talk to me. And they only want money.',
 ];
 
 // pregnancy whispers at progress thresholds

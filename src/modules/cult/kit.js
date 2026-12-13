@@ -1,7 +1,7 @@
 // Cult of August — shared rendering kit: materials (night-lit poster materials, gold, stone), cell-UV
 // plane geometries for the atlases, rotation-aware mount() for EXTRAS, and a tiny flicker-glow Points layer.
 import * as THREE from 'three';
-import { posterTex, bannerTex, stoneTex, blimpTex, signalTex, coinTex, plaqueTex, logoTex, altarTex, posterCellUV, bannerCellUV, PW, PH, BW, BH } from './art.js';
+import { posterTex, bannerTex, stoneTex, blimpTex, signalTex, coinTex, plaqueTex, logoTex, altarTex, founderTex, posterCellUV, bannerCellUV, PW, PH, BW, BH } from './art.js';
 
 let K = null;
 const lit = [];        // [material, dayIntensity, nightIntensity]
@@ -29,6 +29,7 @@ function makeKit() {
   k.plaque = new THREE.MeshStandardMaterial({ map: plaqueTex(), metalness: 0.6, roughness: 0.35 });
   k.logo = litMat(logoTex(), 0.15, 1.1);
   k.altar = litMat(altarTex(), 0.25, 1.2);
+  k.founder = litMat(founderTex(), 0.1, 0.8);
   k.coin = new THREE.MeshStandardMaterial({ map: coinTex(), metalness: 0.75, roughness: 0.3, emissive: 0x332200, emissiveIntensity: 0.4 });
   k.stoneFace = new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: 0.95, metalness: 0 });
   k.gold = new THREE.MeshStandardMaterial({ color: 0xf0c040, metalness: 1, roughness: 0.26, emissive: 0x3a2600, emissiveIntensity: 0.6 });
@@ -50,12 +51,12 @@ function makeKit() {
   return k;
 }
 
-// plane geometry showing one atlas cell. kind: 'p' (poster) | 'b' (banner)
+// plane geometry showing one atlas cell. kind: 'p' (poster) | 'b' (banner) | 'f' (founder portrait, 3 cells)
 export function cellPlane(kind, i, w, h) {
   const kk = kit(); const key = `${kind}|${i}|${w}|${h}`;
   let g = kk.cells.get(key); if (g) return g;
   g = new THREE.PlaneGeometry(w, h);
-  const c = kind === 'p' ? posterCellUV(i) : bannerCellUV(i);
+  const c = kind === 'p' ? posterCellUV(i) : kind === 'f' ? { u: i / 3, v: 0, su: 1 / 3, sv: 1 } : bannerCellUV(i);
   const uv = g.attributes.uv;
   for (let j = 0; j < uv.count; j++) uv.setXY(j, c.u + uv.getX(j) * c.su, c.v + uv.getY(j) * c.sv);
   kk.cells.set(key, g);

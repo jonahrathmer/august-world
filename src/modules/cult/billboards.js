@@ -1,15 +1,50 @@
-// Cult of August — August's face EVERYWHERE: rooftop billboards on taller zone buildings and giant
-// vertical portrait banners on facades near the capital. Two InstancedMeshes each (poster + frame),
-// a per-instance atlas-cell attribute, always-on glow at night. Rebuilt (debounced) on city changes.
+// Cult of August — August's face EVERYWHERE: rooftop billboards on taller zone buildings, giant vertical
+// portrait banners on facades near the capital, and (early game, before anything tall exists) free-standing
+// "stands" on poles next to the Residence. InstancedMeshes (poster + frame, banner + rod, poles), a per-instance
+// atlas-cell attribute, always-on glow at night. Rebuilt (debounced) on city changes.
+// Billboards sit on the real roof: roofOf(geometry) finds the highest WIDE up-facing surface (ignores spires,
+// antennas, chimneys) and is cached per geometry.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDINGS } from '../../core/catalog.js';
 import { LAND_H, N } from '../../core/constants.js';
 import { posterTex, bannerTex, posterCellUV, bannerCellUV, PARTY_POSTER, PARTY_BANNERS } from './art.js';
 
-const MAX_BB = 160, MAX_BN = 140;
+const MAX_BB = 160, MAX_BN = 140, MAX_POLES = 8;
 const BB_CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11];
 const BN_CELLS = [0, 1, 2, 3, 4, 5];
+const _roofs = new WeakMap();
+// roof of a building geometry (footprint-local): { y, cx, cz, minX, maxX, minZ, maxZ, top }
+//   y/cx/cz: height + centroid of the highest up-facing surface whose area is a real roof (>= 18% of the
+//   footprint, min 0.1 tiles); top: bbox max y (spire tip). Cached per geometry object.
+export function roofOf(g) {
+  if (!g) return null;
+  let r = _roofs.get(g); if (r) return r;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const bb = g.boundingBox, ok = bb && isFinite(bb.max.y);
+  r = ok ? { y: bb.max.y, cx: (bb.min.x + bb.max.x) / 2, cz: (bb.min.z + bb.max.z) / 2, minX: bb.min.x, maxX: bb.max.x, minZ: bb.min.z, maxZ: bb.max.z, top: bb.max.y }
+    : { y: 0.5, cx: 0.5, cz: 0.5, minX: 0, maxX: 1, minZ: 0, maxZ: 1, top: 0.5 };
+  const pos = g.attributes && g.attributes.position;
+  if (ok && pos && pos.array) {
+    const P = pos.array, I = g.index ? g.index.array : null, nTri = Math.floor((I ? I.length : pos.count) / 3);
+    const buckets = new Map();   // y*50 -> [area, sx, sz]
+    for (let t = 0; t < nTri; t++) {
+      const a = (I ? I[t * 3] : t * 3) * 3, b = (I ? I[t * 3 + 1] : t * 3 + 1) * 3, c = (I ? I[t * 3 + 2] : t * 3 + 2) * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz); if (len < 1e-9 || Math.abs(ny) < 0.72 * len) continue;  // only (near-)horizontal faces
+      const area = Math.abs(ny) / 2; const y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3;
+      const key = Math.round(y * 50); let e = buckets.get(key); if (!e) buckets.set(key, e = [0, 0, 0]);
+      e[0] += area; e[1] += area * (P[a] + P[b] + P[c]) / 3; e[2] += area * (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
+    }
+    const fp = Math.max(0.25, (bb.max.x - bb.min.x) * (bb.max.z - bb.min.z));
+    const need = Math.max(0.1, 0.18 * fp);
+    const keys = [...buckets.keys()].sort((p, q) => q - p);
+    for (const k of keys) { const e = buckets.get(k); if (e[0] >= need) { r.y = k / 50; r.cx = e[1] / e[0]; r.cz = e[2] / e[0]; break; } }
+  }
+  _roofs.set(g, r);
+  return r;
+}
 const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 function cellMaterial(map, glow) {
@@ -40,6 +75,9 @@ export class Billboards {
     this.enabled = false;          // until the first poster beat
     this.dirty = true; this.timer = 0;
     this.list = [];                // [{b, x,y,z, ry, s, cell}] for billboards (used for focus / bubbles)
+    this.stands = [];              // free-standing early-game boards next to the Residence: 'poster' | 'billboard'
+    this.standPos = [];            // world positions of the stands after the last rebuild [{x,z,y}]
+    this.forcedBanner = null;      // building id that always carries a facade banner (the first 'poster')
 
     // --- billboard: poster panel + frame/legs
     const W = 1, H = 0.625;
@@ -69,6 +107,10 @@ export class Billboards {
     this.rod = new THREE.InstancedMesh(rod, new THREE.MeshStandardMaterial({ color: 0xe8b931, metalness: 1, roughness: 0.3 }), MAX_BN);
     for (const m of [this.bn, this.rod]) { m.count = 0; m.castShadow = false; m.frustumCulled = false; this.group.add(m); }
 
+    // poles for the free-standing stands
+    this.poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1, 0.06).translate(0, 0.5, 0), this.frMat, MAX_POLES);
+    this.poles.count = 0; this.poles.castShadow = true; this.poles.frustumCulled = false; this.group.add(this.poles);
+
     const mark = () => { this.dirty = true; };
     for (const ev of ['built', 'upgraded', 'demolished', 'stateLoaded', 'gameStarted']) game.on(ev, mark);
     game.on('tilesChanged', () => { this.dirty = true; });
@@ -78,17 +120,29 @@ export class Billboards {
   setParty(on) { if (on !== this.party) { this.party = on; this.dirty = true; } }
   setEnabled(on) { if (on !== this.enabled) { this.enabled = on; this.dirty = true; } }
   force(id) { this.forced.add(id); this.dirty = true; }
+  setStands(list) { this.stands = list.slice(); this.dirty = true; }
+  setForcedBanner(id) { this.forcedBanner = id; this.dirty = true; }
 
   topOf(b) {
-    const city = this.game.city; if (!city) return 0.5;
-    const g = city.buildingGeo(b); if (!g) return 0.5;
-    let t = this.tops.get(g);
-    if (t == null) {
-      if (!g.boundingBox) g.computeBoundingBox();
-      const bb = g.boundingBox; t = bb && isFinite(bb.max.y) ? { y: bb.max.y, minX: bb.min.x, maxX: bb.max.x, minZ: bb.min.z, maxZ: bb.max.z } : { y: 0.5, minX: 0, maxX: b.w, minZ: 0, maxZ: b.h };
-      this.tops.set(g, t);
+    const city = this.game.city; if (!city) return { y: 0.5, cx: b.w / 2, cz: b.h / 2, minX: 0, maxX: b.w, minZ: 0, maxZ: b.h, top: 0.5 };
+    let g = null; try { g = city.buildingGeo(b); } catch { /* ignore */ }
+    return roofOf(g) || { y: 0.5, cx: b.w / 2, cz: b.h / 2, minX: 0, maxX: b.w, minZ: 0, maxZ: b.h, top: 0.5 };
+  }
+
+  // free tiles right next to the Residence for the early stands (camera-facing sides first)
+  standSpots(n) {
+    const S = this.game.state, w = this.game.world; const out = [];
+    let r = null; for (const k in S.buildings) { const b = S.buildings[k]; if (b.type === 'residence') { r = b; break; } }
+    if (!r || !w) return out;
+    const cand = [[2, 1], [2, 0], [-1, 1], [2, -1], [-1, 0], [3, 1], [0, -1], [1, -1], [3, 0], [-2, 1], [2, 3], [-1, 3], [3, -1], [-1, -1]];
+    for (const [dx, dy] of cand) {
+      if (out.length >= n) break;
+      const x = r.x + dx, y = r.y + dy; if (x < 0 || y < 0 || x >= N || y >= N) continue;
+      const i = y * N + x;
+      if (w.bld[i] || w.road[i] || w.terrain[i] === 0) continue;
+      out.push({ x: x + 0.5, z: y + 0.5 });
     }
-    return t;
+    return out;
   }
 
   update(dt, night) {

@@ -10,7 +10,13 @@ import { PLAYGROUND, KINDERGARTEN, FAMILY_PARK } from './family/buildings.js';
 import { angelinaSVG, angelinaIcon, kidSVG, kidIcon, kidAgeLabel, flagSVG, nationFlagSVG, kidFlagSVG, kidFlagColors } from './family/art.js';
 import { NAMES, NAME_NOTES, SLOGANS, WEDDINGS, DATES, TIPS, GENERIC_TIPS, LOVE_LOW, PREG_NOTES, KID_EVENTS } from './family/story.js';
 
-const FIRST_DAY = 45;        // Angelina lands mid-February (never in the tutorial's first 30 days)
+const FIRST_DAY = 45;        // earliest tip day for old saves (Angelina herself now lands right after the first zoning)
+const ARRIVAL_FALLBACK = 120; // if the player never zones, she lands anyway (fashionably late, from Bangkok)
+const ARRIVAL_ZONE_TILES = 10; // "we need to talk about your zoning plan" lands right after the first neighbourhood
+const ARRIVAL_DELAY = 3.5;    // play-seconds between the first zoning success and her plane landing
+const TIP_GAP_SEC = 90;       // Angelina advice toasts: at most one per 90 s of real play
+// Pacing-director priorities (see src/core/director.js): the big life moments are "important", side-stories flavour.
+const STORY_PRIO = { arrival: 2, wedding: 2, pregnancy: 2, birth: 2, another: 1, kid: 1 };
 const GAP = 90;              // at most one family event card per ~3 months
 const PREG_DAYS = 270;       // ~9 game months
 const MAX_KIDS = 4;
@@ -23,12 +29,20 @@ const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
 const money = (n) => CURRENCY + fmt(n);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffled = (n, avoidFirst = -1) => {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (n > 1 && a[0] === avoidFirst) [a[0], a[n - 1]] = [a[n - 1], a[0]];
+  return a;
+};
+const HAS_LETTER = /\p{L}/u;
 
 function defaults() {
   return {
     v: 1, arrived: null, wedding: null, pregnancy: null, kids: [], love: 66, policy: false,
     lastEvent: -999, seen: {}, journal: [], nextTip: 0, tipsUsed: {}, lastDate: -999,
     nextKidEvent: 0, nextAnother: 0, wedPostpone: 0, oldColors: null, unread: false, bdays: {},
+    zoneReady: false, bags: {}, lastTipKind: '',
   };
 }
 
@@ -40,7 +54,12 @@ class Family {
     this.prevSpeed = 0;
     this.hijacked = null;
     this.tab = 'family';
+    this.readyAt = -1;        // director play-time when the first zoning success was noticed
+    this.tickAcc = 0;
   }
+  get director() { return this.game.director || null; }
+  // ask the pacing director for a story slot (no director = always allowed)
+  storySlot(id, prio) { const d = this.director; return !d || d.tryStory(id, prio); }
 
   // ---------------------------------------------------------------- state helpers
   get st() {
@@ -77,7 +96,7 @@ class Family {
       if (ti && ti.textContent === emoji) ti.innerHTML = html;
     } catch (e) { /* cosmetic only */ }
   }
-  angelina(msg, duration = 7500) { this.avatarToast(`<b>Angelina:</b> ${msg}`, 'news', '👸', angelinaIcon(30), { duration }); }
+  angelina(msg, duration = 7500) { try { this.director?.toastOk('angelina', 0); } catch {} this.avatarToast(`<b>Angelina:</b> ${msg}`, 'news', '👸', angelinaIcon(30), { duration }); }
   kidToast(k, msg, type = 'good', opts = {}) { this.avatarToast(msg, type, '👶', kidIcon(k, this.day), opts); }
   buildTool(id) { try { this.game.tools.setTool('build:' + id); } catch (e) { console.error(e); } }
   adoptKidFlag(k) {
@@ -98,6 +117,9 @@ class Family {
     g.on('month', () => { try { this.onMonth(); } catch (e) { console.error('family month', e); } });
     g.on('budget', (lines) => { const f = this.st; if (f.policy) lines['👶 Baby bonus'] = -this.policyCost(); });
     g.on('placed', ({ building }) => this.onPlaced(building));
+    g.on('zoned', (e) => { if (!e || e.z === 1) this.checkZoneReady(); });
+    g.on('tutorialGoal', (e) => { if (e && e.id === 'zone_r') this.markZoneReady(); });
+    g.on('tick', (dt) => { try { this.onTick(dt); } catch (e) { console.error('family tick', e); } });
     g.on('modal', (open) => this.onModal(open));
     this.patch();
     this.sync(false);
@@ -144,7 +166,31 @@ class Family {
     if (f.policy) this.mod('fam_policy', { rDemand: 10, happiness: 3 }); else this.game.sim.removeModifier('fam_policy');
     this.syncLoveMod();
     if (!f.nextTip) f.nextTip = Math.max(this.day, FIRST_DAY) + 25;
+    this.readyAt = -1;
+    if (!f.arrived) this.checkZoneReady();
     this.syncBadge();
+  }
+  // Angelina's cue: the player's first zoning success (>= 10 residential tiles or the tutorial's first goal)
+  checkZoneReady() {
+    const f = this.st; if (f.arrived || f.zoneReady) return;
+    const z = this.game.world?.zone; if (!z) return;
+    let n = 0;
+    for (let i = 0; i < z.length; i++) if (z[i] === 1 && ++n >= ARRIVAL_ZONE_TILES) break;
+    if (n >= ARRIVAL_ZONE_TILES) this.markZoneReady();
+  }
+  markZoneReady() { const f = this.st; if (!f.arrived && !f.zoneReady) f.zoneReady = true; }
+  // real-time scheduler for the arrival (days may barely move while the player is still painting the first zone)
+  onTick(dt) {
+    const g = this.game; if (!g.started || !g.state) return;
+    this.tickAcc += dt; if (this.tickAcc < 0.4) return; this.tickAcc = 0;
+    const f = this.st; if (f.arrived || this.active || g.ui.modalKind) return;
+    if (!f.zoneReady && this.day < ARRIVAL_FALLBACK) return;
+    const pt = this.director ? this.director.playTime : performance.now() / 1000;
+    if (this.readyAt < 0) { this.readyAt = pt; return; }
+    if (pt - this.readyAt < ARRIVAL_DELAY) return;
+    const t = g.tools; if (t && t.dragging) return;   // never land on top of a drag in progress
+    if (!this.storySlot('fam-arrival', STORY_PRIO.arrival)) return;
+    this.openEvent({ id: 'arrival' });
   }
   updateParkName() {
     const k = this.st.kids[0];
@@ -184,17 +230,23 @@ class Family {
         f.bdays[k.name + k.born] = age;
         const y = age / 360;
         this.mod('fam_bday', { happiness: 2 }, 7);
-        this.kidToast(k, `🎂 Happy birthday, ${esc(k.name)}! ${y} year${y > 1 ? 's' : ''} old today. The nation gets cake; the treasury does not.`, 'good', { duration: 7000 });
+        if (!this.director || this.director.toastOk('fam-bday', 30)) {
+          this.kidToast(k, `🎂 Happy birthday, ${esc(k.name)}! ${y} year${y > 1 ? 's' : ''} old today. The nation gets cake; the treasury does not.`, 'good', { duration: 7000 });
+        } else this.game.emit('headline', { text: `${k.name} turns ${y}: the nation gets cake, the treasury does not`, icon: '🎂', cat: 'family' });
         this.game.emit('fx', { type: 'confetti', ...this.capital() });
         this.journal('🎂', `${k.name} turned ${y}.`);
       }
     }
-    // Angelina's advisor tips (toasts, non-blocking)
-    if (f.arrived && day >= f.nextTip && !this.active) { f.nextTip = day + 50 + Math.floor(Math.random() * 40); this.tip(); }
-    // story cards
+    // Angelina's advisor tips (toasts, non-blocking), rate-limited in real seconds by the pacing director
+    if (f.arrived && day >= f.nextTip && !this.active) {
+      const d = this.director;
+      if (d && (d.busy() || !d.toastOk('angelina', TIP_GAP_SEC))) f.nextTip = day + 6;
+      else { f.nextTip = day + 50 + Math.floor(Math.random() * 40); this.tip(); }
+    }
+    // story cards (the arrival is scheduled in real time by onTick)
     if (this.active || this.game.ui.modalKind) return;
     const ev = this.pickEvent();
-    if (ev) this.openEvent(ev);
+    if (ev && ev.id !== 'arrival' && this.storySlot('fam-' + ev.id + (ev.e ? ':' + ev.e.id : ''), STORY_PRIO[ev.id] || 1)) this.openEvent(ev);
   }
   onMonth() {
     const f = this.st, s = this.game.state;
@@ -203,21 +255,36 @@ class Family {
     if (s.happiness > 70) f.love = clamp(f.love + 1, 0, 100);
     this.syncLoveMod();
   }
+  // Shuffle bag: every line of a category is used once before any repeats (and never twice in a row).
+  draw(cat, n) {
+    const f = this.st; f.bags = f.bags && typeof f.bags === 'object' ? f.bags : {};
+    let b = f.bags[cat];
+    if (!b || !Array.isArray(b.q) || !b.q.length || b.n !== n) b = f.bags[cat] = { n, q: shuffled(n, b ? b.last : -1), last: b ? b.last : -1 };
+    let i = b.q.shift();
+    if (!(i >= 0 && i < n)) i = 0;
+    b.last = i;
+    return i;
+  }
   tip() {
     const s = this.game.state, f = this.st;
-    if (f.love < 40 && Math.random() < 0.5) return this.angelina(pick(LOVE_LOW));
-    const ctx = TIPS.filter(t => { try { return t.when(s, this) && (this.day - (f.tipsUsed[t.id] || -9999)) > 200; } catch { return false; } });
-    if (ctx.length) { const t = ctx[0]; f.tipsUsed[t.id] = this.day; return this.angelina(t.text(s, this)); }
-    const used = f.tipsUsed.g || [];
-    let pool = GENERIC_TIPS.map((t, i) => i).filter(i => !used.includes(i));
-    if (!pool.length) { f.tipsUsed.g = []; pool = GENERIC_TIPS.map((t, i) => i); }
-    const i = pick(pool); f.tipsUsed.g = [...(f.tipsUsed.g || []), i];
-    this.angelina(GENERIC_TIPS[i]);
+    if (f.love < 40 && f.lastTipKind !== 'low' && Math.random() < 0.6) { f.lastTipKind = 'low'; return this.angelina(LOVE_LOW[this.draw('low', LOVE_LOW.length)]); }
+    // context-aware advice: each line at most once per 2 game years and 3 times per game, alternating with generic lines
+    f.tipsUsed = f.tipsUsed && typeof f.tipsUsed === 'object' ? f.tipsUsed : {};
+    const uses = f.tipsUsed.n || (f.tipsUsed.n = {});
+    if (f.lastTipKind !== 'ctx') {
+      const ctx = TIPS.filter(t => { try { return (uses[t.id] || 0) < 3 && (this.day - (f.tipsUsed[t.id] ?? -9999)) > 720 && t.when(s, this); } catch { return false; } });
+      if (ctx.length) {
+        const t = pick(ctx); f.tipsUsed[t.id] = this.day; uses[t.id] = (uses[t.id] || 0) + 1; f.lastTipKind = 'ctx';
+        return this.angelina(t.text(s, this));
+      }
+    }
+    f.lastTipKind = 'gen';
+    this.angelina(GENERIC_TIPS[this.draw('gen', GENERIC_TIPS.length)]);
   }
 
   pickEvent() {
     const s = this.game.state, f = this.st, day = s.day;
-    if (!f.arrived) return day >= FIRST_DAY ? { id: 'arrival' } : null;
+    if (!f.arrived) return f.zoneReady || day >= ARRIVAL_FALLBACK ? { id: 'arrival' } : null;
     if (f.pregnancy) return day >= f.pregnancy.due ? { id: 'birth' } : null;
     if (day - f.lastEvent < GAP) return null;
     if (!f.wedding) return (s.stats.pop >= 300 || day >= 180) && day >= f.wedPostpone ? { id: 'wedding' } : null;
@@ -461,12 +528,19 @@ class Family {
       if (chip && chip.dataset.n) { inp.value = chip.dataset.n; showNote(); this.game.emit('sfx', 'click'); return; }
       if (chip && chip.dataset.s) { this.draft.slogan = SLOGANS[+chip.dataset.s]; el.querySelectorAll('.fam-chip.sl').forEach(c => c.classList.toggle('on', c === chip)); return; }
       if (e.target.closest('.fam-present')) {
-        const name = inp.value.trim().replace(/\s+/g, ' ').slice(0, 18);
-        if (!name) { inp.focus(); inp.classList.add('err'); return; }
+        const name = this.cleanName(inp.value, sex);
+        inp.value = name;
         this.done(); const k = this.birth(name, this.draft.slogan); this.celebrationView(el, 'baby', k);
       }
     };
-    setTimeout(() => { try { inp.focus(); inp.select(); } catch {} }, 60);
+    // no autofocus: the speed keys 1/2/3 must never end up as the heir's name ("Long live 3!")
+  }
+  // a royal name needs at least one letter; anything else falls back to the first free suggestion
+  cleanName(raw, sex) {
+    const f = this.st;
+    const name = String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 18);
+    if (HAS_LETTER.test(name)) return name;
+    return NAMES[sex || 'f'].find(([n]) => !f.kids.some(k => k.name === n))?.[0] || NAMES[sex || 'f'][0]?.[0] || 'Sasha';
   }
   birth(name, slogan) {
     const f = this.st, p = f.pregnancy || { sex: 'f', seed: 1 };
@@ -490,7 +564,7 @@ class Family {
     const f = this.st; if (!f.pregnancy) return;
     const inp = this.evEl?.querySelector('.fam-name');
     const sex = f.pregnancy.sex || 'f';
-    const name = (inp && inp.value.trim().slice(0, 18)) || NAMES[sex].find(([n]) => !f.kids.some(k => k.name === n))?.[0] || 'Sasha';
+    const name = this.cleanName(inp ? inp.value : '', sex);
     this.birth(name, this.draft?.slogan);
   }
 
@@ -552,7 +626,7 @@ class Family {
     const g = this.game, s = g.state, f = this.st, day = this.day;
     const title = MILESTONES[s.milestone]?.title || 'Founder';
     const angTitle = !f.arrived ? 'In transit ✈️ Moscow → Bangkok → home' : f.wedding ? 'First Lady & Chief Advisor' : 'Partner & Chief Advisor';
-    const stage = !f.arrived ? `Angelina lands around ${dateOf(Math.max(day, FIRST_DAY)).label}. She has already read your zoning plan.`
+    const stage = !f.arrived ? (f.zoneReady ? 'Angelina is on final approach. She has already read your zoning plan.' : 'Angelina lands as soon as you zone your first neighbourhood. She has already read your zoning plan.')
       : f.pregnancy ? `🍼 Expecting! Due ${dateOf(f.pregnancy.due).label}.`
       : !f.wedding ? 'Engagement status: "she keeps sending you ring links".'
       : f.kids.length ? `${f.kids.length} ${f.kids.length > 1 ? 'children' : 'child'} · married ${dateOf(f.wedding.day).label}`
@@ -688,7 +762,7 @@ export function install(game) {
     api: fam,
     // QA / cheats helpers
     state: () => fam.st,
-    trigger: (id) => { const ev = id === 'kid' ? fam.pickEvent() : { id }; if (ev && !fam.active) fam.openEvent(ev); },
+    trigger: (id) => { const ev = id === 'kid' ? fam.pickEvent() : { id }; if (ev && !fam.active) { try { game.director?.tryStory('fam-' + ev.id, 3); } catch {} fam.openEvent(ev); } },
     open: () => fam.openOverview(),
   };
 }

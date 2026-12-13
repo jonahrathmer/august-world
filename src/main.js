@@ -29,8 +29,15 @@ async function boot() {
   try { audio.preinstall?.(game); } catch (e) { console.error(e); }
 
   const choice = await intro.run(game, { hasSave: game.hasSave(), saveData: game.loadSaveData() });
+  let loadFailed = false;
   if (choice.mode === 'continue') {
-    game.loadFrom(game.loadSaveData());
+    try { game.loadFrom(game.loadSaveData()); }
+    catch (e) {
+      console.error('save load failed, starting fresh', e);
+      game.backupSave(String(e && e.message));
+      loadFailed = true; choice.mode = 'new'; choice.opts = choice.opts || {};
+      game.newWorld(choice.opts);
+    }
   } else {
     game.deleteSave();
     game.newWorld(choice.opts || {});
@@ -50,7 +57,16 @@ async function boot() {
   game.on('day', () => { if (++ovTimer % 3 === 0) game.terrain.refreshOverlay(); });
 
   for (const [name, m] of Object.entries(MODULES)) {
-    try { game.modules[name] = m.install ? (m.install(game) || m) : m; } catch (e) { console.error('module install failed:', name, e); }
+    try { game.modules[name] = m.install ? (m.install(game) || m) : m; }
+    catch (e) {
+      console.error('module install failed:', name, e);
+      // a damaged save slice must not disable a module for good: reset its slice and retry once
+      if (game.state.mods && game.state.mods[name] !== undefined) {
+        delete game.state.mods[name];
+        try { game.modules[name] = m.install ? (m.install(game) || m) : m; console.warn('module', name, 'recovered with fresh state'); }
+        catch (e2) { console.error('module install failed again:', name, e2); }
+      }
+    }
   }
   game.city.rebuildAll();
   game.terrain.buildTrees();
@@ -58,6 +74,7 @@ async function boot() {
   game.started = true;
   game.emit(choice.mode === 'continue' ? 'stateLoaded' : 'gameStarted', game.state);
   try { await intro.afterStart?.(game, choice); } catch (e) { console.error(e); }
+  if (loadFailed) setTimeout(() => game.notify('Your old save was damaged, so a fresh republic was founded. (A backup copy was kept.)', 'bad'), 1500);
 
   // autosave
   setInterval(() => { if (game.started && !game.skipSaveOnUnload) game.save(true); }, 45000);
