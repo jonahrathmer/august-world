@@ -5,6 +5,7 @@
 //   game.notify(msg, type='info'|'good'|'bad'|'news', opts)
 //   game.save() / game.load()
 import { Director } from './director.js';
+import * as cloud from './cloud.js';
 import { Bus } from './bus.js';
 import { World } from './world.js';
 import { Sim, newState, dateOf } from './sim.js';
@@ -51,12 +52,25 @@ export class Game {
   backupSave(reason = '') {
     try { const raw = localStorage.getItem(SAVE_KEY); if (raw) localStorage.setItem(SAVE_KEY + '-backup', raw); console.warn('save backed up:', reason); } catch {}
   }
-  save(silent = false) {
+  // save(silent, {cloud:'auto'|'force'|false}) -> local save always, cloud upload throttled (~25 s) or forced
+  save(silent = false, { cloud: cloudMode = 'auto' } = {}) {
+    let data = null;
     try {
-      const data = { state: this.state, world: this.world.serialize(), t: Date.now() };
+      data = { state: this.state, world: this.world.serialize(), t: Date.now(), worldId: this.worldId || null };
       this.emit('beforeSave', data);
+    } catch (e) { console.error(e); return false; }
+    const now = Date.now();
+    if (this.worldId && cloudMode && (cloudMode === 'force' || now - (this._lastCloud || 0) > 25000)) {
+      this._lastCloud = now;
+      this.lastCloudSave = cloud.saveWorld(this.worldId, data).then((ok) => {
+        if (ok) { this.cloudOk = true; this._cloudWarned = false; }
+        else if (!this._cloudWarned) { this._cloudWarned = true; this.cloudOk = false; if (!silent) this.notify('Cloud save unreachable — your progress is kept on this device and will upload when the connection returns.', 'bad'); }
+        return ok;
+      });
+    }
+    try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-      if (!silent) this.notify('Game saved 💾', 'good');
+      if (!silent) this.notify('Game saved 💾' + (this.worldId ? ' (and backed up to the cloud ☁️)' : ''), 'good');
       return true;
     } catch (e) {
       console.error(e);
@@ -101,6 +115,20 @@ export class Game {
     this.sim = new Sim(this);
     for (const b of Object.values(this.state.buildings)) if (BUILDINGS[b.type].grown && b.rot === undefined) b.rot = this.sim.faceRoad(b.x, b.y);
     this.sim.computePower(); this.sim.computeServices(); this.sim.computeStats();
+  }
+  // Leave this world for another one (or for the founding screen when id is null). The current world is
+  // uploaded first; if the cloud can't be reached we stay put so nothing is ever lost.
+  async leaveWorld(id) {
+    if (this.worldId) {
+      this.save(true, { cloud: 'force' });
+      const ok = await (this.lastCloudSave || Promise.resolve(false));
+      if (!ok) { this.notify("Couldn't reach the cloud, so you're staying here to keep this world safe. Try again in a moment.", 'bad'); return false; }
+    }
+    this.skipSaveOnUnload = true;
+    this.deleteSave();
+    cloud.setCurrentWorldId(id || null);
+    location.href = location.pathname + (id ? '?world=' + encodeURIComponent(id) : '');
+    return true;
   }
   deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 

@@ -8,6 +8,8 @@ import './intro/intro.css';
 import { Globe } from './intro/globe.js';
 import { LOCATIONS, locById, FLAGS, NAME_SUGGESTIONS, MOTTO_SUGGESTIONS, DEFAULT_NAME, DEFAULT_MOTTO, SCRIPT, BIO } from './intro/data.js';
 import { dateOf } from '../core/sim.js';
+import * as cloud from '../core/cloud.js';
+import { worldPicker } from './worlds.js';
 import photoUrl from '../assets/august_photo.jpg';
 import portraitUrl from '../assets/august_portrait.jpg';
 
@@ -66,6 +68,8 @@ export async function run(game, { hasSave, saveData } = {}) {
     if (save && !FORCE_NEW) return { mode: 'continue', skip: true };
     return { mode: 'new', opts: defaultOpts(), skip: true };
   }
+  // returning player: straight back into their nation (the continue fly-in runs in afterStart)
+  if (save && !FORCE_NEW && params.get('title') !== '1') return { mode: 'continue' };
   try {
     const ui = new IntroUI(game, save);
     return await ui.start();
@@ -146,6 +150,7 @@ class IntroUI {
       if (k === 'Enter') { if (e.target?.tagName === 'BUTTON') return; e.preventDefault(); (this.save ? this.btnContinue : this.btnNew)?.click(); }
       else if ((k === 'c' || k === 'C') && this.save) this.btnContinue?.click();
       else if (k === 'n' || k === 'N') this.btnNew?.click();
+      else if ((k === 'o' || k === 'O') && this.btnWorlds?.style.display !== 'none') this.btnWorlds?.click();
     } else if (this.phase === 'cinematic') {
       if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); this.skip(); }
     } else if (this.phase === 'founding') {
@@ -212,6 +217,10 @@ class IntroUI {
             <span class="ic">📜</span>
             <span><span class="t">Found a New Nation</span><span class="s">${s ? 'Start over on a fresh island' : 'Declare independence. Paperwork optional.'}</span></span>
             <span class="kbd">N</span></button>
+          <button class="abtn" data-a="worlds" style="display:none">
+            <span class="ic">🌍</span>
+            <span><span class="t">Open a Saved Nation</span><span class="s">Every republic lives in the cloud</span></span>
+            <span class="kbd">O</span></button>
         </div>
       </div>`);
     const foot = this.el(`<div class="foot fadein"><span>Currency: <b>August Coin (₳)</b> · Bureaucrats: <b>0</b></span><span>Drag to spin the world · Enter to begin</span></div>`);
@@ -232,7 +241,27 @@ class IntroUI {
       if (this.seenCinematic) { this.layer.querySelectorAll('.title-wrap,.foot,.seal-mini').forEach((e) => e.classList.add('hide')); this.phaseTo('cinematic'); setTimeout(() => this.showFounding(), 500); }
       else this.startCinematic();
     };
+    this.btnWorlds = wrap.querySelector('[data-a=worlds]');
+    this.btnWorlds.onclick = () => { this.sfx('click'); this.showWorlds(); };
+    cloud.listWorlds().then((rows) => {
+      if (!rows?.length || !this.btnWorlds?.isConnected) return;
+      this.btnWorlds.style.display = '';
+      this.btnWorlds.querySelector('.s').textContent = `${rows.length} ${rows.length === 1 ? 'nation' : 'nations'} saved in the cloud · pick up where anyone left off`;
+    }).catch(() => {});
     (this.btnContinue || this.btnNew).focus({ preventScroll: true });
+  }
+
+  // ---------------------------------------------------------------- SAVED NATIONS (cloud)
+  showWorlds() {
+    if (this.phase !== 'title') return;
+    const wrap = this.layer.querySelector('.title-wrap');
+    wrap?.classList.add('hide');
+    const panel = this.el(`<div class="wp-intro-panel fadein"><h3>🌍 Saved Nations</h3><p>Pick any republic to jump straight in. Rename with ✏️.</p><button class="wp-b wp-back">✕ Back</button></div>`);
+    panel.appendChild(worldPicker({
+      onPlay: (w) => { cloud.setCurrentWorldId(w.id); location.href = location.pathname + '?world=' + encodeURIComponent(w.id); },
+    }));
+    panel.querySelector('.wp-back').onclick = () => { this.sfx('click'); panel.remove(); wrap?.classList.remove('hide'); };
+    this.layer.appendChild(panel);
   }
 
   // ---------------------------------------------------------------- CONTINUE

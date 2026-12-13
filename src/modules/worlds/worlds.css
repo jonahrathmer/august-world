@@ -1,0 +1,32 @@
+.wp { display: flex; flex-direction: column; gap: 10px; }
+.wp-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; padding-right: 4px; }
+.wp-msg { padding: 18px; text-align: center; opacity: .8; font-size: 14px; }
+.wp-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); transition: background .15s, border-color .15s; }
+.wp-row:hover { background: rgba(255,255,255,0.09); border-color: rgba(232,185,49,0.35); }
+.wp-row.cur { border-color: rgba(232,185,49,0.7); background: rgba(232,185,49,0.10); }
+.wp-flag { font-size: 26px; width: 34px; text-align: center; flex: none; }
+.wp-main { flex: 1; min-width: 0; }
+.wp-name { display: flex; align-items: center; gap: 8px; font: 700 16px/1.2 'Playfair Display', Georgia, serif; color: #ffd76a; }
+.wp-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-tag { font: 800 9px/1 Inter, system-ui, sans-serif; letter-spacing: .12em; padding: 3px 6px; border-radius: 6px; background: #e8b931; color: #111; flex: none; }
+.wp-sub { font-size: 12px; opacity: .72; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-acts { display: flex; gap: 6px; flex: none; }
+.wp-b { cursor: pointer; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff; border-radius: 9px; padding: 7px 10px; font: 700 13px Inter, system-ui, sans-serif; }
+.wp-b:hover { background: rgba(255,255,255,0.16); }
+.wp-b.play { background: linear-gradient(180deg, #ffd76a, #e8b931); color: #1a1405; border-color: transparent; padding: 7px 14px; }
+.wp-b.warn { background: #b3261e; border-color: transparent; }
+.wp-b.shake { animation: wpShake .4s; }
+@keyframes wpShake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.wp-in { font: 700 15px Inter, system-ui, sans-serif; padding: 5px 8px; border-radius: 8px; border: 1px solid #e8b931; background: rgba(0,0,0,0.35); color: #fff; width: 100%; }
+.wp-new { cursor: pointer; align-self: flex-start; border: 1px dashed rgba(232,185,49,0.7); background: rgba(232,185,49,0.08); color: #ffd76a; border-radius: 12px; padding: 10px 16px; font: 700 14px Inter, system-ui, sans-serif; }
+.wp-new:hover { background: rgba(232,185,49,0.18); }
+.wp-intro { margin: 0 0 6px; opacity: .85; font-size: 13.5px; line-height: 1.45; }
+.wp-status { font-size: 12.5px; margin-bottom: 8px; opacity: .85; }
+.wp-share { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; }
+.wp-share input { flex: 1; min-width: 0; font: 12px ui-monospace, monospace; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.3); color: #ddd; }
+.wp-menu-btn { border-color: rgba(232,185,49,0.6) !important; }
+/* intro title variant */
+.wp-intro-panel { position: absolute; inset: 0; margin: auto; height: fit-content; max-height: 80vh; width: min(680px, 92vw); padding: 22px 22px 18px; border-radius: 18px; background: rgba(8, 14, 28, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(232,185,49,0.35); box-shadow: 0 30px 80px rgba(0,0,0,0.6); color: #fff; z-index: 5; font-family: Inter, system-ui, sans-serif; }
+.wp-intro-panel h3 { margin: 0 0 4px; font: 900 26px 'Playfair Display', Georgia, serif; color: #ffd76a; }
+.wp-intro-panel p { margin: 0 0 14px; opacity: .8; font-size: 13.5px; }
+.wp-intro-panel .wp-back { position: absolute; top: 14px; right: 14px; }

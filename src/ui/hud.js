@@ -846,7 +846,7 @@ export class HUD {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       if (a === 'save') g.save();
       if (a === 'load') { const d = g.loadSaveData(); if (d) { g.skipSaveOnUnload = true; location.reload(); } else g.notify('No save found', 'bad'); }
-      if (a === 'new') { if (confirm('Abandon this nation and found a new one? Your citizens will be heartbroken, the statue will be melted down and your save will be deleted. (Very on-brand, though.)')) { g.deleteSave(); g.skipSaveOnUnload = true; location.reload(); } }
+      if (a === 'new') { if (confirm('Found a brand-new nation? This one stays safe in the cloud — open it again any time from 🌍 Worlds & Profiles.')) g.leaveWorld ? g.leaveWorld(null) : (g.deleteSave(), g.skipSaveOnUnload = true, location.reload()); }
     };
     m.el.querySelector('select[data-a=quality]').onchange = (e) => g.gfx.setQuality(e.target.value);
     const tilt = m.el.querySelector('[data-a=tilt]'); if (tilt) tilt.onchange = (e) => { s.settings.tiltShift = e.target.checked; g.gfx.setTiltShift?.(e.target.checked); };
