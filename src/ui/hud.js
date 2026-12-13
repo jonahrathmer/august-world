@@ -260,6 +260,7 @@ export class HUD {
     this.top.querySelector('#tb-leader').addEventListener('click', () => { g.emit('sfx', 'click'); this.openDossier(); });
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (this.modalKind) return; // decision cards pause on purpose: no speed keys behind them
       if (e.code === 'Space') { e.preventDefault(); if (g.paused) g.setSpeed(this.prevSpeed || 1); else { this.prevSpeed = g.speed || 1; g.setSpeed(0); } }
       if (e.key === '1') g.setSpeed(1); if (e.key === '2') g.setSpeed(2); if (e.key === '3') g.setSpeed(4);
     });
@@ -688,6 +689,11 @@ export class HUD {
 
   // ---------- modal ----------
   openModal({ title, html, el, width, kind, onClose }) {
+    // replacing an open modal: run its cleanup so timers/music of the old one stop
+    if (!this.modalWrap.classList.contains('hidden') && this.onModalClose) {
+      const prev = this.onModalClose; this.onModalClose = null;
+      try { prev(); } catch (e) { console.error(e); }
+    }
     const body = this.modalWrap.querySelector('.modal-body');
     this.modalWrap.querySelector('h2').innerHTML = title || '';
     body.innerHTML = ''; if (html) body.innerHTML = html; if (el) body.appendChild(el);

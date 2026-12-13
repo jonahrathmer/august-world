@@ -171,7 +171,11 @@ class Cheats {
     if (k.length !== 1 || k < 'a' || k > 'z') { if (k !== 'shift') this.keyBuf = ''; return; }
     this.keyBuf = (this.keyBuf + k).slice(-12);
     for (const code of ['imtheboss', 'freedom', 'august']) {
-      if (this.keyBuf.endsWith(code)) { this.keyBuf = ''; this.activate(code); return; }
+      if (this.keyBuf.endsWith(code)) {
+        this.keyBuf = '';
+        setTimeout(() => { try { this.game.tools?.setTool('select'); } catch {} }, 0); // typed letters hit tool hotkeys (b = bulldozer)
+        this.activate(code); return;
+      }
     }
   }
 
@@ -506,6 +510,12 @@ class Cheats {
       const orig = WP.canPlace;
       WP.canPlace = function (x, y, w, h, opts = {}) { return orig.call(this, x, y, w, h, on() ? { ...opts, ignoreOwnership: true } : opts); };
       WP.__chPatched = true;
+    }
+    // other modules (districts) wrap the instance method, which hides the prototype patch: wrap that too
+    if (g.world && Object.prototype.hasOwnProperty.call(g.world, 'canPlace') && !g.world.canPlace.__ch) {
+      const prev = g.world.canPlace;
+      const wrapped = function (x, y, w, h, opts = {}) { return prev.call(this, x, y, w, h, on() ? { ...opts, ignoreOwnership: true } : opts); };
+      wrapped.__ch = true; wrapped.__districts = prev.__districts; g.world.canPlace = wrapped;
     }
     const SP = g.sim && Object.getPrototypeOf(g.sim);
     if (SP && !SP.__chPatched) {

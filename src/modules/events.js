@@ -461,7 +461,7 @@ class EventsModule {
     // rubble left too long gets cleared by volunteers so the zone can regrow
     if (s.day % 10 === 0) {
       for (const b of Object.values(s.buildings)) {
-        if (b.destroyed && BUILDINGS[b.type]?.grown && s.day - (b.burnDay || 0) > 150) {
+        if (b.destroyed && BUILDINGS[b.type]?.grown && b.burnDay != null && s.day - b.burnDay > 150) {
           g.sim._remove(b);
           this.addHeadline('Volunteers clear old fire rubble; zoning lot ready for new construction', { cat: 'fire', icon: '🧹' });
         }

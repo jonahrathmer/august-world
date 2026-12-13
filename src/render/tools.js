@@ -101,8 +101,9 @@ export class Tools {
     el.addEventListener('pointerleave', () => { this.label.style.display = 'none'; });
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      this.keys.add(e.key.toLowerCase());
       const k = e.key.toLowerCase();
+      if (this.game.ui?.modalKind && k !== 'escape') return; // no tool or pan keys behind a modal
+      this.keys.add(k);
       if (k === 'escape') { if (this.dragging) this.cancelDrag(); else this.setTool('select'); this.game.emit('escape'); }
       if (k === 'r' && this.tool.startsWith('build:')) { this.rot = (this.rot + 1) % 4; this.refreshPreview(); }
       if (k === 'b') this.setTool('bulldoze');
